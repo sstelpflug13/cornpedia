@@ -1,0 +1,315 @@
+<!doctype html><meta charset=utf-8>
+<title>Family tree demo</title>
+<style>body{background:#05070A;color:#E7F0E8;font-family:Space Grotesk,sans-serif;padding:1rem 1.5rem;}</style>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+html, body, [data-testid="stAppViewContainer"], .stApp {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(198,245,74,0.08), transparent 50%),
+    radial-gradient(900px 500px at 110% 0%, rgba(62,224,197,0.07), transparent 46%),
+    radial-gradient(800px 400px at 50% 120%, rgba(245,193,74,0.05), transparent 50%),
+    #05070A !important;
+  color: #E7F0E8;
+  font-family: "Space Grotesk", "IBM Plex Sans", sans-serif;
+}
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stToolbar"] { visibility: hidden; }
+
+[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #070A0C 0%, #0B1210 100%);
+  border-right: 1px solid rgba(198,245,74,0.12);
+}
+[data-testid="stSidebar"] * { color: #D5E0D6 !important; }
+[data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 {
+  font-family: "IBM Plex Mono", monospace !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.76rem !important;
+  color: #C6F54A !important;
+}
+
+h1, h2, h3 {
+  font-family: "Space Grotesk", sans-serif;
+  color: #F4F7F2;
+  letter-spacing: -0.03em;
+}
+p, li, label, .stMarkdown { color: #C9D4CA; }
+
+.block-container { padding-top: 1.2rem; max-width: 1280px; }
+
+.cp-nav {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #C6F54A;
+  margin-bottom: 0.35rem;
+}
+
+.cp-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(198,245,74,0.22);
+  border-radius: 22px;
+  padding: 2.4rem 2.2rem 2rem;
+  background:
+    linear-gradient(135deg, rgba(12,18,16,0.92), rgba(8,12,10,0.88)),
+    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(198,245,74,0.015) 3px);
+  box-shadow: 0 0 0 1px rgba(62,224,197,0.05), 0 30px 80px rgba(0,0,0,0.45);
+}
+.cp-hero::after {
+  content: "";
+  position: absolute; inset: auto -10% -40% auto;
+  width: 420px; height: 420px;
+  background: radial-gradient(circle, rgba(198,245,74,0.18), transparent 62%);
+  pointer-events: none;
+}
+.cp-kicker {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #3EE0C5;
+  margin-bottom: 0.55rem;
+}
+.cp-hero h1 {
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  line-height: 0.92;
+  margin: 0 0 0.7rem 0;
+  color: #F7FFE8;
+}
+.cp-hero h1 span { color: #C6F54A; }
+.cp-hero .lede {
+  max-width: 46rem;
+  font-size: 1.08rem;
+  color: #B7C4B8;
+  margin: 0;
+}
+
+.hud-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin: 1rem 0 0.4rem; }
+@media (max-width: 900px) { .hud-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.hud {
+  background: rgba(10,16,14,0.86);
+  border: 1px solid rgba(198,245,74,0.14);
+  border-radius: 14px;
+  padding: 0.95rem 1rem 0.85rem;
+  position: relative;
+}
+.hud .k {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7C8A7E;
+}
+.hud .v {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 1.85rem;
+  color: #C6F54A;
+  line-height: 1.1;
+  margin-top: 0.25rem;
+}
+.hud .s { font-size: 0.78rem; color: #8B978C; margin-top: 0.2rem; }
+
+.qcard {
+  background: linear-gradient(180deg, rgba(14,22,18,0.95), rgba(8,12,10,0.95));
+  border: 1px solid rgba(62,224,197,0.18);
+  border-radius: 16px;
+  padding: 1.15rem 1.2rem 1.05rem;
+  min-height: 150px;
+}
+.qcard .idx {
+  font-family: "IBM Plex Mono", monospace;
+  color: #C6F54A;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+}
+.qcard h3 { margin: 0.35rem 0 0.4rem; font-size: 1.25rem; color: #F4F7F2; }
+.qcard p { margin: 0; color: #9AA89B; font-size: 0.92rem; }
+
+.badge {
+  display: inline-block; padding: 0.14rem 0.55rem; border-radius: 999px;
+  font-family: "IBM Plex Mono", monospace; font-size: 0.68rem;
+  letter-spacing: 0.06em; border: 1px solid transparent;
+}
+.badge-on-patent { color: #FFB199; border-color: #FF6B3D55; background: #2A120C; }
+.badge-on-pvp { color: #F5C14A; border-color: #F5C14A55; background: #231A08; }
+.badge-off-patent { color: #86EFAC; border-color: #22C55E44; background: #05210F; }
+.badge-ex-pvp { color: #5EEAD4; border-color: #14B8A644; background: #04201C; }
+.badge-never-protected { color: #A8B3A9; border-color: #64748B44; background: #141816; }
+.badge-pending-pvp { color: #C4B5FD; border-color: #8B5CF644; background: #160B2A; }
+.badge-high { color: #C6F54A; border-color: #C6F54A55; background: #14200A; }
+.badge-medium { color: #F5C14A; border-color: #F5C14A55; background: #231A08; }
+.badge-low { color: #FCA5A5; border-color: #EF444455; background: #2A0C0C; }
+.badge-SS { color: #C6F54A; border-color: #C6F54A55; background: #14200A; }
+.badge-NSS { color: #3EE0C5; border-color: #3EE0C555; background: #04201C; }
+.badge-mixed { color: #F5C14A; border-color: #F5C14A55; background: #231A08; }
+.badge-g2f { color: #A78BFA; border-color: #A78BFA55; background: #1A1030; }
+
+.card {
+  background: rgba(10,16,14,0.9);
+  border: 1px solid rgba(198,245,74,0.12);
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.8rem;
+}
+.card h3 { margin: 0 0 0.4rem; }
+.muted { color: #8B978C; font-size: 0.9rem; }
+
+.ft-wrap { overflow-x: auto; margin: 0.4rem 0 1rem; }
+.ft-svg { width: 100%; height: auto; min-height: 280px; }
+.ft-fo { width: 100%; height: 100%; }
+a.ft-card, a.ft-hy {
+  display: flex; flex-direction: column; justify-content: center;
+  height: 100%; box-sizing: border-box;
+  padding: 0.4rem 0.5rem 0.35rem;
+  border-radius: 12px; text-decoration: none;
+  background: rgba(10,16,14,0.94);
+  border: 1px solid rgba(198,245,74,0.18);
+  color: #E7F0E8;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+a.ft-card:hover, a.ft-hy:hover {
+  border-color: #C6F54A;
+  box-shadow: 0 0 0 1px rgba(198,245,74,0.25), 0 8px 24px rgba(0,0,0,0.35);
+}
+a.ft-ss { border-color: rgba(198,245,74,0.35); }
+a.ft-nss { border-color: rgba(62,224,197,0.4); }
+a.ft-focus {
+  border-color: #C6F54A;
+  box-shadow: 0 0 0 2px rgba(198,245,74,0.35), 0 0 24px rgba(198,245,74,0.12);
+  background: linear-gradient(180deg, rgba(28,40,16,0.96), rgba(10,16,14,0.96));
+}
+a.ft-hy {
+  height: auto; min-height: 68px; padding: 0.55rem 0.7rem;
+}
+a.ft-picked { border-color: #3EE0C5; box-shadow: 0 0 0 1px rgba(62,224,197,0.4); }
+.ft-name {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.86rem; font-weight: 600; color: #F4F7F2;
+  line-height: 1.15; margin-bottom: 0.18rem;
+}
+.ft-meta {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.62rem; color: #8B978C; letter-spacing: 0.02em;
+  display: flex; align-items: center; gap: 0.3rem;
+}
+.ft-meta i {
+  width: 7px; height: 7px; border-radius: 99px; display: inline-block; flex: 0 0 7px;
+}
+.ft-role {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.6rem; color: #C6F54A; margin-top: 0.12rem;
+}
+.ft-partners {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 0.55rem;
+  margin: 0.4rem 0 1rem;
+}
+
+.labnote {
+  background: linear-gradient(180deg, rgba(14,22,18,0.96), rgba(8,12,10,0.96));
+  border: 1px solid rgba(62,224,197,0.2);
+  border-radius: 16px;
+  padding: 1.05rem 1.15rem 0.95rem;
+  margin-bottom: 0.85rem;
+}
+.labnote .cross {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.25rem;
+  color: #F4F7F2;
+  margin: 0 0 0.35rem;
+}
+.labnote .terms {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: #8B978C;
+  display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem;
+  margin: 0.45rem 0 0.35rem;
+}
+.labnote .terms b { color: #C6F54A; font-weight: 500; }
+
+.founder-blood { margin: 0.85rem 0 0.35rem; }
+.founder-blood .label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7C8A7E;
+  margin-bottom: 0.35rem;
+}
+.founder-blood .track {
+  display: flex;
+  height: 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(198,245,74,0.16);
+  background: #141816;
+}
+.founder-blood .seg { height: 100%; min-width: 2px; }
+.founder-blood .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  margin-top: 0.45rem;
+}
+.founder-blood .leg {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  color: #B7C4B8;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.founder-blood .dot {
+  width: 8px; height: 8px; border-radius: 99px; display: inline-block;
+}
+
+.disclaimer {
+  border: 1px solid rgba(245,193,74,0.28);
+  background: rgba(36,26,8,0.55);
+  color: #E7D7A5;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.84rem;
+}
+
+div[data-testid="stMetric"] {
+  background: rgba(10,16,14,0.9);
+  border: 1px solid rgba(198,245,74,0.12);
+  border-radius: 14px;
+  padding: 0.6rem 0.8rem;
+}
+div[data-testid="stMetric"] label { color: #8B978C !important; }
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+  font-family: "IBM Plex Mono", monospace; color: #C6F54A !important;
+}
+
+.stDataFrame, [data-testid="stDataFrame"] {
+  border: 1px solid rgba(198,245,74,0.1);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.stButton>button {
+  background: #C6F54A; color: #08100A; border: 0;
+  font-family: "IBM Plex Mono", monospace;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  font-weight: 600; border-radius: 999px; padding: 0.45rem 1rem;
+}
+.stButton>button:hover { background: #D8FF6E; color: #05070A; }
+
+hr { border: none; border-top: 1px solid rgba(198,245,74,0.12); }
+
+a, .stMarkdown a { color: #C6F54A; }
+</style>
+
+<h1>I294213 family tree</h1>
+<p class="muted">90DJD28 / 01DHD10</p>
+<div class="ft-wrap"><svg class="ft-svg" viewBox="0 0 2192 784" xmlns="http://www.w3.org/2000/svg" role="img"><path d="M 492.6 592.0 C 492.6 616.0, 1096.0 616.0, 1096.0 640.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 1699.4 592.0 C 1699.4 616.0, 1096.0 616.0, 1096.0 640.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 190.9 468.0 C 190.9 492.0, 492.6 492.0, 492.6 516.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 794.3 468.0 C 794.3 492.0, 492.6 492.0, 492.6 516.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 40.0 344.0 C 40.0 368.0, 190.9 368.0, 190.9 392.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 341.7 344.0 C 341.7 368.0, 190.9 368.0, 190.9 392.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 266.3 220.0 C 266.3 244.0, 341.7 244.0, 341.7 268.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 417.1 220.0 C 417.1 244.0, 341.7 244.0, 341.7 268.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 228.6 96.0 C 228.6 120.0, 266.3 120.0, 266.3 144.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 304.0 96.0 C 304.0 120.0, 266.3 120.0, 266.3 144.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 1397.7 468.0 C 1397.7 492.0, 1699.4 492.0, 1699.4 516.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 2001.1 468.0 C 2001.1 492.0, 1699.4 492.0, 1699.4 516.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 1246.9 344.0 C 1246.9 368.0, 1397.7 368.0, 1397.7 392.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 1548.6 344.0 C 1548.6 368.0, 1397.7 368.0, 1397.7 392.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 1473.1 220.0 C 1473.1 244.0, 1548.6 244.0, 1548.6 268.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 1624.0 220.0 C 1624.0 244.0, 1548.6 244.0, 1548.6 268.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 1435.4 96.0 C 1435.4 120.0, 1473.1 120.0, 1473.1 144.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 1510.9 96.0 C 1510.9 120.0, 1473.1 120.0, 1473.1 144.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 1850.3 344.0 C 1850.3 368.0, 2001.1 368.0, 2001.1 392.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 2152.0 344.0 C 2152.0 368.0, 2001.1 368.0, 2001.1 392.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><path d="M 1774.9 220.0 C 1774.9 244.0, 1850.3 244.0, 1850.3 268.0" fill="none" stroke="#C6F54A" stroke-width="1.7" opacity="0.85"/><path d="M 1925.7 220.0 C 1925.7 244.0, 1850.3 244.0, 1850.3 268.0" fill="none" stroke="#3EE0C5" stroke-width="1.7" opacity="0.85"/><foreignObject x="1017.0" y="640.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-focus ft-ss" href="?slug=i294213"><span class="ft-name">I294213</span><span class="ft-meta"><i style="background:#FF6B3D"></i>SS · BSSS</span></a></div></foreignObject><foreignObject x="413.6" y="516.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=90djd28"><span class="ft-name">90DJD28</span><span class="ft-meta"><i style="background:#86EFAC"></i>SS · BSSS · RM 108</span><span class="ft-role">female 50%</span></a></div></foreignObject><foreignObject x="111.9" y="392.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=fbll"><span class="ft-name">FBLL</span><span class="ft-meta"><i style="background:#86EFAC"></i>SS · BSSS</span><span class="ft-role">female 50%</span></a></div></foreignObject><foreignObject x="-39.0" y="268.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=pb80"><span class="ft-name">PB80</span><span class="ft-meta"><i style="background:#5EEAD4"></i>SS · BSSS</span><span class="ft-role">female 50%</span></a></div></foreignObject><foreignObject x="262.7" y="268.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=5b2c-a"><span class="ft-name">5B2C-A</span><span class="ft-meta"><i style="background:#8B978C"></i>SS · BSSS</span><span class="ft-role">male 50%</span></a></div></foreignObject><foreignObject x="187.3" y="144.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=cm105"><span class="ft-name">CM105</span><span class="ft-meta"><i style="background:#8B978C"></i>SS · BSSS</span><span class="ft-role">female 25%</span></a></div></foreignObject><foreignObject x="149.6" y="20.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card" href="?slug=v3"><span class="ft-name">V3</span><span class="ft-meta"><i style="background:#8B978C"></i>unknown</span><span class="ft-role">female 12%</span></a></div></foreignObject><foreignObject x="225.0" y="20.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=b14"><span class="ft-name">B14</span><span class="ft-meta"><i style="background:#8B978C"></i>SS · BSSS</span><span class="ft-role">male 88%</span></a></div></foreignObject><foreignObject x="338.1" y="144.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=b73"><span class="ft-name">B73</span><span class="ft-meta"><i style="background:#8B978C"></i>SS · BSSS</span><span class="ft-role">male 75%</span></a></div></foreignObject><foreignObject x="715.3" y="392.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=phw52"><span class="ft-name">PHW52</span><span class="ft-meta"><i style="background:#5EEAD4"></i>SS · BSSS</span><span class="ft-role">male 50%</span></a></div></foreignObject><foreignObject x="1620.4" y="516.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=01dhd10"><span class="ft-name">01DHD10</span><span class="ft-meta"><i style="background:#86EFAC"></i>SS · BSSS</span><span class="ft-role">male 50%</span></a></div></foreignObject><foreignObject x="1318.7" y="392.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=fbll"><span class="ft-name">FBLL</span><span class="ft-meta"><i style="background:#86EFAC"></i>SS · BSSS</span><span class="ft-role">female 50%</span></a></div></foreignObject><foreignObject x="1167.9" y="268.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=pb80"><span class="ft-name">PB80</span><span class="ft-meta"><i style="background:#5EEAD4"></i>SS · BSSS</span><span class="ft-role">female 50%</span></a></div></foreignObject><foreignObject x="1469.6" y="268.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=5b2c-a"><span class="ft-name">5B2C-A</span><span class="ft-meta"><i style="background:#8B978C"></i>SS · BSSS</span><span class="ft-role">male 50%</span></a></div></foreignObject><foreignObject x="1394.1" y="144.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=cm105"><span class="ft-name">CM105</span><span class="ft-meta"><i style="background:#8B978C"></i>SS · BSSS</span><span class="ft-role">female 25%</span></a></div></foreignObject><foreignObject x="1356.4" y="20.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card" href="?slug=v3"><span class="ft-name">V3</span><span class="ft-meta"><i style="background:#8B978C"></i>unknown</span><span class="ft-role">female 12%</span></a></div></foreignObject><foreignObject x="1431.9" y="20.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=b14"><span class="ft-name">B14</span><span class="ft-meta"><i style="background:#8B978C"></i>SS · BSSS</span><span class="ft-role">male 88%</span></a></div></foreignObject><foreignObject x="1545.0" y="144.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=b73"><span class="ft-name">B73</span><span class="ft-meta"><i style="background:#8B978C"></i>SS · BSSS</span><span class="ft-role">male 75%</span></a></div></foreignObject><foreignObject x="1922.1" y="392.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=2facc"><span class="ft-name">2FACC</span><span class="ft-meta"><i style="background:#5EEAD4"></i>SS · BSSS</span><span class="ft-role">male 50%</span></a></div></foreignObject><foreignObject x="1771.3" y="268.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=4676a"><span class="ft-name">4676A</span><span class="ft-meta"><i style="background:#5EEAD4"></i>SS · BSSS</span><span class="ft-role">female 50%</span></a></div></foreignObject><foreignObject x="1695.9" y="144.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card" href="?slug=1067-1"><span class="ft-name">1067-1</span><span class="ft-meta"><i style="background:#8B978C"></i>unknown</span><span class="ft-role">female 50%</span></a></div></foreignObject><foreignObject x="1846.7" y="144.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card" href="?slug=b-linecomposite"><span class="ft-name">B-line composite</span><span class="ft-meta"><i style="background:#8B978C"></i>unknown</span><span class="ft-role">male 50%</span></a></div></foreignObject><foreignObject x="2073.0" y="268.0" width="158" height="76"><div xmlns="http://www.w3.org/1999/xhtml" class="ft-fo"><a class="ft-card ft-ss" href="?slug=pb80"><span class="ft-name">PB80</span><span class="ft-meta"><i style="background:#5EEAD4"></i>SS · BSSS</span><span class="ft-role">male 50%</span></a></div></foreignObject></svg></div>
+<h2>Opposite-pool commercial hybrids</h2>
+<div class="ft-partners"><a class="ft-hy ft-nss" href="?slug=i294213&cross=i028727"><span class="ft-name">I028727</span><span class="ft-meta">ft-nss Lancaster · 6 hybrid(s) · on-pvp</span></a><a class="ft-hy ft-nss" href="?slug=i294213&cross=i249526"><span class="ft-name">I249526</span><span class="ft-meta">ft-nss Lancaster · 6 hybrid(s) · on-pvp</span></a><a class="ft-hy ft-nss" href="?slug=i294213&cross=17ini20"><span class="ft-name">17INI20</span><span class="ft-meta">ft-nss Iodent · 4 hybrid(s) · off-patent</span></a><a class="ft-hy ft-nss" href="?slug=i294213&cross=cv126318"><span class="ft-name">CV126318</span><span class="ft-meta">ft-nss Lancaster · 4 hybrid(s) · on-patent</span></a><a class="ft-hy ft-nss" href="?slug=i294213&cross=cv182075"><span class="ft-name">CV182075</span><span class="ft-meta">ft-nss Lancaster · 4 hybrid(s) · on-patent</span></a><a class="ft-hy ft-nss" href="?slug=i294213&cross=cv242790"><span class="ft-name">CV242790</span><span class="ft-meta">ft-nss Lancaster · 4 hybrid(s) · on-patent</span></a><a class="ft-hy ft-nss" href="?slug=i294213&cross=cv332045"><span class="ft-name">CV332045</span><span class="ft-meta">ft-nss Lancaster · 4 hybrid(s) · on-patent</span></a><a class="ft-hy ft-nss" href="?slug=i294213&cross=cv341132"><span class="ft-name">CV341132</span><span class="ft-meta">ft-nss Iodent · 4 hybrid(s) · on-patent</span></a></div>

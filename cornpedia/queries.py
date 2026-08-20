@@ -1,0 +1,721 @@
+"""Read-side queries used by the Streamlit app."""
+
+from __future__ import annotations
+
+import sqlite3
+from typing import List, Optional, Sequence
+
+import pandas as pd
+
+
+def inbred_catalog(
+    conn: sqlite3.Connection,
+    q: str = "",
+    statuses: Optional[Sequence[str]] = None,
+    hets: Optional[Sequence[str]] = None,
+    origins: Optional[Sequence[str]] = None,
+    pools: Optional[Sequence[str]] = None,
+    g2f_only: bool = False,
+    hide_stubs: bool = True,
+    hide_g2f_context: bool = False,
+) -> pd.DataFrame:
+    sql = """
+        SELECT id, display_name, slug, other_id, heterotic_group, heterotic_primary,
+               germplasm_origin, pedigree_raw, maturity_raw, maturity_rm, usage,
+               pool, g2f_typed, g2f_context, ss_frac, nss_frac, admixture,
+               protection_status, patent_status, pvp_status,
+               n_patented_progeny, n_patented_descendants, n_commercial_hybrids,
+               n_hybrid_partners, n_patented_hybrids, completeness, is_stub
+        FROM inbreds
+        WHERE crop_type='field_corn'
+    """
+    params: List[object] = []
+    if hide_stubs:
+        sql += " AND is_stub=0"
+    if q:
+        like = "%{}%".format(q.strip())
+        sql += """ AND (
+            display_name LIKE ? OR canonical_name LIKE ? OR IFNULL(other_id,'') LIKE ?
+            OR IFNULL(pedigree_raw,'') LIKE ? OR slug LIKE ?
+        )"""
+        params.extend([like, like, like, like, like])
+    if statuses:
+        sql += " AND protection_status IN ({})".format(",".join("?" * len(statuses)))
+        params.extend(list(statuses))
+    if hets:
+        sql += " AND heterotic_primary IN ({})".format(",".join("?" * len(hets)))
+        params.extend(list(hets))
+    if origins:
+        sql += " AND germplasm_origin IN ({})".format(",".join("?" * len(origins)))
+        params.extend(list(origins))
+    if pools:
+        sql += " AND pool IN ({})".format(",".join("?" * len(pools)))
+        params.extend(list(pools))
+    if g2f_only:
+        sql += " AND g2f_typed=1"
+    if hide_g2f_context:
+        sql += " AND IFNULL(g2f_context, 0)=0"
+    sql += " ORDER BY n_commercial_hybrids DESC, n_patented_progeny DESC, display_name"
+    return pd.read_sql_query(sql, conn, params=params)
+
+
+def get_inbred(conn: sqlite3.Connection, slug: str) -> Optional[dict]:
+    row = conn.execute("SELECT * FROM inbreds WHERE slug=?", (slug,)).fetchone()
+    if row is None:
+        row = conn.execute(
+            "SELECT i.* FROM inbreds i JOIN aliases a ON a.inbred_id=i.id WHERE a.alias_key=UPPER(REPLACE(?, ' ', ''))",
+            (slug,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def get_inbred_by_id(conn: sqlite3.Connection, iid: int) -> Optional[dict]:
+    row = conn.execute("SELECT * FROM inbreds WHERE id=?", (iid,)).fetchone()
+    return dict(row) if row else None
+
+
+def get_hybrid(conn: sqlite3.Connection, slug: str) -> Optional[dict]:
+    if not slug:
+        return None
+    row = conn.execute(
+        """
+        SELECT h.*, f.slug AS female_slug, m.slug AS male_slug,
+               f.pool AS female_pool, m.pool AS male_pool,
+               f.protection_status AS female_status, m.protection_status AS male_status
+        FROM hybrids h
+        LEFT JOIN inbreds f ON f.id = h.female_id
+        LEFT JOIN inbreds m ON m.id = h.male_id
+        WHERE h.slug=?
+        """,
+        (slug,),
+    ).fetchone()
+    if row is None:
+        row = conn.execute(
+            """
+            SELECT h.*, f.slug AS female_slug, m.slug AS male_slug,
+                   f.pool AS female_pool, m.pool AS male_pool,
+                   f.protection_status AS female_status, m.protection_status AS male_status
+            FROM hybrids h
+            LEFT JOIN inbreds f ON f.id = h.female_id
+            LEFT JOIN inbreds m ON m.id = h.male_id
+            WHERE h.name=? OR h.patent_no=?
+            """,
+            (slug, slug),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def search_lookup(conn: sqlite3.Connection, q: str, limit: int = 12) -> pd.DataFrame:
+    """Unified typeahead: inbred name/alias, patent/PVP number, hybrid name."""
+    q = (q or "").strip()
+    if len(q) < 2:
+        return pd.DataFrame(columns=["kind", "name", "slug", "detail"])
+    like = "%{}%".format(q)
+    digits = "".join(ch for ch in q if ch.isdigit())
+    rows = []
+    seen = set()
+
+    def _add(kind, name, slug, detail):
+        key = (kind, slug or name)
+        if not name or key in seen:
+            return
+        seen.add(key)
+        rows.append({"kind": kind, "name": name, "slug": slug or "", "detail": detail or ""})
+
+    for r in conn.execute(
+        """
+        SELECT display_name, slug, pool, protection_status FROM inbreds
+        WHERE display_name LIKE ? OR canonical_name LIKE ? OR slug LIKE ?
+           OR IFNULL(other_id,'') LIKE ?
+        ORDER BY is_stub, n_commercial_hybrids DESC LIMIT ?
+        """,
+        (like, like, like, like, limit),
+    ):
+        _add("inbred", r["display_name"], r["slug"],
+             " · ".join(filter(None, [r["pool"], r["protection_status"]])))
+    for r in conn.execute(
+        """
+        SELECT i.display_name, i.slug, a.alias, i.pool
+        FROM aliases a JOIN inbreds i ON i.id = a.inbred_id
+        WHERE a.alias LIKE ? OR a.alias_key LIKE ?
+        LIMIT ?
+        """,
+        (like, like.upper().replace(" ", ""), limit),
+    ):
+        _add("inbred", r["display_name"], r["slug"], "alias {}".format(r["alias"]))
+    looks_like_number = bool(digits) and (
+        digits == "".join(ch for ch in q.upper().replace("US", "") if ch.isdigit())
+        and len(digits) >= 5
+    )
+    if looks_like_number:
+        dlike = "%{}%".format(digits)
+        for r in conn.execute(
+            """
+            SELECT i.display_name, i.slug, p.kind, p.number
+            FROM protection p JOIN inbreds i ON i.id = p.inbred_id
+            WHERE REPLACE(IFNULL(p.number,''), '-', '') LIKE ?
+            LIMIT ?
+            """,
+            (dlike, limit),
+        ):
+            _add("inbred", r["display_name"], r["slug"], "{} {}".format(r["kind"], r["number"]))
+    for r in conn.execute(
+        """
+        SELECT name, slug, pedigree_raw, patent_no FROM hybrids
+        WHERE name LIKE ? OR IFNULL(pedigree_raw,'') LIKE ?
+           OR IFNULL(female_name,'') LIKE ? OR IFNULL(male_name,'') LIKE ?
+           OR IFNULL(patent_no,'') LIKE ?
+        ORDER BY name LIMIT ?
+        """,
+        (like, like, like, like, like, limit),
+    ):
+        _add("hybrid", r["name"], r["slug"], r["pedigree_raw"] or r["patent_no"] or "hybrid")
+    return pd.DataFrame(rows[:limit])
+
+
+def coverage_stats(conn: sqlite3.Connection) -> dict:
+    """How complete recent-patent pedigrees are — shown next to progeny metrics."""
+    out = {
+        "recent_inbreds": 0,
+        "recent_with_ped": 0,
+        "note": "Progeny counts follow the seed graph (~2019) plus attached recent edges.",
+    }
+    row = conn.execute("SELECT id FROM sources WHERE code='uspto_recent'").fetchone()
+    if not row:
+        return out
+    sid = int(row["id"])
+    out["recent_inbreds"] = int(conn.execute(
+        "SELECT COUNT(DISTINCT inbred_id) FROM protection WHERE source_id=?", (sid,)
+    ).fetchone()[0])
+    out["recent_with_ped"] = int(conn.execute(
+        """
+        SELECT COUNT(DISTINCT i.id) FROM inbreds i
+        JOIN protection p ON p.inbred_id=i.id AND p.source_id=?
+        WHERE i.pedigree_raw LIKE '% / %'
+        """,
+        (sid,),
+    ).fetchone()[0])
+    out["note"] = (
+        "Patented-progeny counts use the seed workbook (~2019) plus "
+        "{}/{} recent grants that have a parsed pedigree. "
+        "Newer Monsanto/Syngenta parents are still missing."
+    ).format(out["recent_with_ped"], out["recent_inbreds"] or 0)
+    return out
+
+
+def protection_for(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
+    return pd.read_sql_query(
+        "SELECT * FROM protection WHERE inbred_id=? ORDER BY kind, issue_date",
+        conn, params=(inbred_id,),
+    )
+
+
+def parents_of(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        SELECT e.role, e.contribution, e.parent_name, i.slug, i.display_name,
+               i.protection_status, i.heterotic_primary
+        FROM pedigree_edges e
+        LEFT JOIN inbreds i ON i.id = e.parent_id
+        WHERE e.child_id=?
+        """,
+        conn, params=(inbred_id,),
+    )
+
+
+def children_of(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        SELECT i.id, i.slug, i.display_name, i.protection_status, i.heterotic_primary,
+               i.n_commercial_hybrids, e.role, e.contribution, i.pedigree_raw
+        FROM pedigree_edges e
+        JOIN inbreds i ON i.id = e.child_id
+        WHERE e.parent_id=? AND e.role IN ('female','male','recurrent','donor','derived','capture')
+        ORDER BY i.n_commercial_hybrids DESC, i.display_name
+        """,
+        conn, params=(inbred_id,),
+    )
+
+
+def patented_progeny(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        SELECT DISTINCT i.id, i.slug, i.display_name, i.protection_status,
+               i.heterotic_primary, i.germplasm_origin, i.pedigree_raw,
+               i.n_commercial_hybrids
+        FROM pedigree_edges e
+        JOIN inbreds i ON i.id = e.child_id
+        JOIN protection p ON p.inbred_id = i.id AND p.kind='patent'
+        WHERE e.parent_id=?
+        ORDER BY i.display_name
+        """,
+        conn, params=(inbred_id,),
+    )
+
+
+def hybrid_partners(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        SELECT h.hybrid_name, h.other_parent_name, i.display_name AS partner,
+               i.slug AS partner_slug, i.heterotic_primary AS partner_het,
+               i.protection_status AS partner_status,
+               hy.patent_no, hy.assignee, hy.maturity_raw
+        FROM hybrid_links h
+        LEFT JOIN inbreds i ON i.id = h.other_parent_id
+        LEFT JOIN hybrids hy ON hy.id = h.hybrid_id
+        LEFT JOIN sources s ON s.id = h.source_id
+        WHERE h.inbred_id=? AND IFNULL(s.code, '') != 'g2f'
+        ORDER BY h.hybrid_name
+        """,
+        conn, params=(inbred_id,),
+    )
+
+
+def commercial_crosses(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
+    """Opposite-pool commercial hybrid partners (G2F tester crosses excluded)."""
+    src = conn.execute(
+        "SELECT pool FROM inbreds WHERE id=?", (inbred_id,)
+    ).fetchone()
+    pool = src["pool"] if src else None
+    opp = "NSS" if pool == "SS" else "SS" if pool == "NSS" else None
+    df = pd.read_sql_query(
+        """
+        SELECT i.id, i.display_name, i.slug, i.pool, i.usage,
+               i.protection_status, i.heterotic_primary, i.maturity_rm,
+               i.pedigree_raw, COUNT(*) AS n_hybrids
+        FROM hybrid_links l
+        JOIN inbreds i ON i.id = l.other_parent_id
+        LEFT JOIN sources s ON s.id = l.source_id
+        WHERE l.inbred_id=?
+          AND IFNULL(s.code, '') != 'g2f'
+          AND IFNULL(i.g2f_context, 0)=0
+        GROUP BY i.id
+        ORDER BY n_hybrids DESC, i.display_name
+        """,
+        conn,
+        params=(inbred_id,),
+    )
+    if opp and not df.empty and "pool" in df.columns:
+        prefer = df[df["pool"] == opp]
+        if not prefer.empty:
+            return prefer.reset_index(drop=True)
+    return df
+
+
+def unique_parents(conn: sqlite3.Connection, child_id: int) -> List[dict]:
+    """Deduped parents; female/male win over duplicate donor/recurrent rows."""
+    rank = {
+        "female": 0, "male": 1, "recurrent": 2, "donor": 3,
+        "constituent": 4, "derived": 5, "capture": 6,
+    }
+    rows = conn.execute(
+        """
+        SELECT e.parent_id, e.role, e.contribution, e.parent_name,
+               i.display_name, i.slug, i.pool, i.protection_status,
+               i.heterotic_primary, i.maturity_rm, i.pedigree_raw, i.usage
+        FROM pedigree_edges e
+        LEFT JOIN inbreds i ON i.id = e.parent_id
+        WHERE e.child_id=? AND e.parent_id IS NOT NULL
+          AND e.role IN ('female','male','recurrent','donor','constituent','derived','capture')
+        """,
+        (child_id,),
+    ).fetchall()
+    best = {}
+    for r in rows:
+        rec = dict(r)
+        pid = int(rec["parent_id"])
+        prev = best.get(pid)
+        if prev is None or rank.get(rec["role"], 9) < rank.get(prev["role"], 9):
+            best[pid] = rec
+    ordered = list(best.values())
+    ordered.sort(key=lambda r: rank.get(r["role"], 9))
+    return ordered
+
+
+def traits_for(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        SELECT trait_code, trait_name, value_num, value_text, unit, category,
+               source_kind, source_ref, excerpt, confidence
+        FROM traits WHERE inbred_id=?
+        ORDER BY category, trait_name
+        """,
+        conn, params=(inbred_id,),
+    )
+
+
+def founder_share(
+    conn: sqlite3.Connection, inbred_id: int, method: str = "pedigree_path"
+) -> pd.DataFrame:
+    df = pd.read_sql_query(
+        """
+        SELECT f.display_name AS founder, f.slug, f.pool, c.contribution, c.method
+        FROM founder_contributions c
+        JOIN inbreds f ON f.id = c.founder_id
+        WHERE c.inbred_id=? AND c.method=?
+        ORDER BY c.contribution DESC
+        """,
+        conn, params=(inbred_id, method),
+    )
+    if df.empty and method == "pedigree_path":
+        df = pd.read_sql_query(
+            """
+            SELECT f.display_name AS founder, f.slug, f.pool, c.contribution, c.method
+            FROM founder_contributions c
+            JOIN inbreds f ON f.id = c.founder_id
+            WHERE c.inbred_id=? AND c.method='kinship_imputed'
+            ORDER BY c.contribution DESC
+            """,
+            conn, params=(inbred_id,),
+        )
+    return df
+
+
+def recommendations(conn: sqlite3.Connection, inbred_id: int, limit: int = 15) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        SELECT i.display_name AS partner, i.slug, i.heterotic_primary, i.protection_status,
+               i.usage, c.historical_hybrids, c.genomic_complement, c.expected_het,
+               c.dominance_potential, c.predicted_yield, c.score, c.method
+        FROM complementarity c
+        JOIN inbreds i ON i.id = c.partner_id
+        WHERE c.inbred_id=? AND c.method IN ('phg_demo','historical_hybrids')
+        ORDER BY CASE c.method WHEN 'phg_demo' THEN 0 ELSE 1 END, c.score DESC
+        LIMIT ?
+        """,
+        conn, params=(inbred_id, limit),
+    )
+
+
+def pedigree_neighborhood(conn: sqlite3.Connection, inbred_id: int, depth: int = 2) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        WITH RECURSIVE walk(id, gen) AS (
+            SELECT ?, 0
+            UNION
+            SELECT e.parent_id, walk.gen - 1
+            FROM walk JOIN pedigree_edges e ON e.child_id = walk.id
+            WHERE e.parent_id IS NOT NULL AND walk.gen > ?
+            UNION
+            SELECT e.child_id, walk.gen + 1
+            FROM walk JOIN pedigree_edges e ON e.parent_id = walk.id
+            WHERE walk.gen < ? AND walk.gen >= 0
+        )
+        SELECT DISTINCT w.id, w.gen, i.display_name, i.slug, i.protection_status,
+               i.heterotic_primary, i.n_commercial_hybrids
+        FROM walk w JOIN inbreds i ON i.id = w.id
+        """,
+        conn, params=(inbred_id, -depth, depth),
+    )
+
+
+def edges_among(conn: sqlite3.Connection, ids: Sequence[int]) -> pd.DataFrame:
+    if not ids:
+        return pd.DataFrame()
+    q = ",".join("?" * len(ids))
+    return pd.read_sql_query(
+        """
+        SELECT e.child_id, e.parent_id, e.role, e.contribution,
+               c.display_name AS child_name, p.display_name AS parent_name
+        FROM pedigree_edges e
+        JOIN inbreds c ON c.id = e.child_id
+        JOIN inbreds p ON p.id = e.parent_id
+        WHERE e.child_id IN ({0}) AND e.parent_id IN ({0})
+          AND e.role IN ('female','male','recurrent','donor')
+        """.format(q),
+        conn, params=list(ids) + list(ids),
+    )
+
+
+def hybrid_catalog(conn: sqlite3.Connection, q: str = "") -> pd.DataFrame:
+    sql = """
+        SELECT h.name, h.slug, h.pedigree_raw, h.female_name, h.male_name,
+               f.slug AS female_slug, m.slug AS male_slug,
+               h.maturity_raw, h.assignee, h.patent_no, h.issue_date, h.expiration_date
+        FROM hybrids h
+        LEFT JOIN inbreds f ON f.id = h.female_id
+        LEFT JOIN inbreds m ON m.id = h.male_id
+        WHERE 1=1
+    """
+    params: List[object] = []
+    if q:
+        like = "%{}%".format(q.strip())
+        sql += " AND (h.name LIKE ? OR IFNULL(h.pedigree_raw,'') LIKE ? OR IFNULL(h.female_name,'') LIKE ? OR IFNULL(h.male_name,'') LIKE ?)"
+        params.extend([like, like, like, like])
+    sql += " ORDER BY h.name"
+    return pd.read_sql_query(sql, conn, params=params)
+
+
+def distinct_values(conn: sqlite3.Connection, column: str) -> List[str]:
+    rows = conn.execute(
+        "SELECT DISTINCT {} FROM inbreds WHERE {} IS NOT NULL AND is_stub=0 ORDER BY 1".format(column, column)
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
+def map_predictions(conn: sqlite3.Connection, female_id: int, male_id: int) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        SELECT env_key, env_name, predicted_value, unit, confidence, method
+        FROM predictions
+        WHERE female_id=? AND male_id=? AND trait='yield'
+        """,
+        conn, params=(female_id, male_id),
+    )
+
+
+def pred_pairs(conn: sqlite3.Connection) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        SELECT DISTINCT p.female_id, p.male_id, a.display_name AS female, b.display_name AS male,
+               a.slug AS female_slug, b.slug AS male_slug
+        FROM predictions p
+        JOIN inbreds a ON a.id=p.female_id
+        JOIN inbreds b ON b.id=p.male_id
+        ORDER BY female, male
+        """,
+        conn,
+    )
+
+
+def g2f_plots_for(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
+    return pd.read_sql_query(
+        """
+        SELECT year, location, state, pedigree, tester,
+               yield_bu, moisture, test_weight, root_lodging, stalk_lodging,
+               green_snap, anthesis_days, silk_days, plant_height, ear_height,
+               source_file
+        FROM g2f_plots
+        WHERE female_id=? OR male_id=?
+        ORDER BY year DESC, location
+        """,
+        conn, params=(inbred_id, inbred_id),
+    )
+
+
+def g2f_summary(conn: sqlite3.Connection, inbred_id: int) -> dict:
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS n_plots,
+               ROUND(AVG(yield_bu), 1) AS mean_yield,
+               ROUND(AVG(moisture), 1) AS mean_moisture,
+               COUNT(DISTINCT year) AS n_years,
+               COUNT(DISTINCT location) AS n_locs
+        FROM g2f_plots
+        WHERE female_id=? OR male_id=?
+        """,
+        (inbred_id, inbred_id),
+    ).fetchone()
+    return dict(row) if row else {}
+
+
+def gs_training_ids(conn: sqlite3.Connection) -> List[int]:
+    """All G2F-typed lines, including experimental ones used as kinship context."""
+    return [
+        int(r["id"])
+        for r in conn.execute("SELECT id FROM inbreds WHERE g2f_typed=1")
+    ]
+
+
+def gs_focal_ids(conn: sqlite3.Connection) -> List[int]:
+    """Ex-PVP / off-patent breeding lines — the commercial GS targets."""
+    return [
+        int(r["id"])
+        for r in conn.execute(
+            "SELECT id FROM inbreds WHERE is_stub=0 "
+            "AND protection_status IN ('ex-pvp', 'off-patent')"
+        )
+    ]
+
+
+CATALOG_TRAIT_CODES = (
+    "yield", "moisture", "test_weight", "plant_height", "ear_height",
+    "ear_length", "stalk_lodging", "root_lodging", "brittle_snap", "green_snap",
+    "kernel_rows", "tassel_branches", "gdu_silk", "gdu_pollen", "goss_wilt",
+    "internode_length", "tillers_per_plant", "ears_per_stalk", "cob_diameter",
+    "days_to_silk", "days_to_pollen", "yield_moisture",
+)
+
+
+def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
+    """Add pedigree-adjacent inventor, hybrid footprint, and trait columns."""
+    from cornpedia.names import company_fold, first_inventor, parse_hybrid_rm
+
+    if df is None or df.empty:
+        return df
+    out = df.copy()
+    ids = [int(x) for x in out["id"].tolist()]
+    q = ",".join("?" * len(ids))
+
+    inv = {}
+    for r in conn.execute(
+        "SELECT inbred_id, inventors FROM protection "
+        "WHERE inbred_id IN ({}) AND IFNULL(inventors,'') != ''".format(q),
+        ids,
+    ):
+        name = first_inventor(r["inventors"])
+        if name and int(r["inbred_id"]) not in inv:
+            inv[int(r["inbred_id"])] = name
+    out["inventor"] = out["id"].map(inv)
+
+    hy = pd.read_sql_query(
+        """
+        SELECT parent_id AS id, h.maturity_raw, h.issue_date, h.application_date,
+               IFNULL(h.patent_no,'') AS patent_no
+        FROM (
+            SELECT female_id AS parent_id, id FROM hybrids WHERE female_id IN ({q})
+            UNION ALL
+            SELECT male_id AS parent_id, id FROM hybrids WHERE male_id IN ({q})
+        ) p
+        JOIN hybrids h ON h.id = p.id
+        """.format(q=q),
+        conn,
+        params=ids + ids,
+    )
+    if not hy.empty:
+        hy["rm"] = hy["maturity_raw"].map(parse_hybrid_rm)
+        hy["year"] = pd.to_datetime(hy["issue_date"].fillna(hy["application_date"]), errors="coerce").dt.year
+        agg = hy.groupby("id").agg(
+            hybrid_rm_min=("rm", "min"),
+            hybrid_rm_max=("rm", "max"),
+            hybrid_year_min=("year", "min"),
+            hybrid_year_max=("year", "max"),
+            n_patented_hybrids=("patent_no", lambda s: int((s.astype(str) != "").sum())),
+        )
+        out = out.merge(agg, left_on="id", right_index=True, how="left")
+    else:
+        out["hybrid_rm_min"] = out["hybrid_rm_max"] = None
+        out["hybrid_year_min"] = out["hybrid_year_max"] = None
+        out["n_patented_hybrids"] = 0
+
+    out["company"] = out["germplasm_origin"].map(company_fold)
+
+    tr = pd.read_sql_query(
+        """
+        SELECT inbred_id, trait_code, AVG(value_num) AS val
+        FROM traits
+        WHERE inbred_id IN ({}) AND value_num IS NOT NULL
+          AND trait_code IN ({})
+        GROUP BY 1, 2
+        """.format(q, ",".join("?" * len(CATALOG_TRAIT_CODES))),
+        conn,
+        params=ids + list(CATALOG_TRAIT_CODES),
+    )
+    if not tr.empty:
+        pivot = tr.pivot_table(index="inbred_id", columns="trait_code", values="val")
+        pivot.columns = ["t_" + str(c) for c in pivot.columns]
+        out = out.merge(pivot, left_on="id", right_index=True, how="left")
+
+    g2f = pd.read_sql_query(
+        """
+        SELECT parent_id AS id,
+               ROUND(AVG(yield_bu), 1) AS g2f_yield,
+               ROUND(AVG(moisture), 1) AS g2f_moisture,
+               ROUND(AVG(test_weight), 1) AS g2f_test_weight,
+               ROUND(AVG(plant_height), 1) AS g2f_plant_ht,
+               ROUND(AVG(ear_height), 1) AS g2f_ear_ht,
+               ROUND(AVG(stalk_lodging), 1) AS g2f_stalk_lodging,
+               ROUND(AVG(root_lodging), 1) AS g2f_root_lodging,
+               ROUND(AVG(green_snap), 1) AS g2f_green_snap
+        FROM (
+            SELECT female_id AS parent_id, yield_bu, moisture, test_weight,
+                   plant_height, ear_height, stalk_lodging, root_lodging, green_snap
+            FROM g2f_plots WHERE female_id IN ({q})
+            UNION ALL
+            SELECT male_id, yield_bu, moisture, test_weight,
+                   plant_height, ear_height, stalk_lodging, root_lodging, green_snap
+            FROM g2f_plots WHERE male_id IN ({q})
+        ) g
+        GROUP BY 1
+        """.format(q=q),
+        conn,
+        params=ids + ids,
+    )
+    g2f_cols = (
+        "g2f_yield", "g2f_moisture", "g2f_test_weight", "g2f_plant_ht",
+        "g2f_ear_ht", "g2f_stalk_lodging", "g2f_root_lodging", "g2f_green_snap",
+    )
+    if not g2f.empty:
+        out = out.merge(g2f, on="id", how="left")
+    for col in g2f_cols:
+        if col not in out.columns:
+            out[col] = None
+
+    # GCA = mean residual vs year×location trial mean (hybrid plots as parent).
+    gca = pd.read_sql_query(
+        """
+        WITH env AS (
+            SELECT year, IFNULL(location, '') AS location,
+                   AVG(yield_bu) AS m_yld,
+                   AVG(moisture) AS m_mst,
+                   AVG(test_weight) AS m_tw,
+                   AVG(plant_height) AS m_pht,
+                   AVG(ear_height) AS m_eht,
+                   AVG(stalk_lodging) AS m_stk,
+                   AVG(root_lodging) AS m_rt,
+                   AVG(green_snap) AS m_snp
+            FROM g2f_plots
+            GROUP BY 1, 2
+        ),
+        pp AS (
+            SELECT female_id AS id, year, IFNULL(location, '') AS location,
+                   yield_bu, moisture, test_weight, plant_height, ear_height,
+                   stalk_lodging, root_lodging, green_snap
+            FROM g2f_plots WHERE female_id IN ({q})
+            UNION ALL
+            SELECT male_id, year, IFNULL(location, ''),
+                   yield_bu, moisture, test_weight, plant_height, ear_height,
+                   stalk_lodging, root_lodging, green_snap
+            FROM g2f_plots WHERE male_id IN ({q})
+        )
+        SELECT pp.id,
+               ROUND(AVG(pp.yield_bu - env.m_yld), 1) AS gca_yield,
+               ROUND(AVG(pp.moisture - env.m_mst), 1) AS gca_moisture,
+               ROUND(AVG(pp.test_weight - env.m_tw), 1) AS gca_test_weight,
+               ROUND(AVG(pp.plant_height - env.m_pht), 1) AS gca_plant_ht,
+               ROUND(AVG(pp.ear_height - env.m_eht), 1) AS gca_ear_ht,
+               ROUND(AVG(pp.stalk_lodging - env.m_stk), 1) AS gca_stalk_lodging,
+               ROUND(AVG(pp.root_lodging - env.m_rt), 1) AS gca_root_lodging,
+               ROUND(AVG(pp.green_snap - env.m_snp), 1) AS gca_green_snap
+        FROM pp
+        JOIN env ON env.year = pp.year AND env.location = pp.location
+        GROUP BY 1
+        """.format(q=q),
+        conn,
+        params=ids + ids,
+    )
+    gca_cols = (
+        "gca_yield", "gca_moisture", "gca_test_weight", "gca_plant_ht",
+        "gca_ear_ht", "gca_stalk_lodging", "gca_root_lodging", "gca_green_snap",
+    )
+    if not gca.empty:
+        out = out.merge(gca, on="id", how="left")
+    for col in gca_cols:
+        if col not in out.columns:
+            out[col] = None
+    return out
+
+
+def db_stats(conn: sqlite3.Connection) -> dict:
+    keys = (
+        "inbreds", "hybrids", "protection", "hybrid_links", "pedigree_edges",
+        "traits", "predictions", "complementarity",
+    )
+    out = {k: conn.execute("SELECT COUNT(*) n FROM {}".format(k)).fetchone()["n"] for k in keys}
+    out["as_of"] = None
+    row = conn.execute("SELECT value FROM meta WHERE key='as_of'").fetchone()
+    if row:
+        out["as_of"] = row["value"]
+    try:
+        out["g2f_plots"] = conn.execute("SELECT COUNT(*) n FROM g2f_plots").fetchone()["n"]
+        out["g2f_typed"] = conn.execute("SELECT COUNT(*) n FROM inbreds WHERE g2f_typed=1").fetchone()["n"]
+        out["g2f_context"] = conn.execute("SELECT COUNT(*) n FROM inbreds WHERE g2f_context=1").fetchone()["n"]
+        out["gs_focal"] = conn.execute(
+            "SELECT COUNT(*) n FROM inbreds WHERE is_stub=0 "
+            "AND protection_status IN ('ex-pvp','off-patent')"
+        ).fetchone()["n"]
+        out["ss"] = conn.execute("SELECT COUNT(*) n FROM inbreds WHERE pool='SS' AND is_stub=0").fetchone()["n"]
+        out["nss"] = conn.execute("SELECT COUNT(*) n FROM inbreds WHERE pool='NSS' AND is_stub=0").fetchone()["n"]
+    except Exception:
+        out["g2f_plots"] = out["g2f_typed"] = out["ss"] = out["nss"] = 0
+    return out

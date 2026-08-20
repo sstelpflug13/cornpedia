@@ -1,0 +1,265 @@
+<!doctype html><meta charset=utf-8>
+<title>Cornpedia demo</title>
+<style>
+body { background:#05070A; color:#E7F0E8; font-family: Space Grotesk, sans-serif; max-width:980px; margin:2rem auto; padding:0 1rem; }
+a { color:#C6F54A; }
+</style>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+html, body, [data-testid="stAppViewContainer"], .stApp {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(198,245,74,0.08), transparent 50%),
+    radial-gradient(900px 500px at 110% 0%, rgba(62,224,197,0.07), transparent 46%),
+    radial-gradient(800px 400px at 50% 120%, rgba(245,193,74,0.05), transparent 50%),
+    #05070A !important;
+  color: #E7F0E8;
+  font-family: "Space Grotesk", "IBM Plex Sans", sans-serif;
+}
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stToolbar"] { visibility: hidden; }
+
+[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #070A0C 0%, #0B1210 100%);
+  border-right: 1px solid rgba(198,245,74,0.12);
+}
+[data-testid="stSidebar"] * { color: #D5E0D6 !important; }
+[data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 {
+  font-family: "IBM Plex Mono", monospace !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.76rem !important;
+  color: #C6F54A !important;
+}
+
+h1, h2, h3 {
+  font-family: "Space Grotesk", sans-serif;
+  color: #F4F7F2;
+  letter-spacing: -0.03em;
+}
+p, li, label, .stMarkdown { color: #C9D4CA; }
+
+.block-container { padding-top: 1.2rem; max-width: 1280px; }
+
+.cp-nav {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #C6F54A;
+  margin-bottom: 0.35rem;
+}
+
+.cp-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(198,245,74,0.22);
+  border-radius: 22px;
+  padding: 2.4rem 2.2rem 2rem;
+  background:
+    linear-gradient(135deg, rgba(12,18,16,0.92), rgba(8,12,10,0.88)),
+    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(198,245,74,0.015) 3px);
+  box-shadow: 0 0 0 1px rgba(62,224,197,0.05), 0 30px 80px rgba(0,0,0,0.45);
+}
+.cp-hero::after {
+  content: "";
+  position: absolute; inset: auto -10% -40% auto;
+  width: 420px; height: 420px;
+  background: radial-gradient(circle, rgba(198,245,74,0.18), transparent 62%);
+  pointer-events: none;
+}
+.cp-kicker {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #3EE0C5;
+  margin-bottom: 0.55rem;
+}
+.cp-hero h1 {
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  line-height: 0.92;
+  margin: 0 0 0.7rem 0;
+  color: #F7FFE8;
+}
+.cp-hero h1 span { color: #C6F54A; }
+.cp-hero .lede {
+  max-width: 46rem;
+  font-size: 1.08rem;
+  color: #B7C4B8;
+  margin: 0;
+}
+
+.hud-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin: 1rem 0 0.4rem; }
+@media (max-width: 900px) { .hud-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.hud {
+  background: rgba(10,16,14,0.86);
+  border: 1px solid rgba(198,245,74,0.14);
+  border-radius: 14px;
+  padding: 0.95rem 1rem 0.85rem;
+  position: relative;
+}
+.hud .k {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7C8A7E;
+}
+.hud .v {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 1.85rem;
+  color: #C6F54A;
+  line-height: 1.1;
+  margin-top: 0.25rem;
+}
+.hud .s { font-size: 0.78rem; color: #8B978C; margin-top: 0.2rem; }
+
+.qcard {
+  background: linear-gradient(180deg, rgba(14,22,18,0.95), rgba(8,12,10,0.95));
+  border: 1px solid rgba(62,224,197,0.18);
+  border-radius: 16px;
+  padding: 1.15rem 1.2rem 1.05rem;
+  min-height: 150px;
+}
+.qcard .idx {
+  font-family: "IBM Plex Mono", monospace;
+  color: #C6F54A;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+}
+.qcard h3 { margin: 0.35rem 0 0.4rem; font-size: 1.25rem; color: #F4F7F2; }
+.qcard p { margin: 0; color: #9AA89B; font-size: 0.92rem; }
+
+.badge {
+  display: inline-block; padding: 0.14rem 0.55rem; border-radius: 999px;
+  font-family: "IBM Plex Mono", monospace; font-size: 0.68rem;
+  letter-spacing: 0.06em; border: 1px solid transparent;
+}
+.badge-on-patent { color: #FFB199; border-color: #FF6B3D55; background: #2A120C; }
+.badge-on-pvp { color: #F5C14A; border-color: #F5C14A55; background: #231A08; }
+.badge-off-patent { color: #86EFAC; border-color: #22C55E44; background: #05210F; }
+.badge-ex-pvp { color: #5EEAD4; border-color: #14B8A644; background: #04201C; }
+.badge-never-protected { color: #A8B3A9; border-color: #64748B44; background: #141816; }
+.badge-pending-pvp { color: #C4B5FD; border-color: #8B5CF644; background: #160B2A; }
+.badge-high { color: #C6F54A; border-color: #C6F54A55; background: #14200A; }
+.badge-medium { color: #F5C14A; border-color: #F5C14A55; background: #231A08; }
+.badge-low { color: #FCA5A5; border-color: #EF444455; background: #2A0C0C; }
+.badge-SS { color: #C6F54A; border-color: #C6F54A55; background: #14200A; }
+.badge-NSS { color: #3EE0C5; border-color: #3EE0C555; background: #04201C; }
+.badge-mixed { color: #F5C14A; border-color: #F5C14A55; background: #231A08; }
+.badge-g2f { color: #A78BFA; border-color: #A78BFA55; background: #1A1030; }
+
+.card {
+  background: rgba(10,16,14,0.9);
+  border: 1px solid rgba(198,245,74,0.12);
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.8rem;
+}
+.card h3 { margin: 0 0 0.4rem; }
+.muted { color: #8B978C; font-size: 0.9rem; }
+
+.labnote {
+  background: linear-gradient(180deg, rgba(14,22,18,0.96), rgba(8,12,10,0.96));
+  border: 1px solid rgba(62,224,197,0.2);
+  border-radius: 16px;
+  padding: 1.05rem 1.15rem 0.95rem;
+  margin-bottom: 0.85rem;
+}
+.labnote .cross {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.25rem;
+  color: #F4F7F2;
+  margin: 0 0 0.35rem;
+}
+.labnote .terms {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: #8B978C;
+  display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem;
+  margin: 0.45rem 0 0.35rem;
+}
+.labnote .terms b { color: #C6F54A; font-weight: 500; }
+
+.founder-blood { margin: 0.85rem 0 0.35rem; }
+.founder-blood .label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7C8A7E;
+  margin-bottom: 0.35rem;
+}
+.founder-blood .track {
+  display: flex;
+  height: 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(198,245,74,0.16);
+  background: #141816;
+}
+.founder-blood .seg { height: 100%; min-width: 2px; }
+.founder-blood .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  margin-top: 0.45rem;
+}
+.founder-blood .leg {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  color: #B7C4B8;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.founder-blood .dot {
+  width: 8px; height: 8px; border-radius: 99px; display: inline-block;
+}
+
+.disclaimer {
+  border: 1px solid rgba(245,193,74,0.28);
+  background: rgba(36,26,8,0.55);
+  color: #E7D7A5;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.84rem;
+}
+
+div[data-testid="stMetric"] {
+  background: rgba(10,16,14,0.9);
+  border: 1px solid rgba(198,245,74,0.12);
+  border-radius: 14px;
+  padding: 0.6rem 0.8rem;
+}
+div[data-testid="stMetric"] label { color: #8B978C !important; }
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+  font-family: "IBM Plex Mono", monospace; color: #C6F54A !important;
+}
+
+.stDataFrame, [data-testid="stDataFrame"] {
+  border: 1px solid rgba(198,245,74,0.1);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.stButton>button {
+  background: #C6F54A; color: #08100A; border: 0;
+  font-family: "IBM Plex Mono", monospace;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  font-weight: 600; border-radius: 999px; padding: 0.45rem 1rem;
+}
+.stButton>button:hover { background: #D8FF6E; color: #05070A; }
+
+hr { border: none; border-top: 1px solid rgba(198,245,74,0.12); }
+
+a, .stMarkdown a { color: #C6F54A; }
+</style>
+
+<h1>Cornpedia pair scorer · demo cards</h1>
+<p>Commercial metrics exclude G2F. Scores are a transparent weighted sum.</p>
+<h2>I294213</h2><div class="labnote"><div class="cross">I294213  ×  LH295  <span class="badge badge-high">conf · high</span><span class="muted">  ·  score 0.92</span></div><p class="muted">SS × NSS (traditional SS × NSS) · RM unknown · 7 exact disclosed hybrid(s), 15.2 on pedigree neighbors · founder kinship 0.00 · partner off-patent; production slots SS female × NSS male</p><div class="terms"><span>pool founder <b>1.00</b></span><span>rm nick <b>0.45</b></span><span>relatives <b>1.00</b></span><span>fto role <b>1.00</b></span><span>kinship comp <b>1.00</b></span></div></div><div class="labnote"><div class="cross">I294213  ×  01HGI4  <span class="badge badge-high">conf · high</span><span class="muted">  ·  score 0.91</span></div><p class="muted">SS × NSS (traditional SS × NSS); Iodent is NSS even as female · RM unknown · 2 exact disclosed hybrid(s), 21.2 on pedigree neighbors · founder kinship 0.00 · partner off-patent; production slots SS female × NSS male · opp-pool admixture 2% · P3737 self / capture (25% PHP02 + 25% PHG47) · PHP02 25% (P3737 Iodent female) · PHG47 25% (P3737 Oh43-type male) · Iodent remains NSS × SS</p><div class="terms"><span>pool founder <b>0.99</b></span><span>rm nick <b>0.45</b></span><span>relatives <b>1.00</b></span><span>fto role <b>1.00</b></span><span>kinship comp <b>1.00</b></span></div></div><div class="labnote"><div class="cross">I294213  ×  I286350  <span class="badge badge-medium">conf · medium</span><span class="muted">  ·  score 0.91</span></div><p class="muted">SS × NSS (traditional SS × NSS) · RM unknown · 0 exact disclosed hybrid(s), 28.2 on pedigree neighbors · founder kinship 0.00 · partner off-patent; production slots SS female × NSS male · opp-pool admixture 3% · P3737 self / capture (31% PHP02 + 31% PHG47) · PHP02 31% (P3737 Iodent female) · PHG47 31% (P3737 Oh43-type male)</p><div class="terms"><span>pool founder <b>0.99</b></span><span>rm nick <b>0.45</b></span><span>relatives <b>1.00</b></span><span>fto role <b>1.00</b></span><span>kinship comp <b>1.00</b></span></div></div><h2>PH1W4R</h2><div class="labnote"><div class="cross">PH1W4R  ×  PH18RC  <span class="badge badge-high">conf · high</span><span class="muted">  ·  score 0.87</span></div><p class="muted">NSS × SS (traditional SS × NSS); Iodent is NSS even as female · ΔRM 1 (inside 80% of commercial pairs); female earlier than male · 6 exact disclosed hybrid(s), 12.9 on pedigree neighbors · founder kinship 0.00 · partner on-patent; Iodent/NSS used as female — still NSS × SS · opp-pool admixture 1% · Iodent remains NSS × SS</p><div class="terms"><span>pool founder <b>1.00</b></span><span>rm nick <b>1.00</b></span><span>relatives <b>1.00</b></span><span>fto role <b>0.12</b></span><span>kinship comp <b>1.00</b></span></div></div><div class="labnote"><div class="cross">PH1W4R  ×  PH25KM  <span class="badge badge-high">conf · high</span><span class="muted">  ·  score 0.87</span></div><p class="muted">NSS × SS (traditional SS × NSS); Iodent is NSS even as female · ΔRM 0 (inside 80% of commercial pairs) · 6 exact disclosed hybrid(s), 25.9 on pedigree neighbors · founder kinship 0.00 · partner on-patent; Iodent/NSS used as female — still NSS × SS · opp-pool admixture 2% · Iodent remains NSS × SS</p><div class="terms"><span>pool founder <b>0.99</b></span><span>rm nick <b>1.00</b></span><span>relatives <b>1.00</b></span><span>fto role <b>0.12</b></span><span>kinship comp <b>1.00</b></span></div></div><div class="labnote"><div class="cross">PH1W4R  ×  PH25S9  <span class="badge badge-high">conf · high</span><span class="muted">  ·  score 0.87</span></div><p class="muted">NSS × SS (traditional SS × NSS); Iodent is NSS even as female · ΔRM 0 (inside 80% of commercial pairs) · 6 exact disclosed hybrid(s), 25.9 on pedigree neighbors · founder kinship 0.00 · partner on-patent; Iodent/NSS used as female — still NSS × SS · opp-pool admixture 2% · Iodent remains NSS × SS</p><div class="terms"><span>pool founder <b>0.99</b></span><span>rm nick <b>1.00</b></span><span>relatives <b>1.00</b></span><span>fto role <b>0.12</b></span><span>kinship comp <b>1.00</b></span></div></div><h2>90DJD28</h2><div class="labnote"><div class="cross">90DJD28  ×  82IUH1  <span class="badge badge-medium">conf · medium</span><span class="muted">  ·  score 0.94</span></div><p class="muted">SS × NSS (traditional SS × NSS); Iodent is NSS even as female · ΔRM 0 (inside 80% of commercial pairs) · 0 exact disclosed hybrid(s), 12.0 on pedigree neighbors · founder kinship 0.00 · partner off-patent; both usable; production slots SS female × NSS male · opp-pool admixture 2% · P3737 self / capture (25% PHP02 + 25% PHG47) · PHP02 25% (P3737 Iodent female) · PHG47 25% (P3737 Oh43-type male) · Iodent remains NSS × SS</p><div class="terms"><span>pool founder <b>0.99</b></span><span>rm nick <b>1.00</b></span><span>relatives <b>0.80</b></span><span>fto role <b>1.00</b></span><span>kinship comp <b>1.00</b></span></div></div><div class="labnote"><div class="cross">90DJD28  ×  01IBH2  <span class="badge badge-medium">conf · medium</span><span class="muted">  ·  score 0.93</span></div><p class="muted">SS × NSS (traditional SS × NSS); Iodent is NSS even as female · ΔRM 0 (inside 80% of commercial pairs) · 0 exact disclosed hybrid(s), 12.0 on pedigree neighbors · founder kinship 0.00 · partner off-patent; both usable; production slots SS female × NSS male · opp-pool admixture 5% · P3737 self / capture (50% PHP02 + 50% PHG47) · PHP02 50% (P3737 Iodent female) · PHG47 50% (P3737 Oh43-type male) · Iodent remains NSS × SS</p><div class="terms"><span>pool founder <b>0.98</b></span><span>rm nick <b>1.00</b></span><span>relatives <b>0.80</b></span><span>fto role <b>1.00</b></span><span>kinship comp <b>1.00</b></span></div></div><div class="labnote"><div class="cross">90DJD28  ×  01IUL6  <span class="badge badge-high">conf · high</span><span class="muted">  ·  score 0.92</span></div><p class="muted">SS × NSS (traditional SS × NSS) · ΔRM 3 (inside 80% of commercial pairs); female earlier than male · 1 exact disclosed hybrid(s), 12.0 on pedigree neighbors · founder kinship 0.00 · partner off-patent; both usable; production slots SS female × NSS male · opp-pool admixture 2% · P3737 self / capture (25% PHP02 + 25% PHG47) · PHP02 25% (P3737 Iodent female) · PHG47 25% (P3737 Oh43-type male)</p><div class="terms"><span>pool founder <b>0.99</b></span><span>rm nick <b>0.75</b></span><span>relatives <b>0.88</b></span><span>fto role <b>1.00</b></span><span>kinship comp <b>1.00</b></span></div></div>
+<p><a href="constellation.html">constellation</a> · <a href="delta_rm.html">ΔRM histogram</a></p>

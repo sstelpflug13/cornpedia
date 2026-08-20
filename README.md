@@ -1,0 +1,83 @@
+# Cornpedia
+
+Open field-corn instrument for **inbred pedigrees**, **patent / PVP state**, **disclosed hybrid partners**, and **illustrative genomic complementarity**.
+
+Built as a more complete, inspectable alternative to closed commercial query systems. Field corn only.
+
+## The two questions
+
+1. How many **patented progeny** did this inbred create as a parent?
+2. How many **commercial hybrids** did it create, and with which complementary lines?
+
+Every count is precomputed, indexed, and traceable to a source row.
+
+## Quick start
+
+```bash
+cd cornpedia
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m cornpedia.ingest.build
+streamlit run app/Home.py
+```
+
+## Share a stable URL (Streamlit Community Cloud)
+
+This is a Streamlit + SQLite app, so it cannot live on `*.grok.me` (that host is for Grok Build Mode front-ends). Testers should use a Streamlit URL.
+
+1. Push this repo to GitHub (public is simplest for the free Cloud tier).
+2. Open [share.streamlit.io](https://share.streamlit.io), sign in with GitHub, **New app**.
+3. Set **Main file path** to `app/Home.py`.
+4. Deploy. You get a stable link like `https://<app-name>.streamlit.app`.
+
+The committed `data/cornpedia.sqlite` (~40 MB) is the running graph. Patent/PVP PDF caches are not in git. Local `streamlit run app/Home.py` remains the place to beta-test changes; push to GitHub to update the public app.
+
+Optional: pull quantitative traits from public utility-patent full text (FreePatentsOnline) before building:
+
+```bash
+python scripts/fetch_patents.py --limit 200
+python -m cornpedia.ingest.build
+```
+
+## What you get
+
+- Searchable catalog with protection, heterotic group, RM, assignee/origin, progeny and hybrid counts
+- Inbred dossier: pedigree network, patent/PVP timeline, progeny list, hybrid partners, extracted traits, breeding cards
+- Compare 2–4 lines (shared founders, trait overlay, complementarity proxy)
+- Pedigree explorer with status / group / descendant filters
+- Founder contribution + genetic-bottleneck view (B73, Mo17, …)
+- Heterotic pairing heatmap + ranked complementary partners
+- County adaptation choropleth (illustrative G×E)
+- Local GRM / H-matrix from an uploaded 0/1/2 genotype CSV
+- CSV + full SQLite export
+
+## Architecture
+
+```
+cornpedia/
+  cornpedia/           # library
+    ingest/build.py    # workbook + AMS PVP + founders + patent cache
+    names.py           # aggressive identity
+    pedigree.py        # CPIS notation, including <n< backcross
+    status.py          # on-patent / on-pvp / off-patent / ex-pvp
+    traits.py          # yield, moisture, lodging, snap, disease…
+    analysis/          # A/G/H matrices, recommend cards
+    viz/               # plotly pedigree, timeline, map
+  app/                 # Streamlit HUD
+  data/raw/Maize_PF.xlsx
+  data/public/         # AMS PVP, patent HTML cache
+  sql/schema.sql
+```
+
+Heterotic convention in this build: **female = SS (stiff stalk)**, **male = NSS**. Founder cores: B73/B74/B14/B37/A632/PHG39/PHJ40 (SS) and PHR03/PH207/C103/Mo17/Oh43/Oh7/LH82 (NSS).
+
+G2F public phenotypes (2014–2023) and the PHG genotyped-inbred key are ingested. Lines without genotypes are scored with pedigree **H = A**.
+
+Predictions are **illustrative public-data models**, not official recommendations. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+
+CPIS: a complete **Inbred Use in Hybrids** name list (5,511) plus recent 2026 patents was transcribed from a logged-in session. Drop further exports in `data/imports/cpis/`.
+
+## License
+
+MIT. Patent and PVP texts remain the works of their assignees / USDA; Cornpedia stores derived facts with provenance.

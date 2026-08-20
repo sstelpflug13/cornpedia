@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app import theme
+from app.dbconn import require_conn
+from cornpedia.queries import get_hybrid, get_inbred, hybrid_catalog
+from cornpedia.viz.family_tree import build_ancestor_tree, render_zoomable_tree
+
+theme.apply("Hybrid · Cornpedia")
+conn = require_conn()
+
+qp = theme.query_hybrid()
+rec = get_hybrid(conn, qp) if qp else None
+if rec is None:
+    hy = hybrid_catalog(conn)
+    names = hy["name"].tolist() if not hy.empty else []
+    if not names:
+        st.info("No hybrids in the database.")
+        st.stop()
+    pick = st.selectbox("Hybrid", names)
+    rec = get_hybrid(conn, hy.loc[hy["name"] == pick, "slug"].iloc[0])
+if rec is None:
+    st.error("Hybrid not found.")
+    st.stop()
+
+theme.kicker("hybrid dossier  ·  {}".format(rec.get("slug") or rec["name"]))
+bits = []
+if rec.get("patent_no"):
+    bits.append(theme.badge("patent"))
+if rec.get("assignee"):
+    bits.append(rec["assignee"])
+st.markdown("<h1>{}  {}</h1>".format(rec["name"], " ".join(bits)), unsafe_allow_html=True)
+st.caption(" · ".join(filter(None, [
+    rec.get("pedigree_raw"),
+    rec.get("maturity_raw"),
+    "issued {}".format(rec["issue_date"]) if rec.get("issue_date") else None,
+    "expires {}".format(rec["expiration_date"]) if rec.get("expiration_date") else None,
+    rec.get("patent_no"),
+])))
+st.caption("G2F tester crosses are not listed here as commercial hybrids.")
+
+p1, p2, p3 = st.columns(3)
+fem = rec.get("female_name") or "—"
+male = rec.get("male_name") or "—"
+p1.metric("Female (SS)", fem)
+p2.metric("Male (NSS)", male)
+p3.metric("Patent", rec.get("patent_no") or "—")
+
+b1, b2, b3 = st.columns(3)
+if rec.get("female_slug") and b1.button("Open {}".format(fem), use_container_width=True):
+    theme.open_inbred(rec["female_slug"])
+if rec.get("male_slug") and b2.button("Open {}".format(male), use_container_width=True):
+    theme.open_inbred(rec["male_slug"])
+if rec.get("female_slug") and rec.get("male_slug") and b3.button("Map this pair", use_container_width=True):
+    st.query_params["slug"] = rec["female_slug"]
+    st.query_params["partner"] = rec["male_slug"]
+    try:
+        st.switch_page("pages/8_Adaptation_Map.py")
+    except Exception:
+        st.rerun()
+
+st.markdown("**Parent trees**")
+depth = st.slider("Generations back", 2, 6, 4, key="hyb_depth")
+cols = st.columns(2)
+for col, slug, title in (
+    (cols[0], rec.get("female_slug"), "Female · {}".format(fem)),
+    (cols[1], rec.get("male_slug"), "Male · {}".format(male)),
+):
+    with col:
+        st.caption(title)
+        parent = get_inbred(conn, slug) if slug else None
+        if parent:
+            tree = build_ancestor_tree(conn, parent, max_depth=depth)
+            render_zoomable_tree(tree, query_key="slug", page="0_Dossier", height=520)
+        else:
+            st.info("No linked inbred for this parent.")
