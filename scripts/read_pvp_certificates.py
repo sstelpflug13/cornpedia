@@ -330,11 +330,22 @@ def fetch(folder: Path, numbers: list) -> None:
             time.sleep(0.3)
 
 
-def named_in(name: str, texts: dict, pages: list) -> bool:
-    """Whether the form's own pages, or the certificate's front page, carry the line's name."""
+def named_in(name: str, readings: list) -> bool:
+    """Whether the certificate carries the line's name, allowing one misread sign in longer names."""
     def plain(text: str) -> str:
-        return re.sub(r"[^A-Z0-9]", "", text.upper()).translate(str.maketrans("OIQSZB", "010528"))
-    return any(plain(name) in plain(texts.get(p, "")) for p in {0, 1, 2, *(pages or [])})
+        return re.sub(r"[^A-Z0-9]", "", text.upper()).translate(str.maketrans("OILQSZB", "0110528"))
+
+    wanted = plain(re.sub(r"^NP(?=\d)", "", name))  # Northrup King's forms leave the NP off
+    for text in readings:
+        if wanted in plain(text):
+            return True
+        for word in {plain(w) for w in re.findall(r"[\w.\-]{4,16}", text)} if len(wanted) >= 5 else ():
+            if abs(len(word) - len(wanted)) > 1:
+                continue
+            same = difflib.SequenceMatcher(None, wanted, word, False)
+            if sum(m.size for m in same.get_matching_blocks()) >= max(len(word), len(wanted)) - 1:
+                return True
+    return False
 
 
 def extract(folder: Path, names: dict) -> list:
@@ -348,7 +359,7 @@ def extract(folder: Path, names: dict) -> list:
                                       for k in ("text", "form", "layer", "cuts"))
         got = read_certificate(texts, forms, layers, cuts)
         for line in names[number]:
-            if got["layout"] != "electronic" and not named_in(line, texts, got.get("pages")):
+            if not named_in(line, [*texts.values(), *layers.values(), *(t for f in forms.values() for t in f.values())]):
                 print(f"{number}: {line} is not named on the certificate, left out")
                 continue
             for trait, (value, basis, page) in sorted(got["values"].items()):

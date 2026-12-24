@@ -15,6 +15,7 @@ from typing import Optional
 
 from cornpedia.config import DB_PATH
 from cornpedia.ingest.form_order import undo_form_slip
+from cornpedia.ingest.sample_sizes import undo_sample_sizes
 
 IN_HYBRIDS = "test hybrids"
 FROM_PLANTING = "counted from planting"  # days and heat units, where most sources count from emergence
@@ -108,7 +109,7 @@ def _repair(row: sqlite3.Row, value_first: set) -> dict:
 
 def repair_traits(conn: sqlite3.Connection) -> Counter:
     """Apply every rule once. Returns how many rows each kind of fix touched."""
-    done = undo_form_slip(conn)
+    done = undo_form_slip(conn) + undo_sample_sizes(conn)
     rows = conn.execute(
         """SELECT t.*, i.germplasm_origin FROM traits t JOIN inbreds i ON i.id = t.inbred_id
            WHERE t.source_kind='utility_patent'"""

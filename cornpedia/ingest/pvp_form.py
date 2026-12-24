@@ -148,9 +148,11 @@ def _value_first(text: str) -> Dict[str, Value]:
                     out.setdefault(code, (value, "from " + m.group(2).lower()))
             continue
         for code, (label, unit, low, high) in _AFTER.items():
+            if code in out or not re.search(label, line, re.I):
+                continue
             m = re.match(r"([^A-Za-z]{0,45}?(?:[oOiIl][^A-Za-z]{1,8}){0,2}[^A-Za-z]*?)"
                          r"(?:(cm|om|em|mmm?|mn|m|gm|gn|g|qm)\b\.? ?)?\s*(?:" + label + ")", line, re.I)
-            if not m or code in out:
+            if not m:
                 continue
             value = _before(m.group(1))
             if value is not None and low <= value <= high:
