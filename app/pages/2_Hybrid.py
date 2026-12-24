@@ -42,6 +42,8 @@ st.caption(" · ".join(filter(None, [
     rec.get("maturity_raw"),
     "issued {}".format(rec["issue_date"]) if rec.get("issue_date") else None,
     "expires {}".format(rec["expiration_date"]) if rec.get("expiration_date") else None,
+    "full term ends {}".format(rec["term_ends"])
+    if rec.get("term_ends") and not rec.get("expiration_date") else None,
     rec.get("patent_no"),
 ])))
 p1, p2, p3 = st.columns(3)

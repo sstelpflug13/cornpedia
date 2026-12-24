@@ -81,7 +81,8 @@ def get_hybrid(conn: sqlite3.Connection, slug: str) -> Optional[dict]:
         return None
     row = conn.execute(
         """
-        SELECT h.*, f.slug AS female_slug, m.slug AS male_slug,
+        SELECT h.*, (SELECT MAX(p.term_expiration_date) FROM protection p WHERE p.hybrid_id = h.id) AS term_ends,
+               f.slug AS female_slug, m.slug AS male_slug,
                f.pool AS female_pool, m.pool AS male_pool,
                f.protection_status AS female_status, m.protection_status AS male_status
         FROM hybrids h
@@ -94,7 +95,8 @@ def get_hybrid(conn: sqlite3.Connection, slug: str) -> Optional[dict]:
     if row is None:
         row = conn.execute(
             """
-            SELECT h.*, f.slug AS female_slug, m.slug AS male_slug,
+            SELECT h.*, (SELECT MAX(p.term_expiration_date) FROM protection p WHERE p.hybrid_id = h.id) AS term_ends,
+               f.slug AS female_slug, m.slug AS male_slug,
                    f.pool AS female_pool, m.pool AS male_pool,
                    f.protection_status AS female_status, m.protection_status AS male_status
             FROM hybrids h
