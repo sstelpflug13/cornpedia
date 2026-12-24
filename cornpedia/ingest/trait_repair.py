@@ -17,6 +17,7 @@ from cornpedia.config import DB_PATH
 from cornpedia.ingest.form_order import undo_form_slip
 
 IN_HYBRIDS = "test hybrids"
+FROM_PLANTING = "counted from planting"  # days and heat units, where most sources count from emergence
 
 RATINGS = (
     "goss_wilt", "cln", "eyespot", "southern_rust", "common_rust", "slb", "mdmv", "nlb", "gls",
