@@ -65,11 +65,13 @@ def test_a_trial_row_needs_its_printed_ratio():
     text = """Comparative Data 25 reps Year 2
 Experimental Hybrid 1   212.4   17.5   12.1   57.7
 Control Hybrid 2        207.2   18.7   11.1   55.3
-Control Hybrid 3        270.2   18.7   11.1   55.3
+Control Hybrid 3        270.9   189     111    553
 """
     assert len(hybrid_trials(text)[0]["rows"]) == 2
-    kept, _ = agreed([text], "LK4")
-    assert (kept[0].value, kept[0].environment, kept[0].comparator) == (212.4, IN_HYBRIDS, "check hybrids 207.2, 1 trial")
+    assert not agreed([text], "LK4")[0], "an average over part of the checks is not the patent's"
+    second = text.replace("270.9   189     111    553", "2099    189     111    553")
+    kept, _ = agreed([text, second], "LK4")
+    assert (kept[0].value, kept[0].environment, kept[0].comparator) == (212.4, IN_HYBRIDS, "check hybrids 208.6, 1 trial")
 
 
 @pytest.fixture()

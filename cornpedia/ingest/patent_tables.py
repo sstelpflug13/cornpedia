@@ -87,7 +87,7 @@ _MEASURED = re.compile(r"\((?:cm|mm|gm?)\.?\)|\b(?:cm|mm)\b|\d", re.I)
 
 def _value(rest: str) -> Tuple[Optional[float], str]:
     """First number after a label, passing over words and bracketed notes."""
-    if re.match(r"\W*(?:few|medium|many|short|long)\b", rest):
+    if re.match(r"\W*(?:\d ?= ?)?(?:few|medium|many|short|long)\b", rest):
         return None, ""
     rest = re.sub(r"\([^)]*\)", " ", rest)
     rest = re.sub(r"100 kernels|\bun-?sized sample\b", " ", rest, flags=re.I)
@@ -285,6 +285,8 @@ def combining_ability(text: str, name: str) -> Dict[str, Tuple[float, int, bool]
         if len(printed) < 4 or not printed[0] or printed[0] != int(printed[0]):
             continue
         n, out = int(printed[0]), {}
+        if sum(r[0] for r in rows if r and r[0] and r[0] == int(r[0]) and len(r) > 3) > n:
+            continue  # more tests in the rows than in the mean: the count was misread
         for k, code, limit in ((1, "gca_yield", 60), (2, "gca_moisture", 8), (3, "gca_test_weight", 8)):
             if printed[k] is None or abs(printed[k]) > limit:
                 continue
@@ -298,6 +300,9 @@ def combining_ability(text: str, name: str) -> Dict[str, Tuple[float, int, bool]
     return {}
 
 
+_TRIAL_ROW = re.compile(r"(\w* ?Hyb\w+ ?\S{0,3}|\b[A-Z][A-Z0-9-]{4,}[A-Z0-9])\W+(\d{2,3}[.,]?\d\b)")
+
+
 def hybrid_trials(text: str) -> List[dict]:
     """KWS and Limagrain field trials: experimental hybrids of the line against check hybrids.
 
@@ -308,8 +313,8 @@ def hybrid_trials(text: str) -> List[dict]:
         if re.search(r"(?:Comparative Data|Overall [Cc]omparisons?)", line):
             reps = re.search(r"(\d+) reps", line)
             year = re.search(r"\b(20[012]\d)\b|Year (\d)", line)
-            if current is None or current["rows"]:
-                current = {"reps": 0, "year": "", "rows": []}
+            if current is None or current["printed"]:
+                current = {"reps": 0, "year": "", "printed": 0, "rows": []}
                 trials.append(current)
             if reps:
                 current["reps"] = int(reps.group(1))
@@ -318,15 +323,17 @@ def hybrid_trials(text: str) -> List[dict]:
             continue
         if current is None:
             continue
-        found = re.search(r"(?<![\d.])(\d{2,3}\.\d)\s+(\d{2}\.\d)\s+(\d{1,2}\.\d)\s+(\d{2}\.\d)\b", line)
+        found = _TRIAL_ROW.search(line)
         if not found:
             continue
-        grain, water, ratio, weight = map(float, found.groups())
-        if abs(grain / water - ratio) > 0.11 or not 45 <= weight <= 66:
+        current["printed"] += 1
+        # Every column has one decimal, so a lost point can be put back and checked.
+        tokens = [re.sub(r"\D", "", t.translate(_LETTER_FOR_DIGIT)) for t in line[found.start(2):].split()]
+        cells = [int(t) / 10 for t in tokens if t][:4]
+        if len(cells) < 4 or not cells[1] or abs(cells[0] / cells[1] - cells[2]) > 0.11 or not 45 <= cells[3] <= 66:
             continue
-        label = line[:found.start()].strip(" |[>")
-        current["rows"].append((label, grain, water, weight))
-    return [t for t in trials if t["rows"]]
+        current["rows"].append((found.group(1), cells[0], cells[1], cells[3]))
+    return trials
 
 
 _HYBRID_ROW = (("yield", r"Yield(?: \(bu/ac\))?", 60, 330), ("moisture", r"Moist(?:ure)?(?: \(%\))?", 9, 45),
@@ -376,22 +383,33 @@ def paired_hybrid(text: str) -> Dict[str, Reading]:
 def _trial_means(readings: Sequence[str]) -> List[Reading]:
     """Average of the line's experimental hybrids, beside the average of the checks grown with them."""
     trials: Dict[tuple, Dict[tuple, dict]] = defaultdict(dict)
+    printed: Dict[tuple, int] = defaultdict(int)
     for text in readings:
         for trial in hybrid_trials(text):
+            if not trial["year"] or not trial["reps"]:
+                continue
+            key = trial["year"], trial["reps"]
+            table, printed[key] = trials[key], max(printed[key], trial["printed"])
             for label, grain, water, weight in trial["rows"]:
-                row = trials[trial["year"], trial["reps"]].setdefault(
+                row = table.setdefault(
                     (grain, water), {"own": False, "check": False, "weight": defaultdict(int)})
-                own = bool(re.search(r"xper|perim|mental", label))
+                own = bool(re.search(r"xper|perim|mental|\bt?al Hyb", label))
                 row["own"] |= own
-                row["check"] |= not own and bool(re.search(r"ontr|ntrol|[A-Z]{1,3}\d{2}", label))
+                row["check"] |= not own and bool(re.search(r"ontr|ntrol|\br?ol Hyb|[A-Z]{1,3}\d{2}", label))
                 row["weight"][weight] += 1
     own, checks = [], []
-    for rows in trials.values():
-        mine = [k for k, r in rows.items() if r["own"] and not r["check"]]
-        others = [k for k, r in rows.items() if r["check"] and not r["own"]]
-        if mine and others:
-            own.append([mean(c) for c in zip(*mine)])
-            checks.append([mean(c) for c in zip(*others)])
+    for key, rows in list(trials.items()):
+        # A caption misread once makes a second copy of part of a trial.
+        if any(rows.keys() <= other.keys() for k, other in trials.items() if k != key and k in trials):
+            del trials[key]
+    for key, rows in trials.items():
+        rows = {k: r for k, r in rows.items() if r["own"] != r["check"]}
+        mine = [k for k, r in rows.items() if r["own"]]
+        others = [k for k, r in rows.items() if r["check"]]
+        if not mine or not others or len(rows) < printed[key]:
+            return []  # an average that skips a trial is not the patent's
+        own.append([mean(c) for c in zip(*mine)])
+        checks.append([mean(c) for c in zip(*others)])
     if not own:
         return []
     note = "check hybrids %.1f, " + ("%d trials" % len(own) if len(own) > 1 else "1 trial")
