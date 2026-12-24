@@ -25,3 +25,14 @@ def test_dates_on_file_are_kept():
         "2001-01-01", "2004-01-06",
     )
     assert fill_dates(conn, [row]) == 0
+
+
+def test_a_plain_twenty_year_term_gains_the_added_days():
+    conn = sqlite3.connect(":memory:")
+    conn.execute(
+        "CREATE TABLE protection (kind, number, application_date, issue_date, term_expiration_date)"
+    )
+    conn.execute("INSERT INTO protection VALUES ('patent','1','2002-01-01','2004-01-06','2022-01-01')")
+    row = {"number": "1", "application_date": "2002-01-01", "issue_date": "2004-01-06", "added_days": "10"}
+    assert fill_dates(conn, [row]) == 1
+    assert conn.execute("SELECT term_expiration_date FROM protection").fetchone()[0] == "2022-01-11"

@@ -37,15 +37,25 @@ def full_term(filed: str, added_days: str = "") -> str:
 
 
 def fill_dates(conn: sqlite3.Connection, rows: Optional[List[Dict[str, str]]] = None) -> int:
-    """Fill blank dates by patent number. A date already on file is kept."""
+    """Fill blank dates by patent number, and add the USPTO's extra days to a plain 20-year term.
+
+    Any other date already on file is kept.
+    """
     before = conn.total_changes
     for row in read_dates() if rows is None else rows:
         filed, issued = row["application_date"], row["issue_date"]
+        plain, full = full_term(filed), full_term(filed, row["added_days"])
+        if full != plain:
+            conn.execute(
+                "UPDATE protection SET term_expiration_date=? "
+                "WHERE kind='patent' AND number=? AND term_expiration_date=?",
+                (full, row["number"], plain),
+            )
         conn.execute(
             "UPDATE protection SET application_date=COALESCE(application_date,?), "
             "issue_date=COALESCE(issue_date,?), term_expiration_date=COALESCE(term_expiration_date,?) "
             "WHERE kind='patent' AND number=? AND (application_date IS NULL OR issue_date IS NULL "
             "OR term_expiration_date IS NULL)",
-            (filed, issued, full_term(filed, row["added_days"]), row["number"]),
+            (filed, issued, full, row["number"]),
         )
     return conn.total_changes - before

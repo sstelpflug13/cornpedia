@@ -1,4 +1,20 @@
 number,inbred,issue_date,issue_date_basis,application_date,assignee
+5157206,PHN82,1992-10-20,published,1989-08-30,Pioneer
+5159132,PHR63,1992-10-27,published,1989-08-30,Pioneer
+5416255,LH225,1995-05-16,published,1993-10-21,Holden
+5434346,PHT11,1995-07-18,published,1993-06-02,Pioneer
+5444178,PHHB4,1995-08-22,published,1994-01-24,Pioneer
+5453564,PHTE4,1995-09-26,published,1994-01-24,Pioneer
+5495069,PHTE4,1996-02-27,published,1995-03-31,Pioneer
+5506367,PHP38,1996-04-09,published,1992-12-23,Pioneer
+5731503,NP948,1998-03-24,published,1996-08-22,Syngenta
+5856614,01IZB2,1999-01-05,published,1997-01-15,DeKalb
+6600095,PH8W4,2003-07-29,published,2000-01-24,Pioneer
+7202401,366C,2007-04-10,published,2003-01-09,Syngenta
+7518043,I180580,2009-04-14,published,2006-12-18,DeKalb
+8153866,FAR045,2012-04-10,published,2008-06-20,
+8642847,FAR601,2014-02-04,published,2008-06-20,
+8742237,AX6012,2014-06-03,published,2012-04-09,
 10219469,PH435M,2019-03-05,published,2018-03-19,Pioneer
 10226006,PH2ST1,2019-03-12,published,2018-03-19,Pioneer
 10226010,PH41M2,2019-03-12,published,2018-03-19,Pioneer
@@ -8,31 +24,66 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 10383296,IAF3110,2019-08-20,number,,Syngenta
 10383297,IAF4219,2019-08-20,number,,Syngenta
 10398112,PH41ZZ,2019-09-03,published,2018-03-19,Pioneer
+10420297,8RTDD2014,2019-09-24,published,2018-05-30,Mycogen / Agrigenetics
+10420300,LK4,2019-09-24,published,2018-03-16,Limagrain
 10420302,PH2RGF,2019-09-24,published,2018-03-19,Pioneer
+10433514,MM69,2019-10-08,published,2017-01-24,Limagrain
 10440919,HFA4510,2019-10-15,number,,Syngenta
+10440922,3ZZIA1022,2019-10-15,published,2018-05-30,Mycogen / Agrigenetics
 10448598,JIC4218,2019-10-22,published,2017-11-01,Syngenta
+10448601,6ABSM1577,2019-10-22,published,2018-06-01,Mycogen / Agrigenetics
+10455786,4HSXI1003,2019-10-29,published,2018-05-30,Mycogen / Agrigenetics
+10462995,7SSDD2089,2019-11-05,published,2018-05-29,Mycogen / Agrigenetics
+10463008,IAE01,2019-11-05,published,2018-05-30,Mycogen / Agrigenetics
+10470409,0EEIX5165,2019-11-12,published,2018-05-30,Mycogen / Agrigenetics
+10477790,1EEXI3109,2019-11-19,published,2018-05-30,Mycogen / Agrigenetics
+10477805,7DBDD0188,2019-11-19,published,2018-05-30,Mycogen / Agrigenetics
+10477806,2EEXI2053,2019-11-19,published,2018-05-30,Mycogen / Agrigenetics
+10485194,1EEXI3087,2019-11-26,published,2018-05-30,Mycogen / Agrigenetics
+10485203,CV676644,2019-11-26,published,2018-05-25,Monsanto / Bayer
+10492392,7MMDX3062,2019-12-03,published,2018-05-30,Mycogen / Agrigenetics
 10492410,PH2T90,2019-12-03,published,2018-03-19,Pioneer
 10492411,PH2T92,2019-12-03,published,2018-03-19,Pioneer
 10492412,PH2T93,2019-12-03,published,2018-03-19,Pioneer
 10492413,PH2T94,2019-12-03,published,2018-03-19,Pioneer
+10492432,MZ-H012,2019-12-03,published,2019-02-22,AgricomSeeds S.R.L.
 10499586,CV676562,2019-12-10,number,,Monsanto / Bayer
+10499589,3KKXX0202,2019-12-10,published,2018-06-01,Mycogen / Agrigenetics
+10499590,6DDXH0001,2019-12-10,published,2018-06-01,Mycogen / Agrigenetics
+10499591,D080224,2019-12-10,published,2018-06-01,Mycogen / Agrigenetics
+10499592,7WWXL2020,2019-12-10,published,2018-06-01,Mycogen / Agrigenetics
 10506778,CV657038,,,,Monsanto / Bayer
 10517250,PH410C,2019-12-31,published,2018-03-19,Pioneer
+10524435,0BYIH1358,2020-01-07,published,2018-06-01,Mycogen / Agrigenetics
 10524438,PH40ZZ,2020-01-07,published,2018-03-19,Pioneer
+10524439,7MMSM2008,2020-01-07,published,2018-06-01,Mycogen / Agrigenetics
+10524443,AN1082,2020-01-07,published,2018-06-29,Mycogen / Agrigenetics
+10537075,DES07,2020-01-21,published,2013-06-14,Mycogen / Agrigenetics
+10537079,6DDML1219,2020-01-21,published,2019-06-20,Mycogen / Agrigenetics
 10537080,CV676326,2020-01-21,number,,Monsanto / Bayer
 10542701,CV658586,2020-01-28,number,,Monsanto / Bayer
 10542704,CV651865,2020-01-28,number,,Monsanto / Bayer
 10542705,CV691449,2020-01-28,published,,Monsanto / Bayer
 10542713,CV692417,2020-01-28,published,,Monsanto / Bayer
+10542715,MZ-H003,2020-01-28,published,2018-11-30,AgricomSeeds S.R.L.
+10548277,MZ-H002,2020-02-04,published,2018-11-30,AgricomSeeds S.R.L.
+10555472,IV7,2020-02-11,published,2018-03-30,Limagrain
 10555475,CV690087,2020-02-11,number,,Monsanto / Bayer
 10561086,CV643702,2020-02-18,published,,Monsanto / Bayer
+10561097,7MMSM0019,2020-02-18,published,2018-06-14,Mycogen / Agrigenetics
+10595492,MN38,2020-03-24,published,2018-03-30,Limagrain
+10602697,KL5,2020-03-31,published,2018-03-30,Limagrain
 10602698,PH1TDC,2020-03-31,published,2018-09-06,Pioneer
 10602699,LJD6736,2020-03-31,number,,Syngenta
 10602700,LFX6374,2020-03-31,number,,Syngenta
+10602701,KIJ6559,2020-03-31,published,2018-11-08,Syngenta
+10624297,IJ7877,2020-04-21,published,2018-11-13,Syngenta
 10638705,CV602186,2020-05-05,number,,Monsanto / Bayer
+10645893,CB93,2020-05-12,published,2019-03-19,Limagrain
 10653082,PH4D3C,2020-05-19,number,,Pioneer
 10653088,KFX7404,2020-05-19,number,,Syngenta
 10653089,KFX5365,2020-05-19,published,,Syngenta
+10653090,GAN1005,2020-05-19,published,2018-11-13,Syngenta
 10653091,IDI4138,2020-05-19,number,,Syngenta
 10653092,KFX5302,2020-05-19,published,,Syngenta
 10653098,PH47WV,2020-05-19,published,2019-06-14,Pioneer
@@ -40,7 +91,9 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 10674691,IID3133,2020-06-09,number,,Syngenta
 10681885,PH410P,2020-06-16,published,2018-03-19,Pioneer
 10681886,FX6278,2020-06-16,number,,Syngenta
+10681887,MFX6444,2020-06-16,published,2018-11-08,Syngenta
 10694699,PH48YD,2020-06-30,number,,Pioneer
+10701883,CB65,2020-07-07,published,2019-03-19,Limagrain
 10709080,PH48RS,2020-07-14,published,2019-06-14,Pioneer
 10709084,PH2T8W,2020-07-14,published,2019-06-14,Pioneer
 10709094,CV793768,2020-07-14,number,,Monsanto / Bayer
@@ -52,49 +105,92 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 10721885,PH47JV,2020-07-28,published,2019-06-14,Pioneer
 10721886,PH47GV,2020-07-28,published,2019-06-14,Pioneer
 10721893,PH48H0,2020-07-28,number,,Pioneer
+10729084,LK8,2020-08-04,published,2019-03-19,Limagrain
 10743494,PH413D,2020-08-18,published,2019-06-14,Pioneer
 10743504,PH47H6,2020-08-18,number,,Pioneer
 10750696,CV871770,2020-08-25,published,,Monsanto / Bayer
+10757891,BC136,2020-09-01,published,2019-03-19,Limagrain
+10757892,CD7,2020-09-01,published,2019-03-19,Limagrain
+10757893,CB64,2020-09-01,published,2019-03-29,Limagrain
 10765076,PH41A3,2020-09-08,published,2019-06-14,Pioneer
 10772280,PH42P9,2020-09-15,number,,Pioneer
 10779499,PH47R1,2020-09-22,published,2019-06-14,Pioneer
 10779500,PH42D7,2020-09-22,number,,Pioneer
+10785932,5DDSM1131,2020-09-29,published,2019-06-20,Mycogen / Agrigenetics
+10785933,7MMDX2059,2020-09-29,published,2019-06-20,Mycogen / Agrigenetics
+10785939,BHH069,2020-09-29,published,2019-03-21,"Beck's Superior Hybrids, Inc."
+10785942,5ABSM1557,2020-09-29,published,2019-06-20,Mycogen / Agrigenetics
+10785943,5AFSM1582,2020-09-29,published,2019-06-20,Mycogen / Agrigenetics
 10791693,CV431316,2020-10-06,published,,Monsanto / Bayer
 10791698,PH47Y3,2020-10-06,published,2019-06-14,Pioneer
+10813314,1DLIB1009,2020-10-27,published,2019-06-20,Mycogen / Agrigenetics
+10813315,1DLAS1065,2020-10-27,published,2019-06-20,Mycogen / Agrigenetics
+10813316,7NNDJ6367,2020-10-27,published,2019-06-20,Mycogen / Agrigenetics
 10813325,IID5127,2020-10-27,number,,Syngenta
 10813326,CV780530,2020-10-27,number,,Monsanto / Bayer
+10813329,1DLLL6023,2020-10-27,published,2019-06-20,Mycogen / Agrigenetics
 10820542,CV836567,2020-11-03,number,,Monsanto / Bayer
 10820544,PH47V1,2020-11-03,number,,Pioneer
+10820546,1DLIB1008,2020-11-03,published,2019-06-20,Mycogen / Agrigenetics
+10820552,IIJ5045,2020-11-03,published,2018-11-13,Syngenta
 10820557,PH46V0,2020-11-03,number,,Pioneer
 10827704,PH2STC,2020-11-10,published,2019-06-14,Pioneer
 10827705,PH47WH,2020-11-10,published,2019-06-14,Pioneer
+10834887,5CWXL1371,2020-11-17,published,2019-06-20,Mycogen / Agrigenetics
 10842102,PH2RFW,2020-11-24,published,2019-06-14,Pioneer
+10849290,WUC57,2020-12-01,published,2018-06-01,Mycogen / Agrigenetics
+10856490,KW7P1144,2020-12-08,published,2019-03-29,KWS
 10856493,PH42B6,2020-12-08,published,2019-06-14,Pioneer
+10863688,1DLFF6057,2020-12-15,published,2019-06-20,Mycogen / Agrigenetics
+10863700,7DBSS0107,2020-12-15,published,2019-06-20,Mycogen / Agrigenetics
+10869440,1DLAA1074,2020-12-22,published,2019-06-20,Mycogen / Agrigenetics
+10888061,MM66,2021-01-12,published,2019-02-28,Limagrain
 10925233,CV447929,,,,Monsanto / Bayer
 10939637,CV453754,2021-03-09,published,2019-06-24,Monsanto / Bayer
+10952389,IN1,2021-03-23,published,2019-03-19,Limagrain
 10980200,PH46P6,2021-04-20,number,,Pioneer
 10999993,CV439845,2021-05-11,number,,Monsanto / Bayer
 11019783,PH47WJ,2021-06-01,published,2019-06-14,Pioneer
+11051473,DWFA4651ZL,2021-07-06,published,2019-11-11,Syngenta
 11051474,GNFA6657ZL,2021-07-06,number,,Syngenta
 11051475,HID4323,2021-07-06,number,,Syngenta
+11058076,KW9Q0906,2021-07-13,published,2019-03-04,KWS
 11058084,CV783246,2021-07-13,published,,Monsanto / Bayer
 11083155,IDJ6121,2021-08-10,number,,Syngenta
+11083156,LCI8248,2021-08-10,published,2019-11-12,Syngenta
 11083157,KXF6759,2021-08-10,number,,Syngenta
+11089752,IAX3374,2021-08-17,published,2019-11-12,Syngenta
 11089753,LLJ7507,2021-08-17,number,,Syngenta
 11096356,LFX6362,2021-08-24,number,,Syngenta
 11102946,IXA5516,2021-08-31,number,,Syngenta
 11102947,MFA7677,2021-08-31,number,,Syngenta
 11102948,KFX5395,2021-08-31,published,2019-11-14,Syngenta
 11147226,BSQ033,2021-10-19,published,2020-02-25,Beck's Superior Hybrids
+11160235,KL16,2021-11-02,published,2019-03-19,Limagrain
+11178835,BX1998,2021-11-23,published,2020-10-27,"Brown Analytics, LLC"
 11185034,LFA7750,2021-11-30,published,2019-11-12,Syngenta
 11185035,ADAQ2613,2021-11-30,number,,Syngenta
+11197444,CB119,2021-12-14,published,2020-02-21,Limagrain
 11212988,KL14,2022-01-04,published,,
 11212989,BV10,2022-01-04,published,,
+11234392,IV6,2022-02-01,published,2020-03-05,Limagrain
+11234393,KW6Q1101,2022-02-01,published,2020-03-13,KWS
+11240979,KW6FQ1789,2022-02-08,published,2020-03-13,KWS
 11240982,CV481498,2022-02-08,number,,Monsanto / Bayer
+11252889,KW9FD1634,2022-02-22,published,2020-03-20,KWS
+11259479,MDS3501,2022-03-01,published,2020-02-04,L & P Consulting
+11259480,MDS2713,2022-03-01,published,2020-02-04,L & P Consulting
+11259481,MDS9820,2022-03-01,published,2020-02-04,L & P Consulting
+11259482,KW4FP1690,2022-03-01,published,2020-03-13,KWS
 11259485,CV480092,2022-03-01,published,,Monsanto / Bayer
 11259487,PH4D9Y,2022-03-01,published,2020-10-12,Pioneer
+11266093,CV1,2022-03-08,published,2020-03-05,Limagrain
+11277987,KL19,2022-03-22,published,2020-03-05,Limagrain
+11277988,KW7P1484,2022-03-22,published,2020-03-20,KWS
+11284580,CB90,2022-03-29,published,2020-03-05,Limagrain
 11330781,LAF7581,2022-05-17,published,2020-11-18,Syngenta
 11350591,CV831127,2022-06-07,published,,Monsanto / Bayer
+11363770,KW6Q1515,2022-06-21,published,2020-03-20,KWS
 11382294,BFJD5618,2022-07-12,number,,Syngenta
 11382295,CV432010,2022-07-12,published,,Monsanto / Bayer
 11382298,CV764443,2022-07-12,published,,Monsanto / Bayer
@@ -121,6 +217,7 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11432505,PH4D9T,2022-09-06,published,2020-10-12,Pioneer
 11432507,PH48YK,2022-09-06,number,,Pioneer
 11439080,CV833659,2022-09-13,published,,Monsanto / Bayer
+11439093,PH48AV,2022-09-13,published,2020-10-12,Pioneer / Corteva
 11439094,PH4CDT,2022-09-13,number,,Pioneer
 11439095,PH4BMT,2022-09-13,number,,Pioneer
 11439096,PH490C,2022-09-13,published,2020-10-12,Pioneer
@@ -145,6 +242,7 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11470800,PH4DFV,2022-10-18,number,,Pioneer
 11470801,PH47P0,2022-10-18,published,2020-10-12,Pioneer
 11470802,PH4BWJ,2022-10-18,number,,Pioneer
+11470803,PH4C13,2022-10-18,published,2020-10-12,Pioneer / Corteva
 11470804,PH4DB2,2022-10-18,number,,Pioneer
 11470805,PH4CTK,2022-10-18,number,,Pioneer
 11470806,PH48DK,2022-10-18,number,,Pioneer
@@ -154,6 +252,7 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11477959,PH4D5M,,,,Pioneer
 11490582,PH47GZ,,,,Pioneer
 11510380,CV761500,,,,Monsanto / Bayer
+11528862,PH47F1,2022-12-20,published,2020-10-12,Pioneer / Corteva
 11533864,PH4D4B,,,,Pioneer
 11540464,PH41GW,,,,Pioneer
 11540465,PH4CTZ,,,,Pioneer
@@ -164,16 +263,27 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11576327,CV413999,,,,Monsanto / Bayer
 11576328,CV760696,,,,Monsanto / Bayer
 11576337,LCJ6282,,,,Syngenta
+11576338,MK2,2023-02-14,published,2021-03-19,Limagrain
 11576339,1PVBZ74,,,,Pioneer
+11582933,7HHSL1170,2023-02-21,published,2020-10-26,Mycogen / Agrigenetics
+11582934,7HHXL2035,2023-02-21,published,2020-10-26,Mycogen / Agrigenetics
+11582935,3ABSM0022,2023-02-21,published,2020-10-26,Mycogen / Agrigenetics
 11582937,1PGBW33,,,,Pioneer
 11582938,1PEEA63,,,,Pioneer
 11582939,1PYWK36,,,,Pioneer
 11582940,1PEUP12,,,,Pioneer
 11589528,CV461298,2023-02-28,published,,Monsanto / Bayer
 11589529,CV478906,2023-02-28,number,,Monsanto / Bayer
+11589532,7SSXL4027,2023-02-28,published,2020-10-26,Mycogen / Agrigenetics
+11589533,SLHS06,2023-02-28,published,2020-10-26,Mycogen / Agrigenetics
+11589534,1EEXI2052,2023-02-28,published,2020-10-26,Mycogen / Agrigenetics
+11589535,2ZZSB1121,2023-02-28,published,2020-10-26,Mycogen / Agrigenetics
+11589536,4KKXD0159,2023-02-28,published,2020-10-26,Mycogen / Agrigenetics
 11596120,4ZZIX1570,2023-03-07,published,,
 11596121,1PNCU10,2023-03-07,number,,Pioneer
 11602108,PH4D79,2023-03-14,number,,Pioneer
+11602110,6HHJI7071,2023-03-14,published,2020-10-26,Mycogen / Agrigenetics
+11602111,7NNMS5335,2023-03-14,published,2020-10-26,Mycogen / Agrigenetics
 11602112,1PRUC36,2023-03-14,number,,Pioneer
 11612126,CV929946,2023-03-28,number,,Monsanto / Bayer
 11617321,BDAX4618,2023-04-04,number,,Syngenta
@@ -183,6 +293,7 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11617326,PH4D55,2023-04-04,number,,Pioneer
 11617327,PH4DR7,2023-04-04,number,,Pioneer
 11622518,PH4D9B,2023-04-11,published,2020-10-12,Pioneer
+11622519,6DDMX1102,2023-04-11,published,2020-10-26,Mycogen / Agrigenetics
 11622520,1PSQR19,2023-04-11,number,,Pioneer
 11622521,1PUBE77,2023-04-11,published,2021-07-02,Pioneer
 11627712,PH490J,2023-04-18,published,2020-10-12,Pioneer
@@ -190,10 +301,13 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11632928,PH4CR8,2023-04-25,number,,Pioneer
 11632929,1PQUL12,2023-04-25,number,,Pioneer
 11638408,1PYUV10,,,,Pioneer
+11638409,1PTAE45,2023-05-02,published,2021-07-02,Pioneer / Corteva
+11641825,4KKMR0371,2023-05-09,published,2020-10-26,Mycogen / Agrigenetics
 11641826,1PQCD72,2023-05-09,number,,Pioneer
 11641827,1PFKS71,2023-05-09,published,,Pioneer
 11641828,PH4DBA,2023-05-09,published,2021-07-02,Pioneer
 11641829,1PKGP36,2023-05-09,number,,Pioneer
+11641830,1PFQK50,2023-05-09,published,2021-07-02,Pioneer / Corteva
 11641831,PH4DDB,2023-05-09,number,,Pioneer
 11641832,1PQLS10,2023-05-09,number,,Pioneer
 11641833,1PREC61,2023-05-09,number,,Pioneer
@@ -214,11 +328,14 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11666025,1PMZM76,2023-06-06,number,,Pioneer
 11666026,1PJBB89,2023-06-06,published,2021-07-02,Pioneer
 11666027,PH4DR4,2023-06-06,published,,Pioneer
+11666028,1PFKQ28,2023-06-06,published,2021-07-02,Pioneer / Corteva
 11666029,1PKER39,2023-06-06,number,,Pioneer
+11672223,1EEXI3105,2023-06-13,published,2020-10-26,Mycogen / Agrigenetics
 11672225,PH48AH,2023-06-13,number,,Pioneer
 11672226,1PMPD53,2023-06-13,number,,Pioneer
 11672227,1PQLW02,2023-06-13,published,2021-07-02,Pioneer
 11678626,PH4C5T,2023-06-20,number,,Pioneer
+11684032,CV417266,2023-06-27,published,2020-09-17,Monsanto / Bayer
 11690342,PH46NM,2023-07-04,number,,Pioneer
 11696544,PH4CWP,2023-07-11,published,2021-07-02,Pioneer
 11696545,PH4CYJ,2023-07-11,number,,Pioneer
@@ -230,11 +347,13 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11700817,1PCWH37,2023-07-18,number,,Pioneer
 11700818,1PLMB44,2023-07-18,published,2021-07-02,Pioneer
 11700819,1PNQG71,2023-07-18,number,,Pioneer
+11707030,KW4FP1688,2023-07-25,published,2021-03-19,KWS
 11707031,1PZTR12,2023-07-25,published,2021-07-02,Pioneer
 11707032,1PQRM81,2023-07-25,number,,Pioneer
 11707033,1PNZQ23,2023-07-25,number,,Pioneer
 11707034,1PYRA69,2023-07-25,number,,Pioneer
 11707035,PH4D4R,2023-07-25,published,,Pioneer
+11707036,PH42SG,2023-07-25,published,2021-07-02,Pioneer / Corteva
 11707037,1PAEZ42,2023-07-25,number,,Pioneer
 11707038,1PPFG56,2023-07-25,number,,Pioneer
 11707039,PH4DPW,2023-07-25,number,,Pioneer
@@ -244,12 +363,17 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11712011,LFF7352,2023-08-01,published,2021-03-31,Syngenta
 11712011,LJC7589,2023-08-01,published,2021-03-31,Syngenta
 11712011,LJI6305,2023-08-01,published,2021-03-31,Syngenta
+11712012,1PTJS70,2023-08-01,published,2021-07-02,Pioneer / Corteva
 11712013,PH2TB3,2023-08-01,published,,Pioneer
+11716945,CD9,2023-08-08,published,2021-03-19,Limagrain
+11716946,KW9D1433,2023-08-08,published,2021-03-19,KWS
 11723331,PH4CHD,2023-08-15,number,,Pioneer
 11723332,1PYTQ92,2023-08-15,published,2021-07-02,Pioneer
 11723333,1PYSM64,2023-08-15,number,,Pioneer
 11723334,PH47K7,2023-08-15,number,,Pioneer
 11723335,PH484D,2023-08-15,published,2021-07-02,Pioneer
+11730108,1PGSR40,2023-08-22,published,2021-07-02,Pioneer / Corteva
+11730109,1PUDL83,2023-08-22,published,2021-07-02,Pioneer / Corteva
 11730110,1PDAT19,2023-08-22,number,,Pioneer
 11730111,PH4D3N,2023-08-22,number,,Pioneer
 11730112,1PEKR65,2023-08-22,number,,Pioneer
@@ -263,15 +387,20 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11766013,1PBGR49,,,,Pioneer
 11766014,1PJMH55,,,,Pioneer
 11771031,1PWRS05,,,,Pioneer
+11778968,KW9EY0020,2023-10-10,published,2021-03-19,KWS
 11825796,CV399035,,,,Monsanto / Bayer
+11839190,166-048,2023-12-12,published,2021-10-13,"FBN Inputs, LLC"
 11871714,CV502253,,,,Monsanto / Bayer
+11910775,7SSMM2111,2024-02-27,published,2021-10-21,Mycogen / Agrigenetics
 11917965,CV397329,,,,Monsanto / Bayer
 11925158,CV399175,,,,Monsanto / Bayer
 11944059,CV399333,,,,Monsanto / Bayer
 11944062,CV523419,,,,Monsanto / Bayer
 11963503,CV499327,,,,Monsanto / Bayer
 11963504,CV516589,,,,Monsanto / Bayer
+11963505,2791P,2024-04-23,published,2023-07-26,"Richland IFC, Inc."
 11968939,PH4CM5,,,,Pioneer
+11968940,8SSIX6027,2024-04-30,published,2021-10-25,Mycogen / Agrigenetics
 11968944,IFF4111,,,,Syngenta
 11968945,CV429767,,,,Monsanto / Bayer
 11974533,1DLAS1059,2024-05-07,published,2020-06-18,Mycogen / Agrigenetics
@@ -282,6 +411,9 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 11980149,PH48YS,2024-05-14,number,,Pioneer
 11985942,CV495012,2024-05-21,number,,Monsanto / Bayer
 11985943,CV489261,2024-05-21,number,,Monsanto / Bayer
+11985946,2737P,2024-05-21,published,2023-07-26,"Richland IFC, Inc."
+11991968,CV479969,2024-05-28,published,2021-10-21,Monsanto / Bayer
+11997971,CV521044,2024-06-04,published,2021-11-04,Monsanto / Bayer
 11997972,CV398787,2024-06-04,number,,Monsanto / Bayer
 12004465,CV513248,2024-06-11,number,,Monsanto / Bayer
 12004467,CV399111,2024-06-11,number,,Monsanto / Bayer
@@ -296,6 +428,7 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12029184,CV402863,2024-07-09,number,,Monsanto / Bayer
 12035672,1PFWA03,2024-07-16,number,,Pioneer
 12052963,CV526813,2024-08-06,number,,Monsanto / Bayer
+12052964,CV512858,2024-08-06,published,2021-11-02,Monsanto / Bayer
 12052965,CV515661,2024-08-06,number,,Monsanto / Bayer
 12058972,CV515799,2024-08-13,number,,Monsanto / Bayer
 12058973,CV397090,2024-08-13,number,,Monsanto / Bayer
@@ -307,20 +440,34 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12075743,CV376544,2024-09-03,number,,Monsanto / Bayer
 12075744,CV495061,2024-09-03,number,,Monsanto / Bayer
 12089553,CV489944,2024-09-17,published,2021-11-08,Monsanto / Bayer
+12108725,KL18723N1,2024-10-08,published,2022-04-07,Limagrain
+12108726,MN40,2024-10-08,published,2022-04-12,Limagrain
+12108727,KW7FW1507,2024-10-08,published,2022-04-27,KWS
+12114631,CB18613C1,2024-10-15,published,2022-03-31,Limagrain
 12133496,CV513192,2024-11-05,number,,Monsanto / Bayer
 12133497,CV521661,2024-11-05,number,,Monsanto / Bayer
+12133498,4ABSM1967,2024-11-05,published,2022-06-17,Pioneer / Corteva
+12133499,1PUFT30,2024-11-05,published,2022-06-17,Pioneer / Corteva
 12133500,1PFRN27,2024-11-05,number,,Pioneer
 12133501,1PSSU26,2024-11-05,number,,Pioneer
 12144304,JRFX6624,2024-11-19,published,2021-11-09,Syngenta
+12150423,LK18838N1,2024-11-26,published,2022-04-07,Limagrain
+12150424,KW4P1344,2024-11-26,published,2022-04-15,KWS
+12156503,MO4,2024-12-03,published,2022-04-12,Limagrain
+12156504,KW4ER1502,2024-12-03,published,2022-04-27,KWS
+12161077,CB18615S2,2024-12-10,published,2022-03-31,Limagrain
 12178176,1PWPU84,,,,Pioneer
 12178177,1PJKP45,,,,Pioneer
+12185686,KL18828Y1,2025-01-07,published,2022-04-07,Limagrain
 12185687,1PTJY93,2025-01-07,number,,Pioneer
 12213422,1PZUL46,2025-02-04,number,,Pioneer
 12213423,1PHSZ12,2025-02-04,published,2022-06-17,Pioneer
 12213424,1PCAS30,2025-02-04,published,2022-06-17,Pioneer
 12213425,1PDBW79,2025-02-04,number,,Pioneer
+12213426,1PRBA00,2025-02-04,published,2022-06-17,Pioneer / Corteva
 12213427,PH4CP2,2025-02-04,number,,Pioneer
 12213428,1PCBD43,2025-02-04,published,2022-06-17,Pioneer
+12225862,KW7FP1747,2025-02-18,published,2022-04-15,KWS
 12225863,1PDCK43,2025-02-18,number,,Pioneer
 12225864,1PWAU02,2025-02-18,published,2022-06-17,Pioneer
 12225865,1PCCK79,2025-02-18,number,,Pioneer
@@ -328,11 +475,13 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12225867,1PAAC85,2025-02-18,published,,Pioneer
 12225868,1PLDK65,2025-02-18,number,,Pioneer
 12225869,1PDCS86,2025-02-18,number,,Pioneer
+12232468,KW7FP1748,2025-02-25,published,2022-04-15,KWS
 12232469,1PSSB90,2025-02-25,number,,Pioneer
 12232470,1PMWQ41,2025-02-25,published,2022-06-17,Pioneer
 12232471,1PNZK20,2025-02-25,number,,Pioneer
 12232472,1PGAW08,2025-02-25,number,,Pioneer
 12232473,1PDYU21,2025-02-25,number,,Pioneer
+12232474,1PUNG50,2025-02-25,published,2022-06-17,Pioneer / Corteva
 12239066,1PAKH79,2025-03-04,number,,Pioneer
 12239067,1PGGG27,2025-03-04,published,2022-06-17,Pioneer
 12239068,1PETD43,2025-03-04,number,,Pioneer
@@ -353,8 +502,10 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12268147,1PTBJ78,2025-04-08,published,2022-06-17,Pioneer
 12268148,1PGKE26,2025-04-08,number,,Pioneer
 12268149,1PPHF33,2025-04-08,number,,Pioneer
+12268150,PH4DPC,2025-04-08,published,2022-06-17,Pioneer / Corteva
 12268151,1PMRF97,2025-04-08,number,,Pioneer
 12279575,1PYRE32,2025-04-22,number,,Pioneer
+12279576,PH4CN5,2025-04-22,published,2022-06-17,Pioneer / Corteva
 12284962,CV934113,2025-04-29,published,2022-11-15,Monsanto / Bayer
 12295313,1PTHU81,2025-05-13,number,,Pioneer
 12295314,1PPAV63,2025-05-13,number,,Pioneer
@@ -374,7 +525,9 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12302834,CV880075,2025-05-20,number,,Monsanto / Bayer
 12302836,CV900948,2025-05-20,number,,Monsanto / Bayer
 12302839,CV896761,2025-05-20,published,2022-11-28,Monsanto / Bayer
+12310310,1PSSQ17,2025-05-27,published,2022-06-17,Pioneer / Corteva
 12310311,HAF4600,2025-05-27,published,2022-11-07,Syngenta
+12310312,CV885041,2025-05-27,published,2022-11-21,Monsanto / Bayer
 12317792,CV863120,2025-06-03,number,,Monsanto / Bayer
 12317793,CV907690,2025-06-03,number,,Monsanto / Bayer
 12317802,1PJTY48,2025-06-03,published,,Pioneer
@@ -382,14 +535,18 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12317804,1PZAH92,2025-06-03,published,,Pioneer
 12317805,1PPNQ23,2025-06-03,number,,Pioneer
 12317806,1PMTL00,2025-06-03,published,,Pioneer
+12317807,4ABSM1966,2025-06-03,published,2022-06-17,Pioneer / Corteva
 12317808,1PMPL50,2025-06-03,number,,Pioneer
+12317809,4ABIA1589,2025-06-03,published,2022-06-17,Pioneer / Corteva
 12317810,1PKLM54,2025-06-03,published,2022-06-17,Pioneer
 12317811,1PATB48,2025-06-03,number,,Pioneer
 12317812,1PSQN62,2025-06-03,number,,Pioneer
 12317813,1PPBZ65,2025-06-03,number,,Pioneer
 12317814,1PTEL84,2025-06-03,number,,Pioneer
+12317815,1PYUQ77,2025-06-03,published,2022-06-17,Pioneer / Corteva
 12317816,1PMTR32,2025-06-03,number,,Pioneer
 12317817,1PGDG86,2025-06-03,number,,Pioneer
+12317818,1PLRC84,2025-06-03,published,2022-06-17,Pioneer / Corteva
 12317819,1PUGY56,2025-06-03,number,,Pioneer
 12317820,1PURH57,2025-06-03,number,,Pioneer
 12317821,1PGJM39,2025-06-03,number,,Pioneer
@@ -403,6 +560,7 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12317838,CV908094,2025-06-03,number,,Monsanto / Bayer
 12317840,CV931764,2025-06-03,number,,Monsanto / Bayer
 12324383,1PRNC82,2025-06-10,number,,Pioneer
+12324384,1PHMT48,2025-06-10,published,2022-06-17,Pioneer / Corteva
 12324385,1PDQA37,2025-06-10,number,,Pioneer
 12324389,CV880196,2025-06-10,number,,Monsanto / Bayer
 12324390,CV902292,2025-06-10,number,,Monsanto / Bayer
@@ -410,6 +568,7 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12324392,CV911245,2025-06-10,number,,Monsanto / Bayer
 12324393,CV553499,2025-06-10,number,,Monsanto / Bayer
 12329087,1PGGV03,2025-06-17,number,,Pioneer
+12329088,1PVES57,2025-06-17,published,2022-06-17,Pioneer / Corteva
 12329089,1PUQG87,2025-06-17,number,,Pioneer
 12329090,1PLKK11,2025-06-17,number,,Pioneer
 12329094,CV874402,2025-06-17,number,,Monsanto / Bayer
@@ -435,6 +594,7 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12356937,1PYDE03,2025-07-15,number,,Pioneer
 12356938,1PAMF28,2025-07-15,number,,Pioneer
 12356939,1PZSZ52,2025-07-15,number,,Pioneer
+12356940,1PKWM98,2025-07-15,published,2023-04-14,Pioneer / Corteva
 12356941,1PTEV83,2025-07-15,number,,Pioneer
 12356942,1PBLA15,2025-07-15,number,,Pioneer
 12364227,CV864954,2025-07-22,number,,Monsanto / Bayer
@@ -478,10 +638,12 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12433221,CV883463,2025-10-07,published,,Monsanto / Bayer
 12433222,CV947606,2025-10-07,published,2022-11-27,Monsanto / Bayer
 12433223,1PECJ78,2025-10-07,number,,Pioneer
+12433225,1PGAB10,2025-10-07,published,2023-04-14,Pioneer / Corteva
 12433226,1PBRF25,2025-10-07,published,,Pioneer
 12433227,1PCDF91,2025-10-07,number,,Pioneer
 12433228,1PKJH46,2025-10-07,published,2023-04-14,Pioneer
 12433229,1PGEZ03,2025-10-07,number,,Pioneer
+12433230,1PQJT45,2025-10-07,published,2023-04-14,Pioneer / Corteva
 12433231,1PHEG21,2025-10-07,number,,Pioneer
 12433232,1PQYC68,2025-10-07,number,,Pioneer
 12433233,1PBNH61,2025-10-07,number,,Pioneer
@@ -495,15 +657,20 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12446518,1PUVN52,2025-10-21,number,,Pioneer
 12446519,1PJWU16,2025-10-21,number,,Pioneer
 12446520,1PYZK35,2025-10-21,number,,Pioneer
+12446521,1PQMT93,2025-10-21,published,2023-04-14,Pioneer / Corteva
 12446522,1PTTL95,2025-10-21,number,,Pioneer
 12446523,1PVPW15,2025-10-21,number,,Pioneer
+12446524,1PCTW01,2025-10-21,published,2023-04-14,Pioneer / Corteva
 12446525,1PVDG15,2025-10-21,number,,Pioneer
+12446526,1PHAB70,2025-10-21,published,2023-04-14,Pioneer / Corteva
 12446527,1PSCG68,2025-10-21,number,,Pioneer
 12446528,1PPGK72,2025-10-21,number,,Pioneer
 12446529,1PQJC95,2025-10-21,number,,Pioneer
 12446530,1PHHG65,2025-10-21,published,2023-04-14,Pioneer
+12446531,1PGZW72,2025-10-21,published,2023-04-14,Pioneer / Corteva
 12446532,1PDGA01,2025-10-21,published,2023-04-14,Pioneer
 12446533,1PUTJ89,2025-10-21,number,,Pioneer
+12446534,1PPNV55,2025-10-21,published,2023-04-14,Pioneer / Corteva
 12453319,1PELG23,2025-10-28,published,2023-04-14,Pioneer
 12453322,1PDQY71,2025-10-28,number,,Pioneer
 12453323,1PAPB94,2025-10-28,number,,Pioneer
@@ -525,9 +692,12 @@ number,inbred,issue_date,issue_date_basis,application_date,assignee
 12465004,1PLFT32,2025-11-11,published,2023-04-14,Pioneer
 12465005,1PFJU82,2025-11-11,number,,Pioneer
 12471550,CV850339,2025-11-18,number,,Monsanto / Bayer
+12471555,KW7FP1866,2025-11-18,published,2023-05-23,KWS
 12484508,CV579419,2025-12-02,number,,Monsanto / Bayer
 12484509,CV901634,2025-12-02,number,,Monsanto / Bayer
 12490696,CV940176,2025-12-09,number,,Monsanto / Bayer
+12490703,KW4FP1932,2025-12-09,published,2023-05-17,KWS
+12495750,1PWRR07,2025-12-16,published,2023-04-14,Pioneer / Corteva
 12501871,1PWEW24,2025-12-23,number,,Pioneer
 12501873,1PAJA85,2025-12-23,number,,Pioneer
 12514190,1PSHT39,2026-01-06,published,2022-06-17,Pioneer
