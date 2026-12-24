@@ -65,7 +65,7 @@ cornpedia/
   cornpedia/           # library
     ingest/build.py    # workbook + AMS PVP + founders + patent cache
     names.py           # aggressive identity
-    pedigree.py        # CPIS notation, including <n< backcross
+    pedigree.py        # Purdy notation, including <n< backcross
     status.py          # on-patent / on-pvp / pending-pvp / off-patent / ex-pvp / no-record
     traits.py          # yield, moisture, lodging, snap, disease…
     analysis/          # pair scores, expiring protection
@@ -81,8 +81,6 @@ Heterotic convention in this build: **female = SS (stiff stalk)**, **male = NSS*
 G2F public phenotypes (2014–2023) and the PHG genotyped-inbred key are ingested.
 
 Pair scores are not official recommendations. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
-
-CPIS: a complete **Inbred Use in Hybrids** name list (5,511) plus recent 2026 patents was transcribed from a logged-in session. Drop further exports in `data/imports/cpis/`.
 
 ## License
 

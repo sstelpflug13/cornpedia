@@ -39,11 +39,10 @@ Field corn only. Sweet corn and popcorn are excluded.
 ### Sources
 | Code | What | Notes |
 |---|---|---|
-| `seed_sheet` | User `Maize_PF.xlsx` | CPIS-style inbred + hybrid + synthetic extract |
+| `seed_sheet` | User `Maize_PF.xlsx` | The maintainer's own flat file of inbreds, hybrids and synthetics |
 | `ams_pvp` | USDA-AMS PVP Application Status Report | Field corn certificates, including 2026 issues |
 | `uspto_fpo` | USPTO utility patents via FreePatentsOnline | Quantitative traits + claims parsed from full text |
 | `public_founders` | Public founder catalog | B73, Mo17, Oh43… with literature / GRIN PIs |
-| `cpis_public` | cornpatentinfo.com public pages | Definitions only — paywalled search is **not** scraped |
 | `uspto_recent` | Inbred patents granted since 2019 | Number, line, dates; parents only where published text gives them |
 | `grin` / `maizegdb` | Public germplasm DBs | Wired as sources; live fetch may be blocked |
 
