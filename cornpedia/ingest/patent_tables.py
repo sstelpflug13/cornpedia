@@ -8,7 +8,7 @@ itself proves it (a printed difference, ratio or weighted mean that works out).
 from __future__ import annotations
 
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 from typing import Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from cornpedia.ingest.trait_repair import IN_HYBRIDS
@@ -43,7 +43,7 @@ _ANYWHERE = [(re.compile(p, re.I), code, times, low, high) for p, code, times, l
     (r"plant height\b", "plant_height", 1, 90, 340),
     (r"ear height\b", "ear_height", 1, 20, 170),
     (r"(?:length of|average length of)? ?(?:top )?ear internode|internode length", "internode_length", 1, 5, 30),
-    (r"number of tillers", "tillers_per_plant", 1, 0, 5),
+    (r"number of tillers|# tillers per stalk", "tillers_per_plant", 1, 0, 5),
     (r"(?:number of )?ears per stalk", "ears_per_stalk", 1, 1, 3),
     (r"width of ear[- ]node leaf|ear[- ]node leaf width", "leaf_width", 1, 5, 14),
     (r"length of ear[- ]node leaf|ear[- ]node leaf length", "leaf_length", 1, 40, 115),
@@ -55,7 +55,7 @@ _ANYWHERE = [(re.compile(p, re.I), code, times, low, high) for p, code, times, l
     (r"(?<!r )\bear length", "ear_length", 1, 7, 26),
     (r"ear diameter(?: at mid-?point)?", "ear_diameter", 0.1, 25, 65),
     (r"ear weight", "ear_weight", 1, 30, 280),
-    (r"number of kernel rows", "kernel_rows", 1, 8, 26),
+    (r"number of kernel rows|# rows of kernels", "kernel_rows", 1, 8, 26),
     (r"kernels per row", "kernels_per_row", 1, 8, 50),
     (r"kernel length", "kernel_length", 1, 6, 16),
     (r"kernel width", "kernel_width", 1, 4, 13),
@@ -73,11 +73,11 @@ _IN_SECTION = {
                (r"length", "kernel_length", 1, 6, 16), (r"width", "kernel_width", 1, 4, 13),
                (r"thickness", "kernel_thickness", 1, 3, 9)],
 }
-_IN_SECTION = {k: [(re.compile(r"^\W*" + p + r"\b", re.I), *rest) for p, *rest in v] for k, v in _IN_SECTION.items()}
+_IN_SECTION = {k: [(re.compile(r"^\W*(?:\w{1,3}\W+)?" + p + r"\b(?! of)", re.I), *rest) for p, *rest in v] for k, v in _IN_SECTION.items()}
 _SECTION = re.compile(r"^\W*(?:\w\W+)?(STALK|PLANT|LEAF|TASSEL|EAR|FAR|KERNEL|COB)S?\b(?=\W*\w{0,3}\W*$)")
 _START = re.compile(r"DESCRIPTION INFORMATION|Description Information on Inbred|Morphological (?:and Physiological )?|"
                     r"Physiological and Morphological Char", re.I)
-_STOP = re.compile(r"a Hybrid\b|Hybrid Having|as One Inbred Parent|is claimed|PAIRED INBRED|Paired Inbred|"
+_STOP = re.compile(r"TABLE [2-9]|Hybrid Morph|Hybrid From|Hybrid Compar|a Hybrid\b|Hybrid Having|as One Inbred Parent|is claimed|PAIRED INBRED|Paired Inbred|"
                    r"Comparative Data|Comparison of|FURTHER EMBODIMENTS")
 _MEASURED = re.compile(r"\((?:cm|mm|gm?)\.?\)|\b(?:cm|mm)\b|\d", re.I)
 
@@ -86,14 +86,19 @@ def _value(rest: str) -> Tuple[Optional[float], str]:
     """First number after a label, passing over words and bracketed notes."""
     rest = re.sub(r"\([^)]*\)", " ", rest)
     rest = re.sub(r"100 kernels|\bun-?sized sample\b", " ", rest, flags=re.I)
-    for token in rest.split()[:10]:
+    for k, token in enumerate(rest.split()[:12]):
+        if k > 7 or re.fullmatch(r"(?i)description|measure\w*|from:?|is|was|a|used|can|limited", token) and token.lower() != "from":
+            return None, ""
         if re.search(r"\d", token) or token in ("O", "0)", "()"):
             return number(token), token
     return None, ""
 
 
+_FLOWER = re.compile(r"(?<!from )(?:plants (?:in|with|shedding)? ?(silk|pollen)|50% (?:plants )?(silk|pollen)|(?:in|with) (silk|pollen))", re.I)
+
+
 def _flowering(line: str) -> List[Tuple[str, float]]:
-    found = re.search(r"plants (?:in|with|shedding)? ?(silk|pollen)|50% (?:plants )?(silk|pollen)|(?:in|with) (silk|pollen)", line, re.I)
+    found = _FLOWER.search(line)
     if not found:
         return []
     what = next(g for g in found.groups() if g).lower()
@@ -103,6 +108,8 @@ def _flowering(line: str) -> List[Tuple[str, float]]:
             continue
         value = number(token)
         if value is None:
+            if out and re.match(r"[A-Za-z]{4}", token):
+                break  # the neighbouring column has begun
             continue
         if 40 <= value <= 100:
             out.append(("days_to_" + what, value))
@@ -130,13 +137,15 @@ def _joined(lines: List[str]) -> Iterable[str]:
 
 def line_traits(text: str, name: str) -> Dict[str, Tuple[float, str]]:
     """The inbred's own measurements from its description table."""
-    lines, inside, section = [], False, ""
+    inside, section = False, ""
     kept: List[Tuple[str, str]] = []
     for raw in text.split("\n"):
         if _STOP.search(raw):
             inside = False
-        elif _START.search(raw) or re.search(r"TABLE 1\b", raw):
-            inside, section = True, ""
+        elif re.search(r"TABLE 1\b", raw) or _START.search(raw) and "ybrid" not in raw and not re.search(r"[a-z] [a-z]+ [a-z]+ [a-z]+ [a-z]", raw):
+            inside = True
+            if "ontinued" not in raw:
+                section = ""
         if inside and raw.strip():
             header = _SECTION.match(raw)
             if header:
@@ -186,6 +195,26 @@ def line_traits(text: str, name: str) -> Dict[str, Tuple[float, str]]:
     return out
 
 
+def candidates(text: str) -> Dict[str, set]:
+    """Every number printed right after each trait's label, wherever it stands on the page."""
+    seen: Dict[str, set] = defaultdict(set)
+    lines = [line for line in text.split("\n") if re.search(r"\d|\bO\b", line) or len(line) < 160]
+    for line in [*lines, *_joined(lines)]:
+        for label, code, times, low, high in _LOOSE:
+            for found in label.finditer(line):
+                value, _ = _value(line[found.end():])
+                if value is not None and low <= value <= high:
+                    seen[code].add(round(value * times, 4))
+        for found in _FLOWER.finditer(line):
+            for code, value in _flowering(line[found.start():]):
+                seen[code].add(value)
+        for token in re.findall(r"(?:Maturity:?|\(CRM\)|\s[\dlI]{1,2})\s+([\dOlS]{2,3})\b", line):
+            value = number(token)
+            if value and 70 <= value <= 130:
+                seen["relative_maturity"].add(value)
+    return seen
+
+
 _WRAPPED = [(re.compile(p, re.I), *rest) for p, *rest in (
     (r"^\W*number of lateral tassel branches", "tassel_branches", 1, 0, 30),
     (r"^\W*tassel peduncle", "tassel_peduncle_length", 1, 1, 30),
@@ -193,6 +222,11 @@ _WRAPPED = [(re.compile(p, re.I), *rest) for p, *rest in (
     (r"^\W*length of ear node leaf", "leaf_length", 1, 40, 115),
     (r"^\W*width of ear node leaf", "leaf_width", 1, 5, 14),
 )]
+
+_LOOSE = _ANYWHERE + _WRAPPED + [
+    (re.compile(r"(?i)\b" + label.pattern[len(r"^\W*"):]), *rest)
+    for rules in _IN_SECTION.values() for label, *rest in rules
+]
 
 
 def _loose(name: str) -> str:
@@ -202,43 +236,44 @@ def _loose(name: str) -> str:
 
 
 def _cells(text: str) -> List[Optional[float]]:
-    text = re.sub(r"([—–-])\s+(?=[\dOQ])", r"\1", text)
+    text = re.sub(r"[—–-]+\s*(?=[\dOQ])", " -", re.sub(r"[—–~-]\s+[—–-]", "-", text))
     return [number(t) for t in text.split() if re.search(r"[\dOQlI)]", t) and t not in ("|", ")")]
 
 
-def combining_ability(text: str, name: str) -> Dict[str, Reading]:
+def combining_ability(text: str, name: str) -> Dict[str, Tuple[float, int, bool]]:
     """Weighted mean (XR row) of a Syngenta general combining ability table.
 
-    Kept only when the printed mean equals the mean worked out from the rows.
+    Gives value, number of tests, and whether the mean worked out from the rows
+    of the table equals the printed one.
     """
-    row = re.compile(r"^\W*(?:\w{1,3}\s+)?" + _loose(name) + r"\s*[=|]*\s+(.*)$")
+    row = re.compile(r"(?:^|\s)" + _loose(name) + r"(?=[\s=|—-])[\s=|]*(.*)$")
     rows: List[List[Optional[float]]] = []
+    headed = False
     for line in text.split("\n"):
-        found = row.match(line)
+        if re.search(r"\bYield\b.*\bMoist|^\W*Line\b.*\bYield\b|\bN\s+Yield\b", line):
+            headed, rows = True, []
+        found = row.search(line)
         if found:
             rows.append(_cells(found.group(1)))
             continue
-        if re.search(r"Prob\b|\bDiff\b|Expts|GENERAL COMBINING|combining ability is", line):
-            rows = []  # what came before was a paired comparison
-        mean = re.match(r"^\W*(?:\w{1,3}\s+)?[XA]R\s*=\s*(.*)$", line)
-        if not mean:
+        mean = re.search(r"(?:^|\s)[XA]R\s*=[\s=|]*(.*)$", line)
+        if not mean or not headed:
             continue
+        headed = False
         printed = _cells(mean.group(1))
-        if len(printed) >= 4 and printed[0] and printed[0] == int(printed[0]):
-            n = int(printed[0])
-            out = {}
-            for k, code in ((1, "gca_yield"), (2, "gca_moisture"), (3, "gca_test_weight")):
-                if printed[k] is None:
-                    continue
-                pairs = [(r[0], r[k]) for r in rows if len(r) > 3 and r[0] and r[k] is not None and r[0] == int(r[0])]
-                total = sum(w for w, _ in pairs)
-                if not total:
-                    continue
-                worked = sum(w * v for w, v in pairs) / total
-                out[code] = Reading(code, printed[k], COMBINING, "%d tests" % n,
-                                    "XR = %d tests, printed %s, worked out %.2f from %d tests" % (n, printed[k], worked, total))
+        if len(printed) < 4 or not printed[0] or printed[0] != int(printed[0]):
+            continue
+        n, out = int(printed[0]), {}
+        for k, code, limit in ((1, "gca_yield", 60), (2, "gca_moisture", 8), (3, "gca_test_weight", 8)):
+            if printed[k] is None or abs(printed[k]) > limit:
+                continue
+            pairs = [(r[0], r[k]) for r in rows if len(r) > 3 and r[0] and r[k] is not None and r[0] == int(r[0])]
+            total = sum(w for w, _ in pairs)
+            worked = sum(w * v for w, v in pairs) / total if total else None
+            proven = total == n and abs(worked - printed[k]) < 0.02 + 0.005 * abs(printed[k])
+            out[code] = (printed[k], n, proven)
+        if out:
             return out
-        rows = []
     return {}
 
 
@@ -273,25 +308,45 @@ def hybrid_trials(text: str) -> List[dict]:
     return [t for t in trials if t["rows"]]
 
 
-_PAIR = {"yield": ("yield", 60, 330), "moist": ("moisture", 9, 45), "moisture": ("moisture", 9, 45), "tw": ("test_weight", 45, 66)}
+_HYBRID_ROW = (("yield", r"Yield(?: \(bu/ac\))?", 60, 330), ("moisture", r"Moist(?:ure)?(?: \(%\))?", 9, 45),
+               ("test_weight", r"(?:[TI]W|Adjusted Test(?: Weight)?(?: \(lbs/bu\))?)", 45, 66))
 
 
 def paired_hybrid(text: str) -> Dict[str, Reading]:
-    """Syngenta comparison of a hybrid of the line with another hybrid (first table printed).
+    """A hybrid of the line beside other hybrids: the first such table that gives yield.
 
-    Kept only when the printed difference matches the two values.
+    Syngenta prints value, other hybrid, tests and difference on a row, or one
+    hybrid to a row; Mycogen prints one hybrid to a column.
     """
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        if re.search(r"Hybrid\b.*\bYield\s+Moist\w*\s+T\w+", line):
+            rows = []
+            for later in lines[i + 1:i + 8]:
+                cells = _cells(re.sub(r"^\W*(?:\w{1,2}\s+)?(?:Hybrid ?\S{0,2}|w/ ?\S+|#? ?Expts|Diff?)", " ", later))
+                if len(cells) >= 3 and None not in cells[:3]:
+                    rows.append(cells)
+            if len(rows) >= 2 and all(60 <= r[0] <= 330 and 9 <= r[1] <= 45 and 45 <= r[2] <= 66 for r in rows[:2]):
+                return {code: Reading(code, rows[0][k], IN_HYBRIDS, "other hybrid %g" % rows[1][k])
+                        for k, code in enumerate(("yield", "moisture", "test_weight"))}
     out: Dict[str, Reading] = {}
-    for line in text.split("\n"):
-        found = re.match(r"^\W*(?:\w{1,2}\s+)?(Yield|Moisture|Moist|[TI]W)\b\s+(.*)$", line)
-        if not found:
-            continue
-        cells = _cells(found.group(2))[:4]
-        if len(cells) < 4 or any(c is None for c in cells):
-            continue
-        ours, other, tests, gap = cells
-        code, low, high = _PAIR[found.group(1).lower().replace("iw", "tw")]
-        if code in out or not (low <= ours <= high and low <= other <= high) or abs(abs(ours - other) - abs(gap)) > 0.35:
-            continue
-        out[code] = Reading(code, ours, IN_HYBRIDS, "another hybrid %g, %d tests" % (other, tests), re.sub(r"\s+", " ", line).strip())
+    for line in lines:
+        for code, label, low, high in _HYBRID_ROW:
+            found = re.search(r"(?:^|\s{2,}|^\W*\w{1,2}\s)" + label + r"\s+(.*)$", line)
+            if not found or code in out or code != "yield" and "yield" not in out:
+                continue
+            cells = _cells(found.group(1))
+            values = []
+            for cell in cells:
+                if cell is None or not low <= cell <= high:
+                    break
+                values.append(cell)
+            if len(values) >= 2:
+                paired = "(bu" not in line and len(cells) >= 4 and None not in cells[:4]
+                if paired and abs(abs(values[0] - values[1]) - abs(cells[3])) <= 0.35:
+                    values = values[:2]
+                elif "(bu" not in line and code == "yield":
+                    continue
+                noun = "other hybrid" if len(values) == 2 else "other hybrids"
+                out[code] = Reading(code, values[0], IN_HYBRIDS, noun + " " + ", ".join("%g" % v for v in values[1:4]))
     return out
