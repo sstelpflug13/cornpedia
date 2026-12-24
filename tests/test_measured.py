@@ -60,10 +60,34 @@ def test_holden_ratings_stand_before_the_disease():
     assert [r["value_num"] for r in rows] == [4, 5]
 
 
+def test_pioneer_form_ratings_match_the_certificate():
+    # PH3PR, certificate 200300231: common smut blank, eyespot 6, Goss's wilt 6, Stewart's wilt 7.
+    text = "Common Smut ( Ustilago maydis ) 6 Eyespot ( Kabatiella zeae ) 6 Gross&#39;s Wilt ( Clavibacter"
+    _, rows = _table(
+        (1, "common_smut", "Common smut", 6, "score", text),
+        (1, "eyespot", "Eyespot", 6, "score", text),
+        (1, "southern_rust", "Southern rust", 7, "score", "Southern Rust ( Puccinia polysora )   7   "),
+    )
+    assert {r["trait_code"]: r["value_num"] for r in rows} == {"eyespot": 6, "goss_wilt": 6, "stewarts_wilt": 7}
+
+
+def test_a_spread_printed_after_the_name_is_not_the_measurement():
+    _, rows = _table(
+        (1, "shank_length", "Shank length", 3.11, "cm", "3 Straight 13 cm Shank Length 3.11 20 2 Ear Taper"),
+        (1, "stalk_lodging", "Stalk lodging", 5, "%", "% Post-anthesis Stalk Lodging 5,709.0 Kg/ha"),
+        (1, "ears_per_stalk", "Ears", 1.2, "count", "0.0 0.01 6 Average Number of Ears per Stalk 1.2 0.12 6"),
+        (1, "ear_length", "Ear length", 15.8, "cm", "Kernel 9 cm Ear length: 15.8 cm"),
+    )
+    assert [(r["trait_code"], r["value_num"]) for r in rows] == [
+        ("shank_length", 13), ("ears_per_stalk", 1.2), ("ear_length", 15.8)]
+
+
 def test_an_ear_rot_goes_to_the_disease_it_names():
-    text = "ergillus Ear and Kernel Rot ( Aspergillus flavus ) 5   Diplodia Ear Rot ( Stenocarpella maydis )       6   Fusarium"
+    # PHR1J's certificate rates Diplodia 3 where its patent prints "3 Diplodia ... 6 Fusarium".
+    text = "ergillus Ear and Kernel Rot ( Aspergillus flavus ) 5   Diplodia Ear Rot ( Stenocarpella maydis )       6   Fusarium Ear"
     _, rows = _table((1, "ear_rot", "Ear rot", 6, "%", text))
-    assert (rows[0]["trait_code"], rows[0]["unit"]) == ("diplodia", "score")
+    assert {r["trait_code"]: (r["value_num"], r["unit"]) for r in rows} == {
+        "diplodia": (5, "score"), "fusarium_ear_rot": (6, "score")}
 
 
 def test_best_value_prefers_repeats_then_the_certificate():
