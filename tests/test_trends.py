@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from cornpedia.analysis.measured import Measured
-from cornpedia.analysis.trends import decade_means, maturity_group, trackable, trait_lines
+from cornpedia.analysis.trends import decade_means, hybrid_maturity, maturity_group, owner, trackable, trait_lines
 from cornpedia.config import DB_PATH
 
 
@@ -29,3 +29,20 @@ def test_no_line_is_counted_twice_for_a_trait():
     offered = trackable(lines)
     assert {"ear_length", "kernel_rows", "tassel_branches", "plant_height"} < set(offered)
     assert "aspergillus_ear_rot" not in offered
+
+
+def test_founder_companies_count_under_their_owner():
+    for name in ("DeKalb", "Holden", "Holden's Foundation Seeds", "Asgrow", "Monsanto", "Monsanto / Bayer"):
+        assert owner(name) == "Bayer"
+    for name in ("Garst", "Golden Harvest", "Syngenta", "Funk"):
+        assert owner(name) == "Syngenta"
+    assert (owner("Pioneer / Corteva"), owner("Mycogen"), owner(None)) == ("Pioneer", "Mycogen", "Not recorded")
+
+
+def test_hybrids_place_a_line_in_its_own_maturity_group():
+    conn = sqlite3.connect("file:{}?mode=ro&immutable=1".format(DB_PATH), uri=True)
+    found = hybrid_maturity(conn)
+    pairs = [(maturity_group(rm), maturity_group(found[i])) for i, rm in conn.execute(
+        "SELECT id, maturity_rm FROM inbreds WHERE maturity_rm IS NOT NULL") if i in found]
+    pairs = [p for p in pairs if None not in p]
+    assert len(pairs) > 1000 and sum(a == b for a, b in pairs) / len(pairs) > 0.85

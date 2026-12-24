@@ -15,11 +15,11 @@ if str(ROOT) not in sys.path:
 from app import theme
 from app.dbconn import cached_measured, get_conn, require_conn
 from cornpedia.analysis.measured import DISEASE
-from cornpedia.analysis.trends import MATURITY, MIN_LINES, TRAITS, decade_means, trackable, trait_lines
+from cornpedia.analysis.trends import MATURITY, MIN_LINES, OWNERS, TRAITS, UNPLACED, decade_means, trackable, trait_lines
 
 theme.apply("Trait trends · Cornpedia")
 require_conn()
-FIRST = 1990  # few lines filed earlier have both a maturity and measurements
+FIRST = 1990  # few lines filed earlier have measurements
 POOLS = (("SS", "Stiff Stalk", theme.GOLD, "triangle-up", -1.3), ("NSS", "Non-Stiff Stalk", theme.BLUE, "triangle-down", 1.3))
 
 
@@ -30,7 +30,7 @@ def _lines():
 
 
 def _figure(lines, means, name, decades, span) -> go.Figure:
-    """One maturity group. Three separate figures, so that a phone stacks them."""
+    """One maturity group. Separate figures, so that a phone stacks them."""
     fig = go.Figure()
     count = {(m["pool"], m["decade"]): m["n"] for m in means if m["maturity"] == name}
     for pool, label, color, symbol, shift in POOLS:
@@ -57,7 +57,7 @@ def _figure(lines, means, name, decades, span) -> go.Figure:
 lines = _lines()
 st.title("Trait trends")
 st.markdown("Inbred lines by the decade they were first filed for protection.")
-left, right = st.columns([2, 1])
+left, right, side = st.columns([2, 1, 1], vertical_alignment="bottom")
 traits = left.multiselect("Traits", trackable(lines), default=["ear_length", "kernel_rows"], max_selections=6,
                           format_func=lambda code: TRAITS[code].name + (", rated 1 to 9" if code in DISEASE else ""))
 sizes = lines.groupby("company")["line"].nunique().sort_values(ascending=False)
@@ -67,7 +67,16 @@ company = right.selectbox("Company", ["All companies"] + firms, format_func=lamb
 st.markdown("".join('<span class="badge badge-{}">{}</span> '.format(pool, label) for pool, label, *_ in POOLS),
             unsafe_allow_html=True)
 decades = sorted(int(d) for d in lines["decade"].unique())
+by_maturity = side.toggle("Split by maturity", value=True, help="Off puts every line in one chart, with or without a maturity on file.")
+if company in OWNERS:
+    st.caption("{} here includes {}.".format(company, {
+        "Bayer": "DeKalb, Monsanto, Holden and Asgrow",
+        "Syngenta": "Ciba, Funk, Northrup King, Novartis, Golden Harvest and Garst"}[company]))
 part = lines if company == "All companies" else lines[lines["company"] == company]
+if by_maturity:
+    groups = [name for name, _, _ in MATURITY]
+else:
+    part, groups = part.assign(maturity="All maturities"), ["All maturities"]
 for trait in traits:
     of = part[part["trait"] == trait]
     if of.empty:
@@ -78,9 +87,12 @@ for trait in traits:
     means = decade_means(of)
     pad = 0.04 * (of["value"].max() - of["value"].min()) or 1
     span = [0.5, 9.5] if trait in DISEASE else [of["value"].min() - pad, of["value"].max() + pad]
-    for column, (name, _, _) in zip(st.columns(3), MATURITY):
+    for column, name in zip(st.columns(len(groups)), groups):
         with column:
-            theme.chart(_figure(of, means, name, decades, span), key="trend_{}_{}".format(trait, name[:4]))
+            theme.chart(_figure(of, means, name, decades, span), key="trend_{}_{}".format(trait, name[:5]))
+    unplaced = int((of["maturity"] == UNPLACED).sum())
+    if unplaced:
+        st.caption("{:,} more measured lines have no maturity from 75 to 120 on file.".format(unplaced))
     if company == "All companies" and of["decade"].nunique() > 1:
         old, new = (of[of["decade"] == d]["company"] for d in (of["decade"].min(), of["decade"].max()))
         st.caption(
@@ -92,6 +104,7 @@ if not traits:
 st.caption(
     "Large marks are averages with 95% intervals, given for {} lines or more. Small dots are single lines, and the counts "
     "below each decade are lines measured. Each value comes from the line's own patent or certificate, so trials differ. "
-    "Lines with no maturity on file are left out.".format(MIN_LINES)
+    "A line with no maturity of its own is placed by its hybrids' maturity. Lines with neither show only when the split "
+    "is off.".format(MIN_LINES)
 )
 theme.disclaimer()
