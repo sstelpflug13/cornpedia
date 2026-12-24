@@ -10,7 +10,7 @@ gatherUsageStats = false
 # The page styling in app/theme.py is dark, so inputs, tables and menus must be too.
 [theme]
 base = "dark"
-primaryColor = "#C6F54A"
-backgroundColor = "#05070A"
-secondaryBackgroundColor = "#0F1612"
-textColor = "#E7F0E8"
+primaryColor = "#f0c23c"
+backgroundColor = "#0b0a0f"
+secondaryBackgroundColor = "#1b1820"
+textColor = "#f5efe3"

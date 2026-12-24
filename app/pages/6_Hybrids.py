@@ -15,14 +15,13 @@ from cornpedia.queries import hybrid_catalog
 
 theme.apply("Hybrids · Cornpedia")
 conn = require_conn()
-theme.kicker("hybrids  ·  patented and disclosed")
-st.title("Commercial hybrids")
-st.caption("G2F tester crosses are excluded from this commercial list. Click a row, then open the hybrid or a parent.")
+st.title("Hybrids")
 
-q = st.text_input("Search hybrid, parent, pedigree")
+q = st.text_input("Search by hybrid, parent or pedigree")
 df = hybrid_catalog(conn, q=q)
 n_pat = int((df["patent_no"].fillna("") != "").sum()) if not df.empty else 0
-st.caption("{:,} hybrids, {:,} with a patent number".format(len(df), n_pat))
+st.caption("{:,} commercial hybrids, {:,} with a patent number. Select a row to open the hybrid or a parent. "
+           "Test crosses from the G2F trials are left out.".format(len(df), n_pat))
 if df.empty:
     st.info("No hybrids match.")
     st.stop()
@@ -44,11 +43,11 @@ except Exception:
     row = None
 if row is not None:
     c1, c2, c3 = st.columns(3)
-    if row.get("slug") and c1.button("Open hybrid · {}".format(row["name"]), type="primary"):
+    if row.get("slug") and c1.button("Open {}".format(row["name"]), type="primary"):
         theme.open_hybrid(row["slug"])
-    if row.get("female_slug") and c2.button("Female · {}".format(row.get("female_name") or "—")):
+    if row.get("female_slug") and c2.button("Open female {}".format(row.get("female_name") or "—")):
         theme.open_inbred(row["female_slug"])
-    if row.get("male_slug") and c3.button("Male · {}".format(row.get("male_name") or "—")):
+    if row.get("male_slug") and c3.button("Open male {}".format(row.get("male_name") or "—")):
         theme.open_inbred(row["male_slug"])
 
-st.download_button("Export hybrids CSV", df.to_csv(index=False), "cornpedia_hybrids.csv", "text/csv")
+st.download_button("Download this table (CSV)", df.to_csv(index=False), "cornpedia_hybrids.csv", "text/csv")

@@ -100,20 +100,19 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-theme.kicker("inbred dossier  ·  {}".format(rec["slug"]))
 badges = theme.badge(rec["protection_status"])
 if rec.get("pool"):
     badges += " " + theme.badge(rec["pool"])
 if rec.get("g2f_typed"):
     badges += " " + theme.badge("g2f")
 if theme.is_iodent(rec):
-    badges += " " + theme.badge("iodent = NSS")
+    badges += " " + theme.badge("Iodent")
 if rec.get("admixture") is not None:
     badges += " " + theme.admixture_chip(
         rec.get("pool"), rec.get("admixture"), rec.get("ss_frac"), rec.get("nss_frac")
     )
 st.markdown(
-    "<h1>{}  {}</h1>".format(html.escape(rec["display_name"]), badges),
+    "<h1>{}</h1><p>{}</p>".format(html.escape(rec["display_name"]), badges),
     unsafe_allow_html=True,
 )
 st.caption(" · ".join(filter(None, [
@@ -237,7 +236,7 @@ elif panel == "Hybrids":
         top_p = hy["partner"].value_counts().head(12).reset_index()
         top_p.columns = ["partner", "n"]
         fig = px.bar(top_p, x="n", y="partner", orientation="h", title="Most frequent other parents",
-                     color_discrete_sequence=["#3EE0C5"])
+                     color_discrete_sequence=[theme.GOLD])
         fig.update_layout(height=360, yaxis=dict(title="", categoryorder="total ascending"), xaxis_title="hybrids")
         theme.chart(fig)
     st.download_button("Export hybrids CSV", hy.to_csv(index=False), "{}_hybrids.csv".format(rec["slug"]))
@@ -264,7 +263,7 @@ elif panel == "G2F":
         plots = g2f_plots_for(conn, rec["id"])
         if not plots.empty and plots["yield_bu"].notna().any():
             fig = px.box(plots.dropna(subset=["yield_bu"]), x="year", y="yield_bu",
-                         title="G2F grain yield by year", color_discrete_sequence=["#C6F54A"])
+                         title="G2F grain yield by year", color_discrete_sequence=[theme.GOLD])
             fig.update_layout(height=340)
             theme.chart(fig)
         theme.table(plots, height=360)

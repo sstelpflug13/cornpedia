@@ -17,13 +17,7 @@ from cornpedia.queries import db_stats, hybrid_catalog, inbred_catalog
 
 theme.apply("About · Cornpedia")
 conn = require_conn()
-c_mark, c_title = st.columns([0.16, 0.84], vertical_alignment="center")
-with c_mark:
-    if theme.MARK_PATH.exists():
-        st.image(str(theme.MARK_PATH), width=96)
-with c_title:
-    theme.kicker("provenance  ·  methods  ·  limits")
-    st.title("About Cornpedia")
+st.title("About Cornpedia")
 
 stats = db_stats(conn)
 m = st.columns(4)

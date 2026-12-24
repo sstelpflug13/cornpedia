@@ -31,11 +31,10 @@ VIEWS = {
     "hybrid": "Lines out of a hybrid",
 }
 
-theme.apply("Family Tree · Cornpedia")
+theme.apply("Family trees · Cornpedia")
 conn = require_conn()
 
-theme.kicker("family tree  ·  ancestry, descendants + commercial crosses")
-st.title("Pedigree family tree")
+st.title("Family trees")
 
 def _qp(key):
     value = st.query_params.get(key)

@@ -20,19 +20,18 @@ from cornpedia.queries import founder_share, get_inbred, inbred_catalog, traits_
 
 theme.apply("Compare · Cornpedia")
 conn = require_conn()
-theme.kicker("differential  ·  2–4 inbreds")
-st.title("Side-by-side comparison")
+st.title("Compare lines")
 
 cat = cached_catalog(hide_stubs=True, hide_g2f_context=True)
 if cat is None or cat.empty:
     cat = inbred_catalog(conn, hide_stubs=True, hide_g2f_context=True)
 options = cat["display_name"].tolist()
-picks = st.multiselect("Select 2–4 inbreds", options, max_selections=4, default=[n for n in ("B73", "Mo17") if n in options][:2])
+picks = st.multiselect("Two to four lines", options, max_selections=4, default=[n for n in ("B73", "Mo17") if n in options][:2])
 if len(picks) < 2:
     st.info("Pick at least two lines.")
     st.stop()
 
-LINE_COLORS = ["#C6F54A", "#3EE0C5", "#F5C14A", "#A78BFA"]
+LINE_COLORS = theme.SERIES
 recs = []
 for name in picks:
     slug = cat.loc[cat["display_name"] == name, "slug"].iloc[0]

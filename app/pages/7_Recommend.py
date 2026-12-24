@@ -15,9 +15,8 @@ from app.dbconn import cached_catalog, require_conn
 from cornpedia.analysis.recommend import WEIGHTS, breeding_cards, heterotic_matrix
 from cornpedia.queries import get_inbred, inbred_catalog
 
-theme.apply("Recommend · Cornpedia")
+theme.apply("Pair finder · Cornpedia")
 conn = require_conn()
-theme.kicker("pair scorer  ·  inspectable")
 st.title("Complementary partners")
 st.caption(
     "Weighted sum, not a black box. Relatives of winners are the largest term: "

@@ -31,13 +31,12 @@ if rec is None:
     st.error("Hybrid not found.")
     st.stop()
 
-theme.kicker("hybrid dossier  ·  {}".format(rec.get("slug") or rec["name"]))
 bits = []
 if rec.get("patent_no"):
-    bits.append(theme.badge("patent"))
+    bits.append(theme.badge("Patented"))
 if rec.get("assignee"):
     bits.append(rec["assignee"])
-st.markdown("<h1>{}  {}</h1>".format(rec["name"], " ".join(bits)), unsafe_allow_html=True)
+st.markdown("<h1>{}</h1><p>{}</p>".format(rec["name"], " ".join(bits)), unsafe_allow_html=True)
 st.caption(" · ".join(filter(None, [
     rec.get("pedigree_raw"),
     rec.get("maturity_raw"),
@@ -45,8 +44,6 @@ st.caption(" · ".join(filter(None, [
     "expires {}".format(rec["expiration_date"]) if rec.get("expiration_date") else None,
     rec.get("patent_no"),
 ])))
-st.caption("G2F tester crosses are not listed here as commercial hybrids.")
-
 p1, p2, p3 = st.columns(3)
 fem = rec.get("female_name") or "—"
 male = rec.get("male_name") or "—"
@@ -60,7 +57,7 @@ if rec.get("female_slug") and b1.button("Open {}".format(fem), width="stretch"):
 if rec.get("male_slug") and b2.button("Open {}".format(male), width="stretch"):
     theme.open_inbred(rec["male_slug"])
 
-st.markdown("**Parent trees**")
+st.subheader("Parents' family trees")
 depth = st.slider("Generations back", 2, 6, 4, key="hyb_depth")
 cols = st.columns(2)
 for col, slug, title in (

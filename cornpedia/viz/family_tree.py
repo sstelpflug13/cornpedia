@@ -40,25 +40,20 @@ ROLE_SHORT = {
     "constituent": "3w",
 }
 
-ROLE_COLOR = {
-    "female": "#C6F54A",
-    "male": "#3EE0C5",
-    "recurrent": "#F5C14A",
-    "donor": "#A78BFA",
-    "derived": "#E7D7A5",
-    "capture": "#F5C14A",
-    "constituent": "#FF8A00",
+LINK_COLOR = "#7d7488"
+STATUS_TEXT = {
+    "on-patent": "patent in force", "on-pvp": "certificate in force",
+    "off-patent": "patent ended", "ex-pvp": "certificate ended",
+    "never-protected": "never protected", "no-record": "no protection record",
+    "pending-pvp": "certificate pending",
 }
 
-STATUS_DOT = {
-    "on-patent": "#FF6B3D",
-    "on-pvp": "#F5C14A",
-    "off-patent": "#86EFAC",
-    "ex-pvp": "#5EEAD4",
-    "never-protected": "#8B978C",
-    "no-record": "#8A7A5A",
-    "pending-pvp": "#A78BFA",
-}
+
+def group_class(pool: Optional[str], het: Optional[str]) -> str:
+    """CSS class for a line's group: Stiff Stalk, Iodent, other Non-Stiff Stalk or none."""
+    if pool == "NSS" and "iodent" in (het or "").lower():
+        return "ft-iodent"
+    return {"SS": "ft-ss", "NSS": "ft-nss"}.get(pool or "", "")
 
 
 @dataclass
@@ -251,12 +246,12 @@ def tree_svg(
         parts.append(
             '<rect x="0" y="{:.1f}" width="{}" height="{}" fill="{}" />'.format(
                 yy, width, ROW_H,
-                "rgba(198,245,74,0.035)" if g % 2 == 0 else "rgba(62,224,197,0.03)",
+                "rgba(245,239,227,0.03)" if g % 2 == 0 else "none",
             )
         )
         parts.append(
-            '<text x="10" y="{:.1f}" fill="#9AAB9C" font-family="IBM Plex Mono,monospace" '
-            'font-size="12" letter-spacing="1.2">{}</text>'.format(
+            '<text x="10" y="{:.1f}" fill="#b4aca0" font-family="Figtree,sans-serif" '
+            'font-size="13">{}</text>'.format(
                 yy + CARD_H / 2.0 + 4, html.escape((GEN_LABEL_DOWN if descend else GEN_LABEL).get(g, "g{}".format(g)))
             )
         )
@@ -265,13 +260,12 @@ def tree_svg(
             older, younger = (n, p) if descend else (p, n)
             x0, y0 = px(older), py(older)
             x1, y1 = px(younger), py(younger)
-            color = ROLE_COLOR.get(p.role, "#6B7280")
             mid = (y0 + CARD_H + y1) / 2.0
             parts.append(
                 '<path d="M {x0:.1f} {y0:.1f} C {x0:.1f} {m:.1f}, {x1:.1f} {m:.1f}, {x1:.1f} {y1:.1f}" '
-                'fill="none" stroke="{c}" stroke-width="2.1" opacity="0.9"{dash}/>'.format(
+                'fill="none" stroke="{c}" stroke-width="1.8"{dash}/>'.format(
                     dash=' stroke-dasharray="7 6"' if p.curated else "",
-                    x0=x0, y0=y0 + CARD_H, x1=x1, y1=y1, m=mid, c=color
+                    x0=x0, y0=y0 + CARD_H, x1=x1, y1=y1, m=mid, c=LINK_COLOR
                 )
             )
     page = (page or "0_Dossier").lstrip("/")
@@ -284,18 +278,13 @@ def tree_svg(
             klass += " ft-focus"
         if n.role == "more":
             klass += " ft-more"
-        if pool == "SS":
-            klass += " ft-ss"
-        elif pool == "NSS":
-            klass += " ft-nss"
+        klass += " " + group_class(pool, n.het)
         if n.slug and not focus:
             # Relative query keeps us on the current Streamlit page
             # (iframe target=_top still works if the zoom view is embedded).
             href = "?{}={}".format(query_key, html.escape(n.slug, quote=True))
         else:
             href = "#"
-        status = n.status or ""
-        dot = STATUS_DOT.get(status, "#8B978C")
         meta = " · ".join(
             filter(
                 None,
@@ -317,6 +306,8 @@ def tree_svg(
         if n.hybrid_share > 0:
             hybrid = '<span class="ft-hyb">hybrid {:.0%}</span>'.format(n.hybrid_share)
         tip = n.pedigree_raw or n.name
+        if n.status in STATUS_TEXT:
+            tip += "\n" + STATUS_TEXT[n.status].capitalize()
         if n.curated:
             tip += "\nCurated link, not in the published pedigree: " + n.note
         inner = (
@@ -329,8 +320,7 @@ def tree_svg(
             title=html.escape(tip),
             name=html.escape(n.name),
             meta="" if n.role == "more" else (
-                '<span class="ft-meta"><i style="background:{}"></i>{}</span>'.format(
-                    dot, html.escape(meta))),
+                '<span class="ft-meta">{}</span>'.format(html.escape(meta))),
             role='<span class="ft-role">{}{}</span>'.format(html.escape(role), hybrid)
             if role or hybrid else "",
         )
@@ -360,94 +350,43 @@ def _viewer_html(
     return """<!DOCTYPE html>
 <html><head><meta charset="utf-8"/>
 <style>
+  @import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap");
   html, body {{ margin: 0; padding: 0; background: transparent; overflow: hidden;
-    font-family: "Space Grotesk", "IBM Plex Sans", sans-serif; }}
-  .stage {{
-    position: relative;
-    height: {sh}px;
-    border-radius: 18px;
-    border: 1px solid rgba(198,245,74,0.28);
-    background:
-      radial-gradient(900px 420px at 8% 0%, rgba(198,245,74,0.07), transparent 55%),
-      radial-gradient(700px 380px at 100% 100%, rgba(62,224,197,0.06), transparent 50%),
-      linear-gradient(180deg, #0A100E 0%, #070B09 100%);
-    box-shadow: inset 0 0 0 1px rgba(62,224,197,0.05), 0 18px 48px rgba(0,0,0,0.35);
-    overflow: hidden;
-  }}
-  .toolbar {{
-    position: absolute; top: 10px; right: 10px; z-index: 5;
-    display: flex; gap: 4px; align-items: center;
-    padding: 4px 6px 4px 10px;
-    border-radius: 999px;
-    background: rgba(8,12,10,0.88);
-    border: 1px solid rgba(198,245,74,0.28);
-    backdrop-filter: blur(8px);
-  }}
-  .toolbar button {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 13px; letter-spacing: 0.04em;
-    color: #EAF6DC; background: #1A3F2A;
-    border: 1px solid rgba(198,245,74,0.28);
-    border-radius: 999px; height: 28px; min-width: 32px;
-    padding: 0 10px; cursor: pointer;
-  }}
-  .toolbar button:hover {{ border-color: #C6F54A; color: #F8FFE6; }}
-  .toolbar .readout {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 11px; color: #C6F54A; min-width: 40px; text-align: center;
-  }}
-  .hint {{
-    position: absolute; left: 12px; bottom: 10px; z-index: 5;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
-    color: #7C8A7E; pointer-events: none;
-  }}
+    font-family: Figtree, system-ui, sans-serif; color: #f5efe3; }}
+  .stage {{ position: relative; height: {sh}px; box-sizing: border-box; border-radius: 14px;
+    border: 1px solid #322e38; background: #100e14; overflow: hidden; }}
+  .toolbar {{ position: absolute; top: 12px; right: 12px; z-index: 5; display: flex; gap: 6px;
+    align-items: center; }}
+  .toolbar button {{ font: 500 15px Figtree, sans-serif; color: #f5efe3; background: #15131a;
+    border: 1px solid #57505f; border-radius: 99px; height: 36px; min-width: 40px; padding: 0 13px;
+    cursor: pointer; }}
+  .toolbar button:hover {{ background: #2a2631; border-color: #f5efe3; }}
+  .toolbar button:focus-visible, a.ft-card:focus-visible {{ outline: 3px solid #5b9ee6; outline-offset: 2px; }}
+  .toolbar .readout {{ font-size: 14px; color: #b4aca0; min-width: 40px; text-align: center; }}
+  .hint {{ position: absolute; left: 14px; bottom: 12px; z-index: 5; font-size: 14px; color: #b4aca0;
+    pointer-events: none; display: flex; flex-wrap: wrap; gap: 2px 16px; background: #100e14; }}
+  .hint i {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }}
   .vp {{ width: 100%; height: 100%; overflow: hidden; cursor: grab; touch-action: none; }}
   .vp.drag {{ cursor: grabbing; }}
   .world {{ transform-origin: 0 0; will-change: transform; }}
   svg.ft-svg {{ display: block; width: {cw}px; height: {ch}px; }}
   .ft-fo {{ width: 100%; height: 100%; }}
-  a.ft-card {{
-    display: flex; flex-direction: column; justify-content: center;
-    height: 100%; box-sizing: border-box;
-    padding: 0.45rem 0.58rem 0.4rem;
-    border-radius: 12px; text-decoration: none;
-    background: rgba(10,16,14,0.96);
-    border: 1px solid rgba(198,245,74,0.22);
-    color: #E7F0E8;
-    box-shadow: 0 6px 16px rgba(0,0,0,0.28);
-  }}
-  a.ft-card:hover {{
-    border-color: #C6F54A;
-    box-shadow: 0 0 0 1px rgba(198,245,74,0.3), 0 10px 28px rgba(0,0,0,0.4);
-  }}
-  a.ft-ss {{ border-left: 4px solid #C6F54A; }}
-  a.ft-nss {{ border-left: 4px solid #3EE0C5; }}
-  a.ft-focus {{
-    border-color: #C6F54A;
-    box-shadow: 0 0 0 2px rgba(198,245,74,0.4), 0 0 28px rgba(198,245,74,0.16);
-    background: linear-gradient(180deg, rgba(36,52,18,0.98), rgba(10,16,14,0.98));
-  }}
-  .ft-name {{
-    font-family: "Space Grotesk", sans-serif;
-    font-size: 15px; font-weight: 600; color: #F4F7F2;
-    line-height: 1.15; margin-bottom: 0.16rem;
-  }}
-  .ft-meta {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 11px; color: #8B978C;
-    display: flex; align-items: center; gap: 0.28rem;
-  }}
-  .ft-meta i {{
-    width: 8px; height: 8px; border-radius: 99px; display: inline-block; flex: 0 0 8px;
-  }}
-  .ft-role {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 11px; color: #C6F54A; margin-top: 0.1rem;
-    display: flex; gap: 0.5rem; align-items: center;
-  }}
-  .ft-hyb {{ color: #0A100E; background: #FFB454; border-radius: 4px; padding: 0 0.3rem; }}
-  a.ft-more {{ border-style: dashed; opacity: 0.75; pointer-events: none; }}
+  a.ft-card {{ --g: #968d82; display: flex; flex-direction: column; justify-content: center;
+    height: 100%; box-sizing: border-box; padding: 6px 11px; border-radius: 10px;
+    text-decoration: none; background: #1b1820; border: 1px solid #3d3845; color: #f5efe3; }}
+  a.ft-card:hover {{ border-color: #f5efe3; background: #2a2631; }}
+  a.ft-ss {{ --g: #e0a51c; }}
+  a.ft-nss {{ --g: #5b9ee6; }}
+  a.ft-iodent {{ --g: #ec6486; }}
+  a.ft-focus {{ border: 2px solid var(--g); background: #2a2631; }}
+  .ft-name {{ font-size: 16px; font-weight: 600; line-height: 1.2; white-space: nowrap; }}
+  .ft-name::before {{ content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--g); margin-right: 7px; }}
+  .ft-more .ft-name::before {{ display: none; }}
+  .ft-meta {{ font-size: 13px; color: #b4aca0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+  .ft-role {{ font-size: 13px; color: #b4aca0; display: flex; gap: 8px; align-items: center; }}
+  .ft-hyb {{ color: #17141c; background: #f0c23c; border-radius: 99px; padding: 0 8px; }}
+  a.ft-more {{ border-style: dashed; pointer-events: none; }}
 </style></head><body>
 <div class="stage">
   <div class="toolbar">
@@ -457,7 +396,10 @@ def _viewer_html(
     <button type="button" data-act="fit" title="Fit tree in view">Fit</button>
     <button type="button" data-act="reset" title="Actual size">1:1</button>
   </div>
-  <div class="hint">scroll to zoom  ·  drag to pan  ·  click a card</div>
+  <div class="hint"><span><i style="background:#e0a51c"></i>Stiff Stalk</span>
+    <span><i style="background:#ec6486"></i>Iodent</span>
+    <span><i style="background:#5b9ee6"></i>Other Non-Stiff Stalk</span>
+    <span><i style="background:#968d82"></i>Not placed</span></div>
   <div class="vp" id="vp"><div class="world" id="world">{svg}</div></div>
 </div>
 <script>
@@ -630,7 +572,7 @@ def partner_strip_html(
         pool = rec.get("pool") or ""
         name = html.escape(rec.get("display_name") or "?")
         het = html.escape(rec.get("heterotic_primary") or "")
-        st = html.escape(rec.get("protection_status") or "")
+        st = STATUS_TEXT.get(rec.get("protection_status"), "").capitalize()
         n = int(rec.get("n_hybrids") or 0)
         if link_key == "slug" and slug:
             href = "?slug={}".format(html.escape(slug, quote=True))
@@ -644,15 +586,14 @@ def partner_strip_html(
         bits.append(
             '<a class="ft-hy{sel} {klass}" href="{href}">'
             '<span class="ft-name">{name}</span>'
-            '<span class="ft-meta">{pool} {het} · {n} hybrid(s) · {st}</span>'
+            '<span class="ft-meta">{het} · {n}<br>{st}</span>'
             "</a>".format(
                 sel=sel,
-                klass="ft-ss" if pool == "SS" else "ft-nss" if pool == "NSS" else "",
-                pool=html.escape(pool),
+                klass=group_class(pool, rec.get("heterotic_primary")),
                 href=href,
                 name=name,
-                het=het,
-                n=n,
+                het=het or html.escape(pool),
+                n="{} hybrid{}".format(n, "" if n == 1 else "s"),
                 st=st,
             )
         )

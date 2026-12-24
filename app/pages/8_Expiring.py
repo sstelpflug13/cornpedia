@@ -15,7 +15,7 @@ from app.dbconn import require_conn
 from cornpedia.analysis.insights import expiry_window
 from cornpedia.config import AS_OF
 
-theme.apply("Expiring protection · Cornpedia")
+theme.apply("Expiring · Cornpedia")
 conn = require_conn()
 st.title("Expiring protection")
 st.caption(

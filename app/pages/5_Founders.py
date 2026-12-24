@@ -18,12 +18,9 @@ from cornpedia.queries import founder_share, get_inbred, inbred_catalog
 
 theme.apply("Founders · Cornpedia")
 conn = require_conn()
-theme.kicker("ancestry  ·  bottleneck")
-st.title("Founder contribution & genetic bottleneck")
+st.title("Founders")
 st.caption(
-    "How much modern patented material still traces to B73, Mo17, and the other public classics. "
-    "Opposite-pool admixture on each inbred is the expected fraction from the other heterotic pool "
-    "(an NSS line with B14 blood is SS-admixed)."
+    "How many lines still trace to each founder, going by published pedigrees."
 )
 
 bn = bottleneck(conn)
@@ -47,11 +44,11 @@ fig.update_layout(
 theme.chart(fig)
 theme.table(bn)
 
-theme.kicker("inspect a modern line")
+st.subheader("Founders behind one line")
 cat = cached_catalog(hide_stubs=True, hide_g2f_context=True)
 if cat is None or cat.empty:
     cat = inbred_catalog(conn, hide_stubs=True, hide_g2f_context=True)
-focus = st.selectbox("Inbred", cat["display_name"].tolist())
+focus = st.selectbox("Line", cat["display_name"].tolist())
 slug = cat.loc[cat["display_name"] == focus, "slug"].iloc[0]
 rec = get_inbred(conn, slug)
 fs = founder_share(conn, rec["id"], method="pedigree_path")

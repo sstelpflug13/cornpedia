@@ -13,27 +13,26 @@ from app import theme
 from app.dbconn import cached_enriched_catalog, require_conn
 from cornpedia.queries import coverage_stats, distinct_values, enrich_catalog, inbred_catalog
 
-theme.apply("Catalog · Cornpedia")
+theme.apply("All lines · Cornpedia")
 conn = require_conn()
-theme.kicker("catalog  ·  field corn")
-st.title("Search the inbred graph")
+st.title("All lines")
 
-q = st.text_input("Query", placeholder="B73, PHZ51, pedigree token, alias…")
+q = st.text_input("Search by name, other name or pedigree", placeholder="B73, PHZ51, P3737…")
 c1, c2, c3, c4 = st.columns(4)
 statuses = c1.multiselect(
     "Protection",
     ["on-patent", "on-pvp", "pending-pvp", "off-patent", "ex-pvp", "never-protected", "no-record"],
 )
-hets = c2.multiselect("Heterotic primary", distinct_values(conn, "heterotic_primary"))
-pools = c3.multiselect("Pool (SS female / NSS male)", ["SS", "NSS", "mixed", "unknown"])
+hets = c2.multiselect("Heterotic group", distinct_values(conn, "heterotic_primary"))
+pools = c3.multiselect("Side", ["SS", "NSS", "mixed", "unknown"])
 usable = c4.checkbox(
     "Protection ended", value=False,
     help="Off-patent, ex-PVP or never-protected, going by the records held here. "
     "Lines with no record are left out. Not legal advice: check the patent itself before use.",
 )
-g2f_only = c4.checkbox("G2F genotyped only", value=False)
-hide = c4.checkbox("Hide pedigree stubs", value=True)
-hide_ctx = c4.checkbox("Hide G2F-only experimental", value=True)
+g2f_only = c4.checkbox("Genotyped by G2F only", value=False)
+hide = c4.checkbox("Hide lines known only as a parent", value=True)
+hide_ctx = c4.checkbox("Hide lines seen only in G2F trials", value=True)
 
 default_path = hide and hide_ctx
 if default_path:
@@ -74,9 +73,7 @@ if usable and not df.empty:
 
 cov = coverage_stats(conn)
 st.caption(
-    "{:,} lines. Click a row, then Open. {} G2F tester crosses are never counted as commercial.".format(
-        len(df), cov.get("note") or ""
-    )
+    "{:,} lines. Select a row to open its record. {}".format(len(df), cov.get("note") or "")
 )
 
 rename = {
@@ -154,7 +151,9 @@ if df is None or df.empty:
     st.info("No lines match these filters.")
     st.stop()
 
-have = [c for c in preferred if c in df.columns and (c == "slug" or df[c].notna().any())]
+every = st.toggle("Show trait and trial columns", value=False)
+core = preferred[:preferred.index("inventor")] + ["slug"]
+have = [c for c in (preferred if every else core) if c in df.columns and (c == "slug" or df[c].notna().any())]
 show = df[have].reset_index(drop=True)
 pretty = show.rename(columns={k: rename[k] for k in have if k in rename})
 event = st.dataframe(
@@ -174,17 +173,16 @@ event = st.dataframe(
     selection_mode="single-row",
     key="catalog_table",
 )
-st.caption(
-    "Read left → right: identity / company / RM / commercial footprint, then inventor, "
-    "then inbred per se (patent + PVP), then hybrid GCA (G2F residual vs year×location "
-    "mean), then G2F plot means. GCA and G2F are hybrid-as-parent values, not GEBVs. "
-    "G2F plots are experimental context, not commercial hybrids."
-)
+if every:
+    st.caption(
+        "Per se columns are the line itself, from its patent or certificate. GCA and G2F columns "
+        "are the average of its test hybrids in public G2F trials, not genomic predictions."
+    )
 
 rows = event.selection.rows if event is not None else []
 if rows and int(rows[0]) < len(show):
     picked = show.iloc[int(rows[0])]
-    if st.button("Open dossier · {}".format(picked["display_name"]), type="primary"):
+    if st.button("Open {}".format(picked["display_name"]), type="primary"):
         theme.open_inbred(picked["slug"])
 
-st.download_button("Export this table (CSV)", pretty.to_csv(index=False), "cornpedia_catalog.csv", "text/csv")
+st.download_button("Download this table (CSV)", pretty.to_csv(index=False), "cornpedia_catalog.csv", "text/csv")
