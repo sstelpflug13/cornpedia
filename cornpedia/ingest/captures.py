@@ -12,8 +12,9 @@ means the female of Pioneer hybrid PXXXX was used as a *direct* parent.
 It is not a self of the hybrid (which would be ½ female + ½ unknown male).
 
 Exception: P3737 / P3737 Selection is a self of Pioneer hybrid P3737, so
-½ PHP02 (Iodent NSS female) + ½ PHG47 (Oh43-type NSS). Do not collapse
-that token onto PHP02 alone.
+½ PHG29 (Iodent NSS) + ½ PHG47 (Oh43-type NSS). Do not collapse that token
+onto PHG29 alone. P3751 is the sister hybrid, PHP02 × PHG47; a line whose
+published pedigree is just ``P3751`` is a self of it.
 
 LH123 = LH123HT, a self of Pioneer 3535 (≈50% Mo17 + 50% Oh43). Treat
 LH123 as the Lancaster founder; do not also list LH51 / LH59 / LH185 /
@@ -40,9 +41,10 @@ PIONEER_HYBRID_FEMALES = {
 }
 
 # Self of the published hybrid (both parents), not the female-only rule.
-SELF_OF_HYBRID = {"P3737", "P3535"}
+SELF_OF_HYBRID = {"P3737", "P3751", "P3535"}
 SELF_OF_HYBRID_MIX = {
-    "P3737": "½ PHP02 + ½ PHG47",
+    "P3737": "½ PHG29 + ½ PHG47",
+    "P3751": "½ PHP02 + ½ PHG47",
     "P3535": "½ Mo17 + ½ Oh43",
 }
 # Published names that are the same inbred as a founder (do not also hang the
@@ -63,11 +65,14 @@ _PIONEER_SEL = re.compile(
 
 # (child, parent, role, contribution, note)
 CAPTURE_EDGES = (
-    # Pioneer hybrid P3737 = PHP02 (Iodent NSS, used as female) × PHG47 (Oh43-type NSS)
-    ("P3737", "PHP02", "female", 0.5, "Pioneer hybrid P3737; PHP02 is Iodent NSS used as female."),
+    # P3737 = PHG29 × PHG47 and P3751 = PHP02 × PHG47. PHP02 itself is
+    # PHG44 / PHG29, so the two hybrids are easy to confuse.
+    ("P3737", "PHG29", "female", 0.5, "Pioneer hybrid P3737; PHG29 is Iodent NSS."),
     ("P3737", "PHG47", "male", 0.5, "Pioneer hybrid P3737; PHG47 is Oh43-type NSS."),
+    ("P3751", "PHP02", "female", 0.5, "Pioneer hybrid P3751; PHP02 is Iodent NSS used as female."),
+    ("P3751", "PHG47", "male", 0.5, "Pioneer hybrid P3751; PHG47 is Oh43-type NSS."),
     # DeKalb/Monsanto NSS males selfed from the *hybrid* P3737 (not the female)
-    ("3IIH6", "P3737", "derived", 1.0, "DeKalb self of Pioneer hybrid P3737 (PHP02 × PHG47)."),
+    ("3IIH6", "P3737", "derived", 1.0, "DeKalb self of Pioneer hybrid P3737 (PHG29 × PHG47)."),
     ("3IIH6WX", "3IIH6", "recurrent", 0.75, "Waxy conversion of 3IIH6."),
     ("01IBH2", "P3737", "derived", 1.0, "DeKalb self of Pioneer hybrid P3737."),
     # Syngenta / NK / Garst males also from the hybrid P3737
@@ -150,6 +155,19 @@ TROPICAL_SOURCES = (
     },
 )
 
+# P3737 was first entered with the parents of its sister hybrid P3751.
+_SUPERSEDED_NOTES = (
+    ("self of Pioneer P3737 (½ PHP02 + ½ PHG47)", "self of Pioneer P3737 (½ PHG29 + ½ PHG47)"),
+    ("self of Pioneer hybrid P3737 (½ PHP02 + ½ PHG47)",
+     "self of Pioneer hybrid P3737 (½ PHG29 + ½ PHG47)"),
+    ("Self of Pioneer hybrid P3737 (½ PHP02 + ½ PHG47)",
+     "Self of Pioneer hybrid P3737 (½ PHG29 + ½ PHG47)"),
+    ("Pioneer hybrid P3737 (PHP02 × PHG47)", "Pioneer hybrid P3737 (PHG29 × PHG47)"),
+    ("P3737 = self of hybrid ½ PHP02 + ½ PHG47", "P3737 = self of hybrid ½ PHG29 + ½ PHG47"),
+    ("Iodent NSS; female of Pioneer P3737.", "Iodent NSS; female of Pioneer P3751."),
+)
+
+
 def pioneer_hybrid_code(token: object) -> Optional[str]:
     """Return PXXXX if token is a Pioneer-hybrid selection phrase, else None."""
     text = clean_text(token)
@@ -168,7 +186,7 @@ def resolve_pioneer_selection(token: object) -> Optional[str]:
     """Map a Pioneer-selection token to the inbred that was the direct parent.
 
     Female-of-hybrid for ordinary PXXXX Selection; P3737 Selection stays P3737
-    (self of the hybrid = ½ PHP02 + ½ PHG47).
+    (self of the hybrid = ½ PHG29 + ½ PHG47).
     """
     code = pioneer_hybrid_code(token)
     if not code:
@@ -194,7 +212,7 @@ def _id(conn: sqlite3.Connection, name: str) -> Optional[int]:
 def _female_of_hybrid(conn: sqlite3.Connection, code: str) -> Optional[Tuple[int, str]]:
     """Resolve Pioneer hybrid female: curated map, then hybrids table, then inbred female_parent.
 
-    P3737 is excluded — it is a self of the hybrid (½ PHP02 + ½ PHG47).
+    P3737 is excluded — it is a self of the hybrid (½ PHG29 + ½ PHG47).
     """
     if code in SELF_OF_HYBRID:
         return None
@@ -634,14 +652,8 @@ def reparse_nested_crosses(conn: sqlite3.Connection, source_id: Optional[int] = 
     return n
 
 
-def apply_captures(conn: sqlite3.Connection, source_id: Optional[int] = None) -> int:
-    """Insert curated capture edges and rematch Pioneer-selection parents."""
-    merge_g39_phg39(conn)
-    merge_lh123_ht(conn)
-    n = apply_tropical_sources(conn, source_id)
-    n += expand_named_cross_stubs(conn, source_id)
-    n += reparse_nested_crosses(conn, source_id)
-
+def _insert_capture_edges(conn: sqlite3.Connection, source_id: Optional[int]) -> int:
+    n = 0
     for child, parent, role, contrib, note in CAPTURE_EDGES:
         cid, pid = _id(conn, child), _id(conn, parent)
         if cid is None or pid is None:
@@ -652,18 +664,16 @@ def apply_captures(conn: sqlite3.Connection, source_id: Optional[int] = None) ->
                 "UPDATE inbreds SET notes=TRIM(COALESCE(notes,'') || ' ' || ?) WHERE id=?",
                 (note, cid),
             )
+    return n
 
-    n += rematch_pioneer_selections(conn, source_id)
 
-    # Pedigree is exactly the hybrid code / Selection: self of that hybrid.
+def _insert_hybrid_selfs(conn: sqlite3.Connection, source_id: Optional[int]) -> int:
+    """Link lines whose whole pedigree is a hybrid code to that hybrid."""
+    n = 0
     # Identity aliases (LH123HT = LH123) must not also hang the hybrid self,
     # or the walk splits 50/50 between LH123 and P3535.
-    skip_self = set()
-    for alias_name in IDENTITY_ALIASES:
-        aid = _id(conn, alias_name)
-        if aid:
-            skip_self.add(aid)
-    for code in SELF_OF_HYBRID:
+    skip_self = {_id(conn, name) for name in IDENTITY_ALIASES}
+    for code in sorted(SELF_OF_HYBRID):
         hid = _id(conn, code)
         if not hid:
             continue
@@ -672,7 +682,7 @@ def apply_captures(conn: sqlite3.Connection, source_id: Optional[int] = None) ->
         for row in conn.execute(
             "SELECT id, pedigree_raw FROM inbreds WHERE pedigree_raw IN ({})".format(q),
             tokens,
-        ):
+        ).fetchall():
             cid = int(row["id"] if hasattr(row, "keys") else row[0])
             if cid == hid or cid in skip_self:
                 continue
@@ -681,6 +691,70 @@ def apply_captures(conn: sqlite3.Connection, source_id: Optional[int] = None) ->
                 "Self of Pioneer hybrid {} ({}).".format(code, _self_mix(code)),
             ):
                 n += 1
+    return n
+
+
+def refresh_hybrid_parents(conn: sqlite3.Connection, source_id: Optional[int] = None) -> int:
+    """Bring an already-built database in line with the curated hybrid parents.
+
+    Drops parent links of the hybrids above that ``CAPTURE_EDGES`` no longer
+    states, rewrites the notes that quoted them, and adds what is missing.
+    Safe to run twice. Recompute metrics and founder contributions afterwards.
+    """
+    n = 0
+    for code in sorted(SELF_OF_HYBRID):
+        hid = _id(conn, code)
+        if not hid:
+            continue
+        stated = [_id(conn, p) for c, p, _r, _f, _n in CAPTURE_EDGES if c == code]
+        for row in conn.execute(
+            "SELECT id, parent_id, raw_token FROM pedigree_edges "
+            "WHERE child_id=? AND source_id IS ?", (hid, source_id),
+        ).fetchall():
+            if row["parent_id"] in stated:
+                continue
+            conn.execute("DELETE FROM pedigree_edges WHERE id=?", (row["id"],))
+            conn.execute(
+                "UPDATE inbreds SET notes=TRIM(REPLACE(notes, ?, '')) WHERE id=?",
+                (row["raw_token"], hid),
+            )
+            conn.execute(
+                "UPDATE inbreds SET female_parent_id=NULLIF(female_parent_id, ?), "
+                "male_parent_id=NULLIF(male_parent_id, ?) WHERE id=?",
+                (row["parent_id"], row["parent_id"], hid),
+            )
+            n += 1
+    for old, new in _SUPERSEDED_NOTES:
+        conn.execute(
+            "UPDATE inbreds SET notes=REPLACE(notes, ?, ?) WHERE INSTR(notes, ?) > 0",
+            (old, new, old),
+        )
+        conn.execute(
+            "UPDATE pedigree_edges SET raw_token=REPLACE(raw_token, ?, ?) "
+            "WHERE INSTR(raw_token, ?) > 0", (old, new, old),
+        )
+        conn.execute(
+            "UPDATE sources SET notes=REPLACE(notes, ?, ?) WHERE INSTR(notes, ?) > 0",
+            (old, new, old),
+        )
+    n += _insert_capture_edges(conn, source_id)
+    n += _insert_hybrid_selfs(conn, source_id)
+    return n
+
+
+def apply_captures(conn: sqlite3.Connection, source_id: Optional[int] = None) -> int:
+    """Insert curated capture edges and rematch Pioneer-selection parents."""
+    merge_g39_phg39(conn)
+    merge_lh123_ht(conn)
+    n = apply_tropical_sources(conn, source_id)
+    n += expand_named_cross_stubs(conn, source_id)
+    n += reparse_nested_crosses(conn, source_id)
+
+    n += _insert_capture_edges(conn, source_id)
+    n += rematch_pioneer_selections(conn, source_id)
+
+    # Pedigree is exactly the hybrid code / Selection: self of that hybrid.
+    n += _insert_hybrid_selfs(conn, source_id)
 
     # PHG47 is Oh43-type NSS — annotation only, not a fake parent
     phg47 = _id(conn, "PHG47")
@@ -709,7 +783,7 @@ def apply_captures(conn: sqlite3.Connection, source_id: Optional[int] = None) ->
             "WHERE id=?",
             (php02,),
         )
-        note = "Iodent NSS; female of Pioneer P3737. Iodent-as-female is still NSS × SS."
+        note = "Iodent NSS; female of Pioneer P3751. Iodent-as-female is still NSS × SS."
         conn.execute(
             "UPDATE inbreds SET notes=TRIM(COALESCE(notes,'') || ' ' || ?) "
             "WHERE id=? AND COALESCE(notes,'') NOT LIKE ?",

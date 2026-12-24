@@ -168,7 +168,7 @@ if panel == "Pedigree":
         st.caption(
             "Scroll to zoom · drag to pan · click a card. "
             "PXXXX Selection = hybrid female as a direct parent "
-            "(P3737 exception: ½ PHP02 + ½ PHG47)."
+            "(exceptions: P3737 = ½ PHG29 + ½ PHG47, P3751 = ½ PHP02 + ½ PHG47)."
         )
     with bar[1]:
         depth = st.slider("Generations", 2, 7, 5, key="dossier_depth")

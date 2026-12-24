@@ -22,7 +22,7 @@ HET_COLOR = {
 }
 
 MUST_LABEL = {
-    "B73", "Mo17", "PHP02", "PHG47", "PHW52", "PHG39", "PHR03", "PHZ51",
+    "B73", "Mo17", "PHG29", "PHP02", "PHG47", "PHW52", "PHG39", "PHR03", "PHZ51",
     "LH132", "LH82", "3IIH6", "CV995128", "I294213", "PH1W4R", "PH207",
     "LH195", "LH244", "LH123", "Oh43", "PZ7012", "PA2121",
 }

@@ -867,6 +867,7 @@ FOUNDER_COLORS = {
     "LH132": "#E6FF4D",
     "A632": "#FFE08A",
     "A634": "#FFC857",
+    "PHG29": "#5CE1E6",
     "PHP02": "#00F0FF",
     "PH207": "#00B8A9",
     "PHG47": "#B388FF",

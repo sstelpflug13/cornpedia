@@ -1031,7 +1031,8 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
         retrieved_at=now,
         notes=(
             "PXXXX Selection = female of that Pioneer hybrid as a direct parent. "
-            "P3737 / P3737 Selection = self of the hybrid (½ PHP02 + ½ PHG47). "
+            "P3737 / P3737 Selection = self of the hybrid (½ PHG29 + ½ PHG47). "
+            "P3751 = PHP02 × PHG47. "
             "P3535 = Mo17 × Oh43; LH123 = LH123HT = self of P3535. "
             "LH51 ≈ Mo17; LH38 ≈ Oh43; H99 ≈ Oh43; LH59 ≈ ¾ Mo17 + ¼ H99. "
             "Tropical: PA2121, M37AZ-25, BA208, M3ZN-1, PZ7012 (=P2Z0012). G39 = PHG39."

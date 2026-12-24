@@ -76,7 +76,7 @@ def test_pioneer_selection_is_hybrid_female():
 
 
 def test_p3737_selection_is_self_of_hybrid():
-    """P3737 is ½ PHP02 + ½ PHG47, not the female-only rule."""
+    """P3737 is ½ PHG29 + ½ PHG47, not the female-only rule."""
     assert resolve_pioneer_selection("P3737 Selection") == "P3737"
     assert resolve_pioneer_selection("P3737") is None  # not a Selection token
 
@@ -116,16 +116,16 @@ def test_lh123ht_walks_to_lh123_founder():
 def test_founder_walk_stops_at_listed_founders():
     from cornpedia.pedigree import founder_contributions
 
-    # Near walk: 3IIH6 is ½ PHP02 + ½ PHG47 (industry founders are terminals).
-    php02, phg47, p3737, child, b14 = 1, 2, 3, 4, 99
+    # Near walk: 3IIH6 is ½ PHG29 + ½ PHG47 (industry founders are terminals).
+    phg29, phg47, p3737, child, b14 = 1, 2, 3, 4, 99
     edges = {
-        php02: [(b14, 0.5)],
-        p3737: [(php02, 0.5), (phg47, 0.5)],
+        phg29: [(b14, 0.5)],
+        p3737: [(phg29, 0.5), (phg47, 0.5)],
         child: [(p3737, 1.0)],
     }
-    near = {php02: "PHP02", phg47: "PHG47", b14: "B14"}
+    near = {phg29: "PHG29", phg47: "PHG47", b14: "B14"}
     got = founder_contributions(edges, near, child)
-    assert abs(got[php02] - 0.5) < 1e-9
+    assert abs(got[phg29] - 0.5) < 1e-9
     assert abs(got[phg47] - 0.5) < 1e-9
     assert b14 not in got
 
@@ -134,11 +134,11 @@ def test_deep_walk_through_php02_to_b14():
     """PHP02 is NSS but carries residual B14 if you keep walking."""
     from cornpedia.pedigree import founder_contributions
 
-    php02, phg47, p3737, child, b14, other = 1, 2, 3, 4, 99, 100
+    php02, phg47, p3751, child, b14, other = 1, 2, 3, 4, 99, 100
     edges = {
         php02: [(b14, 0.1876), (other, 0.8124)],
-        p3737: [(php02, 0.5), (phg47, 0.5)],
-        child: [(p3737, 1.0)],
+        p3751: [(php02, 0.5), (phg47, 0.5)],
+        child: [(p3751, 1.0)],
     }
     core_only = {b14: "B14"}  # walk through PHP02 / PHG47
     got = founder_contributions(edges, core_only, child)

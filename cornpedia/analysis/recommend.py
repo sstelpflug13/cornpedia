@@ -37,8 +37,9 @@ FTO_SCORE = {
 SS_FOUNDER_KEYS = {_name_key(n) for n in SS_FOUNDERS}
 NSS_FOUNDER_KEYS = {_name_key(n) for n in NSS_FOUNDERS}
 CAPTURE_NOTES = {
-    "PHP02": "P3737 Iodent female",
-    "PHG47": "P3737 Oh43-type male",
+    "PHG29": "P3737 Iodent parent",
+    "PHP02": "P3751 Iodent female",
+    "PHG47": "P3737 and P3751 Oh43-type male",
     "PHW52": "P3180 SS female",
     "PHG39": "P3358 SS female (G39)",
     "PHR03": "Pioneer Midland NSS",
@@ -186,10 +187,13 @@ def _capture_flags(vec: Dict[int, float], founder_names: dict) -> List[str]:
         rec = founder_names.get(fid)
         if rec:
             by_name[rec[0]] = val
-    php = by_name.get("PHP02", 0.0)
-    phg = by_name.get("PHG47", 0.0)
-    if php >= 0.2 and phg >= 0.2:
-        flags.append("P3737 self / capture ({:.0%} PHP02 + {:.0%} PHG47)".format(php, phg))
+    phg47 = by_name.get("PHG47", 0.0)
+    for code, iodent in (("P3737", "PHG29"), ("P3751", "PHP02")):
+        val = by_name.get(iodent, 0.0)
+        if val >= 0.2 and phg47 >= 0.2:
+            flags.append(
+                "{} self / capture ({:.0%} {} + {:.0%} PHG47)".format(code, val, iodent, phg47)
+            )
     for name, note in CAPTURE_NOTES.items():
         val = by_name.get(name, 0.0)
         if val >= 0.25:

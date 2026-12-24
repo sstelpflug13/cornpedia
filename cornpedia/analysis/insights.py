@@ -69,7 +69,7 @@ def capture_panel(conn: sqlite3.Connection) -> pd.DataFrame:
         JOIN inbreds f ON f.id = c.founder_id
         WHERE c.method='pedigree_path' AND c.contribution >= 0.25
           AND i.is_stub=0 AND IFNULL(i.g2f_context,0)=0
-          AND f.display_name IN ('PHP02','PHG47','PHW52','PHG39','PHR03','PHZ51','LH132','LH82','LH123','PA2121','PZ7012','BA208','M37AZ-25','M3ZN-1')
+          AND f.display_name IN ('PHG29','PHP02','PHG47','PHW52','PHG39','PHR03','PHZ51','LH132','LH82','LH123','PA2121','PZ7012','BA208','M37AZ-25','M3ZN-1')
           AND i.display_name != f.display_name
         ORDER BY f.display_name, c.contribution DESC
         """,
@@ -139,7 +139,7 @@ def tester_graph(conn: sqlite3.Connection) -> pd.DataFrame:
 
 def constellation_nodes(conn: sqlite3.Connection, limit: int = 80) -> pd.DataFrame:
     must = (
-        "PHP02", "PHG47", "PHW52", "PHG39", "PHR03", "PHZ51", "B73", "Mo17",
+        "PHG29", "PHP02", "PHG47", "PHW52", "PHG39", "PHR03", "PHZ51", "B73", "Mo17",
         "LH132", "LH82", "3IIH6", "CV995128", "I294213", "PH1W4R", "PH207",
         "LH195", "LH244", "PHT69", "PHK76", "LH185", "PB80", "Oh43", "LH123",
         "PA2121", "PZ7012", "BA208", "M37AZ-25", "M3ZN-1", "CV093813",
