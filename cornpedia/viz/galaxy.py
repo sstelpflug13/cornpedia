@@ -20,6 +20,7 @@ from typing import Dict, List, Tuple
 from cornpedia.analysis.measured import DISEASE, GROUPS as TRAIT_GROUPS, HYBRID, Measured
 from cornpedia.analysis.stories import stories
 from cornpedia.names import company_fold
+from cornpedia.viz.brand import logo_img
 from cornpedia.viz.scale import RATING_STEPS, colour_steps, quantile
 
 TEMPLATE = Path(__file__).with_name("galaxy.html")
@@ -327,5 +328,5 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
 def galaxy_html(data: dict) -> str:
     """The page with its data inside, so that it needs no second request."""
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-    page = TEMPLATE.read_text(encoding="utf-8")
+    page = TEMPLATE.read_text(encoding="utf-8").replace("<!--logo-->", logo_img(), 1)
     return page.replace("<script>", "<script>window.GALAXY=" + payload + "</script>\n<script>", 1)
