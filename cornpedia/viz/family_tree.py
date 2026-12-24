@@ -5,9 +5,10 @@ from __future__ import annotations
 import html
 import json
 from dataclasses import dataclass, field
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from cornpedia.queries import is_curated_edge, unique_children, unique_parents
+from cornpedia.viz.scale import NOT_RECORDED, colour_of, step_colours, step_labels
 
 CARD_W = 208
 CARD_H = 82
@@ -76,6 +77,8 @@ class FTNode:
     curated: bool = False  # link to the focus side is our reading, not published
     note: str = ""
     hybrid_share: float = 0.0  # expected share from named commercial hybrids
+    tint: str = ""      # colour of the trait shown on the tree, if one is
+    reading: str = ""   # that trait's value in words
 
 
 def _line_to_node(rec: dict, role: str = "focus", contrib=None) -> FTNode:
@@ -165,6 +168,38 @@ def mark_hybrid_shares(root: FTNode, share_of: Callable[[int], float]) -> None:
     for node in tree_nodes(root):
         if node.role != "more":
             node.hybrid_share = share_of(node.id)
+
+
+def paint_trait(
+    root: FTNode, name: str, unit: str, values: Dict[int, float], steps: List[float],
+    whole: bool = True,
+) -> str:
+    """Colour every card by one recorded trait. Returns the key that explains the colours."""
+    missing = False
+    for node in tree_nodes(root):
+        if node.role == "more":
+            continue
+        value = values.get(node.id)
+        node.tint = colour_of(value, steps)
+        node.reading = "Not recorded" if value is None else "{:g}{}".format(
+            round(value, 1), " " + unit if unit else "")
+        missing |= value is None
+    title = name + (", 9 is most resistant" if unit == "of 9" else ", " + unit if unit else "")
+    items = list(zip(step_colours(steps), step_labels(steps, unit, whole)))
+    if missing:
+        items.append((NOT_RECORDED, "Not recorded"))
+    return _key(items, title)
+
+
+def _key(items: List[Tuple[str, str]], title: str = "") -> str:
+    return ("<b>{}</b>".format(html.escape(title)) if title else "") + "".join(
+        '<span><i style="background:{}"></i>{}</span>'.format(c, html.escape(t)) for c, t in items)
+
+
+GROUP_KEY = _key([
+    ("#e0a51c", "Stiff Stalk"), ("#ec6486", "Iodent"), ("#5b9ee6", "Other Non-Stiff Stalk"),
+    ("#968d82", "Not placed"),
+])
 
 
 def _pack_leaves(node: FTNode, counter: List[float], depth: int = 0) -> None:
@@ -278,7 +313,9 @@ def tree_svg(
             klass += " ft-focus"
         if n.role == "more":
             klass += " ft-more"
-        klass += " " + group_class(pool, n.het)
+        klass += " " + (
+            group_class(pool, n.het) if not n.tint
+            else "ft-trait ft-blank" if n.tint == NOT_RECORDED else "ft-trait")
         if n.slug and not focus:
             # Relative query keeps us on the current Streamlit page
             # (iframe target=_top still works if the zoom view is embedded).
@@ -311,16 +348,17 @@ def tree_svg(
         if n.curated:
             tip += "\nCurated link, not in the published pedigree: " + n.note
         inner = (
-            '<a class="{klass}" href="{href}" target="_top" title="{title}">'
+            '<a class="{klass}"{tint} href="{href}" target="_top" title="{title}">'
             '<span class="ft-name">{name}</span>'
             '{meta}{role}</a>'
         ).format(
             klass=klass,
+            tint=' style="--g:{}"'.format(n.tint) if n.tint else "",
             href=href,
             title=html.escape(tip),
             name=html.escape(n.name),
             meta="" if n.role == "more" else (
-                '<span class="ft-meta">{}</span>'.format(html.escape(meta))),
+                '<span class="ft-meta">{}</span>'.format(html.escape(n.reading or meta))),
             role='<span class="ft-role">{}{}</span>'.format(html.escape(role), hybrid)
             if role or hybrid else "",
         )
@@ -345,6 +383,7 @@ def _viewer_html(
     focus_y: float = 0.0,
     reach: float = CARD_W / 2.0,
     trail_key: Optional[str] = None,
+    key: str = GROUP_KEY,
 ) -> str:
     """Self-contained pan/zoom stage. Card links rewrite onto the parent page URL."""
     return """<!DOCTYPE html>
@@ -366,6 +405,7 @@ def _viewer_html(
   .hint {{ position: absolute; left: 14px; bottom: 12px; z-index: 5; font-size: 14px; color: #b4aca0;
     pointer-events: none; display: flex; flex-wrap: wrap; gap: 2px 16px; background: #100e14; }}
   .hint i {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }}
+  .hint b {{ flex-basis: 100%; color: #f5efe3; font-weight: 600; }}
   .vp {{ width: 100%; height: 100%; overflow: hidden; cursor: grab; touch-action: none; }}
   .vp.drag {{ cursor: grabbing; }}
   .world {{ transform-origin: 0 0; will-change: transform; }}
@@ -386,6 +426,11 @@ def _viewer_html(
   .ft-meta {{ font-size: 13px; color: #b4aca0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
   .ft-role {{ font-size: 13px; color: #b4aca0; display: flex; gap: 8px; align-items: center; }}
   .ft-hyb {{ color: #17141c; background: #f0c23c; border-radius: 99px; padding: 0 8px; }}
+  a.ft-trait {{ border-color: var(--g); background: color-mix(in srgb, var(--g) 34%, #15131a); }}
+  a.ft-trait .ft-name::before {{ display: none; }}
+  a.ft-trait .ft-meta {{ color: #f5efe3; font-weight: 600; }}
+  a.ft-blank {{ border-color: #3d3845; background: #1b1820; }}
+  a.ft-blank .ft-meta {{ color: #b4aca0; font-weight: 400; }}
   a.ft-more {{ border-style: dashed; pointer-events: none; }}
 </style></head><body>
 <div class="stage">
@@ -396,10 +441,7 @@ def _viewer_html(
     <button type="button" data-act="fit" title="Fit tree in view">Fit</button>
     <button type="button" data-act="reset" title="Actual size">1:1</button>
   </div>
-  <div class="hint"><span><i style="background:#e0a51c"></i>Stiff Stalk</span>
-    <span><i style="background:#ec6486"></i>Iodent</span>
-    <span><i style="background:#5b9ee6"></i>Other Non-Stiff Stalk</span>
-    <span><i style="background:#968d82"></i>Not placed</span></div>
+  <div class="hint">{key}</div>
   <div class="vp" id="vp"><div class="world" id="world">{svg}</div></div>
 </div>
 <script>
@@ -418,7 +460,7 @@ def _viewer_html(
     world.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
     readout.textContent = Math.round(scale * 100) + "%";
   }}
-  const TOP = 56, FOOT = 36;  // kept clear for the buttons and the hint
+  const TOP = 56, FOOT = document.querySelector(".hint").offsetHeight + 16;  // kept clear for the buttons and the hint
   // Middle of the free height, or as close to the focus as a tall tree allows.
   function placeY(h) {{
     const free = h - TOP - FOOT - ch * scale;
@@ -515,7 +557,7 @@ def _viewer_html(
 </script>
 </body></html>""".format(
         svg=svg, cw=int(canvas_w), ch=int(canvas_h), sh=int(stage_h),
-        fx=round(focus_x, 1), fy=round(focus_y, 1), reach=round(reach, 1), trail=json.dumps(trail_key),
+        fx=round(focus_x, 1), fy=round(focus_y, 1), reach=round(reach, 1), trail=json.dumps(trail_key), key=key,
     )
 
 
@@ -526,6 +568,7 @@ def render_zoomable_tree(
     height: Optional[int] = None,
     descend: bool = False,
     trail_key: Optional[str] = None,
+    key: str = GROUP_KEY,
 ) -> None:
     """Full-stage family tree with wheel zoom, drag pan, and clickable cards.
 
@@ -545,6 +588,7 @@ def render_zoomable_tree(
         focus_y=PAD_Y + (0 if descend else depth) * ROW_H + CARD_H / 2.0,
         reach=CARD_W / 2.0 + max((abs(px(n) - px(root)) for n in root.parents), default=0.0),
         trail_key=trail_key,
+        key=key,
     )
     if hasattr(st, "iframe"):
         st.iframe(page_html, height=stage_h)

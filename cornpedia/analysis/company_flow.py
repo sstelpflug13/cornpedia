@@ -33,6 +33,7 @@ _PREFIX = (
     (re.compile(r"^PH[A-Z0-9]{2,5}$"), "Pioneer"),
     (re.compile(r"^LHE?\d{2,3}[A-Z]{0,2}$"), "Holden"),
     (re.compile(r"^NP\d{3,4}$"), "Syngenta"),
+    (re.compile(r"^DK\d{3}$"), "DeKalb"),
 )
 
 

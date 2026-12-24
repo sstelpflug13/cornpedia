@@ -100,6 +100,19 @@ CAPTURE_EDGES = (
     ("LH59", "H99", "donor", 0.25, "LH59 ≈ 75% Mo17 + 25% H99 (H99 ≈ Oh43)."),
 )
 
+# Lines whose whole pedigree is a DeKalb hybrid but which are its female, taken out of the
+# hybrid as an inbred and not a self of it (confirmed by the maintainer, 2026-12-24).
+# DK623 = FBLL x MM501D is stated in the FBLL patent (US 6,362,403); DK580 = FBLL x MBZA is
+# from the seed workbook. (line, hybrid, female, male)
+DEKALB_FEMALE_CAPTURES = (
+    ("NP2674", "DK580", "FBLL", "MBZA"),
+    ("EFX623", "DK623", "FBLL", "MM501D"),
+)
+
+# Old codes named only as parents, with the company that bred them (confirmed by the
+# maintainer, 2026-12-24).
+LINE_OWNERS = {"G3BD2": "Pioneer", "G3RZ1": "Pioneer", "A33GB4": "Pioneer", "A34CB4": "Pioneer"}
+
 # Monsanto-era tropical prefixes. heterotic_primary is always Tropical.
 # Finer label lives on heterotic_group. Published Corn Belt pedigrees are covers.
 TROPICAL_SOURCES = (
@@ -667,6 +680,29 @@ def _insert_capture_edges(conn: sqlite3.Connection, source_id: Optional[int]) ->
     return n
 
 
+def add_dekalb_females(conn: sqlite3.Connection, source_id: Optional[int]) -> int:
+    """Hang each captured line on the hybrid's female alone."""
+    n = 0
+    for line, hybrid, female, male in DEKALB_FEMALE_CAPTURES:
+        child, parent = _id(conn, line), _id(conn, female)
+        if child and parent:
+            n += _insert_edge(
+                conn, child, parent, female, "derived", 1.0, source_id,
+                "{} is the female of DeKalb hybrid {} ({} × {}), taken out of it directly.".format(
+                    female, hybrid, female, male))
+    return n
+
+
+def set_line_owners(conn: sqlite3.Connection) -> int:
+    return sum(
+        conn.execute(
+            "UPDATE inbreds SET germplasm_origin=? WHERE id=? AND COALESCE(germplasm_origin,'')=''",
+            (owner, _id(conn, name)),
+        ).rowcount
+        for name, owner in LINE_OWNERS.items()
+    )
+
+
 def _insert_hybrid_selfs(conn: sqlite3.Connection, source_id: Optional[int]) -> int:
     """Link lines whose whole pedigree is a hybrid code to that hybrid."""
     n = 0
@@ -739,6 +775,8 @@ def refresh_hybrid_parents(conn: sqlite3.Connection, source_id: Optional[int] = 
         )
     n += _insert_capture_edges(conn, source_id)
     n += _insert_hybrid_selfs(conn, source_id)
+    n += add_dekalb_females(conn, source_id)
+    n += set_line_owners(conn)
     return n
 
 
@@ -755,6 +793,8 @@ def apply_captures(conn: sqlite3.Connection, source_id: Optional[int] = None) ->
 
     # Pedigree is exactly the hybrid code / Selection: self of that hybrid.
     n += _insert_hybrid_selfs(conn, source_id)
+    n += add_dekalb_females(conn, source_id)
+    n += set_line_owners(conn)
 
     # PHG47 is Oh43-type NSS — annotation only, not a fake parent
     phg47 = _id(conn, "PHG47")

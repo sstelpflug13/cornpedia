@@ -84,3 +84,29 @@ def test_pages_loading_at_the_same_time_do_not_share_a_connection():
     with ThreadPoolExecutor(8) as pool:
         ids = set(pool.map(load, range(16)))
     assert id(get_conn()) not in ids
+
+
+def test_dekalb_females_were_captured_whole(conn):
+    # NP2674 is published as "DK580" and EFX623 as "DK623"; both are FBLL itself.
+    rows = conn.execute(
+        "SELECT c.display_name, p.display_name, e.contribution FROM pedigree_edges e "
+        "JOIN inbreds c ON c.id=e.child_id JOIN inbreds p ON p.id=e.parent_id "
+        "WHERE c.display_name IN ('NP2674','EFX623')").fetchall()
+    assert {tuple(r) for r in rows} == {("NP2674", "FBLL", 1.0), ("EFX623", "FBLL", 1.0)}
+
+
+def test_old_pioneer_codes_have_an_owner(conn):
+    owners = conn.execute(
+        "SELECT DISTINCT germplasm_origin FROM inbreds "
+        "WHERE display_name IN ('G3BD2','G3RZ1','A33GB4','A34CB4')").fetchall()
+    assert [r[0] for r in owners] == ["Pioneer"]
+
+
+def test_grin_links_belong_to_lines_on_file(conn):
+    from cornpedia.grin import _accessions, accession
+    from cornpedia.names import name_key
+
+    names = {name_key(r[0]) for r in conn.execute("SELECT display_name FROM inbreds")}
+    assert len(_accessions()) > 700 and set(_accessions()) <= names
+    assert accession("LH132").photo_url.startswith("https://npgsweb.ars-grin.gov/")
+    assert accession("no such line") is None

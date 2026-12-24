@@ -40,6 +40,8 @@ python scripts/fetch_patents.py --limit 200
 python -m cornpedia.ingest.build
 ```
 
+To add parents read from a patent, append the line to `data/curated/published_pedigrees.csv` and run `python scripts/ingest_published_pedigrees.py`. It only fills blanks.
+
 ## What you get
 
 - Searchable catalog with protection, heterotic group, RM, assignee/origin, progeny and hybrid counts
@@ -49,6 +51,10 @@ python -m cornpedia.ingest.build
 - Founder contribution + genetic-bottleneck view (B73, Mo17, …)
 - Heterotic pairing heatmap + ranked complementary partners
 - Home: Stiff Stalk and Non-Stiff Stalk lines as two joined spirals; click a line for its pedigree tree, hybrids, core data and patent totals
+- Stories on the map: a few steps each on P3737, FBLL, B73 and Iodent, counted from the database (`cornpedia/analysis/stories.py`)
+- The map's address keeps the chosen line, color, filters and story, so a copied link reopens the same view
+- Any recorded trait shown along a line's family tree, and a one-page card per line that prints on one sheet
+- Links to USDA GRIN ear photos for lines GRIN holds (`data/curated/grin_photos.csv`; no images are stored)
 - Protection that has just ended or is about to end
 - CSV + full SQLite export
 

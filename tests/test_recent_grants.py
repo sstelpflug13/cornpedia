@@ -70,3 +70,12 @@ def test_a_missing_patent_is_added_once_and_filed_dates_are_kept(db):
     got = db.execute("SELECT issue_date, term_expiration_date FROM protection WHERE number=?",
                      (first["number"],)).fetchone()
     assert tuple(got) == ("2024-06-04", "2042-01-03")
+
+
+def test_published_pedigrees_are_on_file_and_never_overwrite(db):
+    from cornpedia.ingest.published_pedigrees import add_pedigrees, read_pedigrees
+
+    for row in read_pedigrees():
+        got = db.execute("SELECT pedigree_raw FROM inbreds WHERE display_name=?", (row["line"],)).fetchone()
+        assert got["pedigree_raw"] == row["pedigree"]
+    assert add_pedigrees(db, None, None, 1) == 0

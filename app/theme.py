@@ -48,7 +48,7 @@ h2 { font-size: 28px !important; }
 h3 { font-size: 23px !important; }
 p, li, label, .stMarkdown { font-size: 16px; line-height: 1.5; }
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {
-  color: var(--soft) !important; font-size: 15px; max-width: 74ch; opacity: 1;
+  color: var(--soft) !important; font-size: 15px; max-width: 66ch; text-wrap: pretty; opacity: 1;
 }
 a, .stMarkdown a { color: var(--ink); text-underline-offset: 3px; }
 a:hover { color: var(--gold); }
@@ -61,12 +61,20 @@ hr { border: 0; border-top: 1px solid var(--line); }
   font: 400 23px "Young Serif", Georgia, serif; display: flex; gap: 9px; align-items: center;
   text-decoration: none; color: var(--ink); white-space: nowrap;
 }
-.cp-bar nav { display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; }
-.cp-bar nav a {
+.cp-bar nav { display: flex; gap: 20px; }
+.cp-bar nav a, .cp-bar summary {
   color: var(--soft); text-decoration: none; font-size: 15px; padding: 10px 0; white-space: nowrap;
 }
-.cp-bar nav a:hover { color: var(--ink); }
-.cp-bar nav a.here { color: var(--ink); box-shadow: inset 0 -2px var(--gold); }
+.cp-bar nav a.rest { display: none; }
+.cp-bar details { position: relative; }
+.cp-bar summary { cursor: pointer; list-style: none; }
+.cp-bar summary::-webkit-details-marker { display: none; }
+.cp-bar summary::after { content: " ▾"; }
+.cp-bar details div { position: absolute; left: -16px; top: 42px; z-index: 99; min-width: 150px; padding: 6px 16px;
+  display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 2px 6px #0006, 0 14px 40px #000a; }
+.cp-bar nav a:hover, .cp-bar summary:hover { color: var(--ink); }
+.cp-bar nav a.here, .cp-bar summary.here { color: var(--ink); box-shadow: inset 0 -2px var(--gold); }
 .cp-hits { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line);
   border-radius: 12px; padding: 6px; }
 .cp-hits a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px;
@@ -119,6 +127,10 @@ table.cmp th, table.cmp td { text-align: left; padding: 9px 13px; border: 0;
   border-bottom: 1px solid var(--line); vertical-align: top; }
 table.cmp thead th { font: 400 21px "Young Serif", Georgia, serif; font-variant-numeric: lining-nums; }
 table.cmp tbody th { color: var(--soft); font-weight: 400; white-space: nowrap; width: 12rem; }
+
+.ear-photo { display: block; color: var(--soft) !important; font-size: 14px; }
+.ear-photo img { display: block; max-width: 100%; max-height: 150px; border-radius: 10px; margin-bottom: 6px;
+  }
 
 .founder-blood { margin: 12px 0 8px; }
 .founder-blood .track { display: flex; gap: 2px; height: 20px; border-radius: 5px; overflow: hidden; }
@@ -197,7 +209,9 @@ span[data-tag], span[data-tag] *, span[data-baseweb="tag"], span[data-baseweb="t
 }
 @media (max-width: 640px) {
   .cp-bar { flex-wrap: wrap; }
-  .cp-bar nav { width: 100%; }
+  .cp-bar nav { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .cp-bar nav a.rest { display: block; }
+  .cp-bar details { display: none; }
   div[data-testid="stMetricValue"], div[data-testid="stMetricValue"] * { font-size: 27px !important; }
 }
 </style>
@@ -247,8 +261,10 @@ NAV = (
     ("Catalog", "All lines"),
     ("Hybrids", "Hybrids"),
     ("Newly_Free", "Newly free"),
-    ("Related", "How related"),
     ("Company_Flow", "Company flow"),
+)
+MORE = (
+    ("Related", "How related"),
     ("Compare", "Compare"),
     ("Founders", "Founders"),
     ("Pedigree_Explorer", "Family trees"),
@@ -264,16 +280,24 @@ _LOGO = (
 def top_bar(page_title: str) -> None:
     """Logo, pages and search, as on the home page."""
     here = page_title.split(" · ")[0]
-    links = "".join(
-        '<a href="/{}" target="_self"{}>{}</a>'.format(
-            page, ' class="here" aria-current="page"' if label == here else "", label
+
+    def links(pages, kind=""):
+        return "".join(
+            '<a href="/{}" target="_self" class="{}{}"{}>{}</a>'.format(
+                page, kind, " here" if label == here else "",
+                ' aria-current="page"' if label == here else "", label,
+            )
+            for page, label in pages
         )
-        for page, label in NAV
+
+    # A phone shows one sliding row of links, so the menu is only for wider screens.
+    menu = '<details><summary{}>More</summary><div>{}</div></details>'.format(
+        ' class="here"' if here in dict(MORE).values() else "", links(MORE)
     )
     left, right = st.columns([3.4, 1], vertical_alignment="center")
     left.markdown(
         '<div class="cp-bar"><a class="logo" href="/" target="_self">{}Cornpedia</a>'
-        "<nav>{}</nav></div>".format(_LOGO, links),
+        "<nav>{}{}{}</nav></div>".format(_LOGO, links(NAV), links(MORE, "rest"), menu),
         unsafe_allow_html=True,
     )
     with right:
@@ -345,6 +369,22 @@ def lookup_box() -> None:
             html.escape(str(rec.get("detail") or rec["kind"])),
         ))
     st.markdown('<div class="cp-hits">{}</div>'.format("".join(links)), unsafe_allow_html=True)
+
+
+def ear_photo(seed) -> str:
+    """The seed bank's own small photo. The empty alt text hides it if the site is down."""
+    picture = (
+        '<img src="{}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'.format(
+            html.escape(seed.photo_url, quote=True))
+        if seed.photo_url else ""
+    )
+    return (
+        '<a class="ear-photo" href="{}" target="_blank" rel="noopener noreferrer">{}'
+        "<span>{} at the USDA seed bank, PI {}</span></a>"
+    ).format(
+        html.escape(seed.photos_url if picture else seed.record_url, quote=True), picture,
+        "Photos" if picture else "Record", html.escape(seed.pi),
+    )
 
 
 def is_iodent(rec: dict) -> bool:

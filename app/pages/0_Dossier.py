@@ -12,7 +12,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import cached_measured, require_conn
+from app.dbconn import cached_measured, cached_trait_layers, require_conn
+from cornpedia.grin import accession
 from cornpedia.queries import (
     children_of,
     commercial_crosses,
@@ -25,10 +26,11 @@ from cornpedia.queries import (
     patented_progeny,
     protection_for,
     traits_for,
-    unique_parents,
 )
 from cornpedia.viz.family_tree import (
+    GROUP_KEY,
     build_ancestor_tree,
+    paint_trait,
     partner_strip_html,
     render_zoomable_tree,
     tree_nodes,
@@ -52,35 +54,17 @@ if names is None or names.empty:
     names = inbred_catalog(conn, hide_stubs=True, hide_g2f_context=True)
 slug_of = dict(zip(names["display_name"], names["slug"]))
 name_of = dict(zip(names["slug"], names["display_name"]))
-labels = names["display_name"].tolist()
 
 # URL slug is the source of truth — tree cards set ?slug= and must win
 # over the selectbox widget. Look up the line directly (stubs included).
 qp = theme.query_slug()
 rec = get_inbred(conn, qp) if qp else None
 if rec is None:
-    fallback = slug_of.get("I294213") or slug_of.get("B73") or (labels and slug_of.get(labels[0]))
+    fallback = slug_of.get("I294213") or slug_of.get("B73") or next(iter(name_of), None)
     rec = get_inbred(conn, fallback) if fallback else None
 if rec is None:
     st.error("No inbreds in the catalog yet.")
     st.stop()
-
-if rec["display_name"] in slug_of:
-    st.session_state["dossier_line"] = rec["display_name"]
-elif "dossier_line" not in st.session_state and labels:
-    st.session_state["dossier_line"] = labels[0]
-
-
-def _on_catalog_pick():
-    name = st.session_state.get("dossier_line")
-    slug = slug_of.get(name)
-    if slug:
-        st.query_params["slug"] = slug
-
-
-choice = st.selectbox("Look up another line", labels, key="dossier_line", on_change=_on_catalog_pick)
-if rec["display_name"] not in slug_of:
-    st.caption("Showing **{}** (parent / stub — not in the main catalog picker).".format(rec["display_name"]))
 
 if "dossier_trail" not in st.session_state:
     st.session_state.dossier_trail = []
@@ -100,26 +84,24 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-badges = theme.badge(rec["protection_status"])
-if rec.get("pool"):
-    badges += " " + theme.badge(rec["pool"])
-if rec.get("g2f_typed"):
-    badges += " " + theme.badge("g2f")
+badges = [theme.badge(rec["protection_status"])]
 if theme.is_iodent(rec):
-    badges += " " + theme.badge("Iodent")
-if rec.get("admixture") is not None:
-    badges += " " + theme.admixture_chip(
-        rec.get("pool"), rec.get("admixture"), rec.get("ss_frac"), rec.get("nss_frac")
-    )
-st.markdown(
-    "<h1>{}</h1><p>{}</p>".format(html.escape(rec["display_name"]), badges),
+    badges.append(theme.badge("Iodent"))
+elif rec.get("pool") in ("SS", "NSS"):
+    badges.append(theme.badge(rec["pool"]))
+if rec.get("g2f_typed"):
+    badges.append(theme.badge("g2f"))
+origin = " · ".join(html.escape(str(v)) for v in (rec.get("germplasm_origin"), rec.get("pedigree_raw")) if v)
+seed = accession(rec["display_name"])
+head, photo = st.columns([4, 1], vertical_alignment="center") if seed else (st.container(), None)
+head.markdown(
+    '<h1>{}</h1><p class="muted">{}</p><p>{} &nbsp; <a href="/Card?slug={}" target="_self">One-page card</a></p>'.format(
+        html.escape(rec["display_name"]), origin, " ".join(badges), html.escape(rec["slug"], quote=True)
+    ),
     unsafe_allow_html=True,
 )
-st.caption(" · ".join(filter(None, [
-    rec.get("heterotic_group"), rec.get("germplasm_origin"), rec.get("usage"),
-    "RM {:g}".format(rec["maturity_rm"]) if rec.get("maturity_rm") else None,
-    rec.get("pedigree_raw"),
-])))
+if photo:
+    photo.markdown(theme.ear_photo(seed), unsafe_allow_html=True)
 
 a, b, c, d, e = st.columns(5)
 a.metric(
@@ -158,46 +140,23 @@ panel = st.radio(
 )
 
 if panel == "Pedigree":
-    immediates = unique_parents(conn, rec["id"])
-    n_par = min(4, len(immediates)) if immediates else 0
-    bar = st.columns([2.2, 1.1] + [1] * n_par) if n_par else st.columns([2.2, 1.1])
-    with bar[0]:
-        st.caption(
-            "Scroll to zoom · drag to pan · click a card. "
-            "PXXXX Selection = hybrid female as a direct parent "
-            "(exceptions: P3737 = ½ PHG29 + ½ PHG47, P3751 = ½ PHP02 + ½ PHG47)."
-        )
-    with bar[1]:
-        depth = st.slider("Generations", 2, 7, 5, key="dossier_depth")
-    if immediates:
-        for i, par in enumerate(immediates[:4]):
-            label = par.get("display_name") or par.get("parent_name") or "?"
-            slug = par.get("slug")
-            extra = par.get("role") or ""
-            if par.get("contribution") is not None:
-                extra = "{} {:.0%}".format(extra, float(par["contribution"]))
-            with bar[2 + i]:
-                if slug and st.button(label, key="par_{}_{}".format(rec["id"], slug), help=extra, width="stretch"):
-                    st.query_params["slug"] = slug
-                    st.rerun()
-                elif not slug:
-                    st.caption(label)
+    pick, reach = st.columns([2, 1])
+    depth = reach.slider("Generations", 2, 7, 4, key="dossier_depth")
     tree = build_ancestor_tree(conn, rec, max_depth=depth)
-    render_zoomable_tree(tree, query_key="slug", page="0_Dossier", height=640)
-    jump = [n for n in tree_nodes(tree) if n.slug and n.slug != rec["slug"]]
-    if jump:
-        picks = ["— jump to a relative —"] + sorted({n.name + "  ·  " + n.slug for n in jump})
-        go = st.selectbox(
-            "Open another line from this tree",
-            picks,
-            key="dossier_jump_" + rec["slug"],
-        )
-        if go and go != picks[0]:
-            jump_slug = go.rsplit("  ·  ", 1)[-1]
-            if jump_slug != rec["slug"]:
-                st.query_params["slug"] = jump_slug
-                st.rerun()
-    st.markdown("**Commercial hybrids · opposite pool**")
+    ids = {n.id for n in tree_nodes(tree) if n.role != "more"}
+    # One value colours nothing, so a trait is offered from two lines up.
+    offered = {t["key"]: t for t in cached_trait_layers() if len(ids & t["values"].keys()) > 1}
+    shown = pick.selectbox(
+        "Show on the tree", ["group", *offered], key="dossier_trait_" + rec["slug"],
+        format_func=lambda k: "Heterotic group" if k == "group" else "{} ({} of {} lines)".format(
+            offered[k]["name"], len(ids & offered[k]["values"].keys()), len(ids)),
+    )
+    key = GROUP_KEY
+    if shown in offered:
+        t = offered[shown]
+        key = paint_trait(tree, t["name"], t["unit"], t["values"], t["steps"], t["whole"])
+    render_zoomable_tree(tree, query_key="slug", page="0_Dossier", height=640, key=key)
+    st.markdown("**Hybrid partners from the other side**")
     crosses = commercial_crosses(conn, rec["id"])
     st.markdown(
         partner_strip_html(

@@ -18,7 +18,9 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 from cornpedia.analysis.measured import DISEASE, GROUPS as TRAIT_GROUPS, HYBRID, Measured
+from cornpedia.analysis.stories import stories
 from cornpedia.names import company_fold
+from cornpedia.viz.scale import RATING_STEPS, colour_steps, quantile
 
 TEMPLATE = Path(__file__).with_name("galaxy.html")
 GROUPS = {"BSSS": 0, "Iodent": 1, "Lancaster": 2, "LANC": 2}  # 3 is any other
@@ -32,22 +34,7 @@ FEWEST_LINES = 15  # a trait needs this many lines to be worth a colour
 FIRST_YEAR = 1960  # older lines sit in the middle
 
 
-def _quantile(values: List[float], q: float) -> float:
-    values = sorted(values)
-    return round(float(values[min(len(values) - 1, int(q * len(values)))]), 1)
-
-
-def colour_steps(values: List[float]) -> List[float]:
-    """Up to four round numbers that cut the values into about equal fifths."""
-    cuts = [_quantile(values, q) for q in (0.2, 0.4, 0.6, 0.8)]
-    room = max((cuts[-1] - cuts[0]) / 3, 0.1)
-    size = 10 ** math.floor(math.log10(room))
-    step = max(s * size for s in (1, 2, 5) if s * size <= room * 1.0001)
-    rounded = sorted({round(round(c / step) * step, 2) for c in cuts})
-    return [c for c in rounded if min(values) < c <= max(values)]
-
-
-def _layers(lines, measured: Measured) -> List[dict]:
+def trait_layers(lines: Dict[int, dict], measured: Measured) -> List[dict]:
     """Everything the map can be coloured or filtered by, with each line's value."""
     found = [("Whole line", "rm", "Relative maturity", "days",
               {i: round(r["maturity_rm"]) for i, r in lines.items() if r["maturity_rm"]})]
@@ -63,7 +50,7 @@ def _layers(lines, measured: Measured) -> List[dict]:
         values = {i: round(v, 1) for i, v in values.items() if i in lines}
         if len(values) < FEWEST_LINES:
             continue
-        steps = [3, 5, 7, 9] if unit == "of 9" else colour_steps(list(values.values()))
+        steps = RATING_STEPS if unit == "of 9" else colour_steps(list(values.values()))
         out.append({"group": title, "key": key, "name": name, "unit": unit, "steps": steps,
                     "whole": all(v == int(v) for v in values.values()), "values": values})
     return out
@@ -275,10 +262,10 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
     for code in CORE_TRAITS:
         name, unit = next(table[code][:2] for _, table in TRAIT_GROUPS if code in table)
         found = measured.values.get(("line", code), {})
-        scale.append([name, unit, *(_quantile(list(found.values()) or [0], q) for q in (0.02, 0.5, 0.98))])
+        scale.append([name, unit, *(quantile(list(found.values()) or [0], q) for q in (0.02, 0.5, 0.98))])
         for i, value in found.items():
             traits[i][code] = value
-    layers = _layers({i: lines[i] for i in index}, measured)
+    layers = trait_layers({i: lines[i] for i in index}, measured)
     for layer in layers:
         layer["values"] = {index[i]: v for i, v in layer["values"].items()}
     companies: Dict[str, int] = {}
@@ -318,6 +305,8 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
         "tr": scale,
         "layers": layers,
         "v": {index[i]: [v.get(code) for code in CORE_TRAITS] for i, v in traits.items() if i in index},
+        "st": [[s["title"], [[text, [index[i] for i in ids if i in index]] for text, ids in s["steps"]]]
+               for s in stories(conn)],
         # patented hybrids that cross the two sides, and that stay on one
         "pp": [sides[0, 1], sides[0, 0] + sides[1, 1]],
     }

@@ -87,3 +87,15 @@ def cached_measured():
     from cornpedia.analysis.measured import Measured
 
     return Measured.from_conn(get_conn())
+
+
+@st.cache_resource(show_spinner=False)
+def cached_trait_layers():
+    """The traits the map can be coloured by, for colouring a family tree the same way."""
+    from cornpedia.viz.galaxy import trait_layers
+
+    lines = {
+        r["id"]: {"maturity_rm": r["maturity_rm"]}
+        for r in get_conn().execute("SELECT id, maturity_rm FROM inbreds")
+    }
+    return [t for t in trait_layers(lines, cached_measured()) if not t["key"].startswith("h_")]
