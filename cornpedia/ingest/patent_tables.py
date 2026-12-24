@@ -46,18 +46,18 @@ _ANYWHERE = [(re.compile(p, re.I), code, times, low, high) for p, code, times, l
     (r"(?:length of|average length of)? ?(?:top )?ear internode|internode length", "internode_length", 1, 5, 30),
     (r"number of tillers|# tillers per stalk", "tillers_per_plant", 1, 0, 5),
     (r"(?:number of )?ears per stalk", "ears_per_stalk", 1, 1, 3),
-    (r"width of ear[- ]node leaf|ear[- ]node leaf width", "leaf_width", 1, 5, 14),
+    (r"leaf width of blade|width of ear[- ]node leaf|ear[- ]node leaf width", "leaf_width", 1, 5, 14),
     (r"length of ear[- ]node leaf|ear[- ]node leaf length", "leaf_length", 1, 40, 115),
     (r"number of (?:primary )?lateral (?:tassel )?branches|lateral tassel branches", "tassel_branches", 1, 0, 30),
     (r"tassel length", "tassel_length", 1, 15, 75),
     (r"peduncle (?:length|l[ge]*th)", "tassel_peduncle_length", 1, 1, 30),
     (r"central[- ]spike length", "tassel_spike_length", 1, 8, 45),
-    (r"shank length", "shank_length", 1, 1, 30),
+    (r"shank length(?! \(scale)", "shank_length", 1, 1, 30),
     (r"(?<!r )\bear length", "ear_length", 1, 7, 26),
     (r"ear diameter(?: at mid-?point)?", "ear_diameter", 0.1, 25, 65),
     (r"ear diameter(?: at mid-?point)?", "ear_diameter", 1, 2.5, 6.5),
     (r"ear weight", "ear_weight", 1, 30, 280),
-    (r"number of kernel rows|# rows of kernels", "kernel_rows", 1, 8, 26),
+    (r"number of kernel rows|number of rows of grain on ear|# rows of kernels", "kernel_rows", 1, 8, 26),
     (r"kernels per row", "kernels_per_row", 1, 8, 50),
     (r"kernel length", "kernel_length", 1, 6, 16),
     (r"kernel width", "kernel_width", 1, 4, 13),
@@ -70,13 +70,13 @@ _ANYWHERE = [(re.compile(p, re.I), code, times, low, high) for p, code, times, l
 _IN_SECTION = {
     "LEAF": [(r"length", "leaf_length", 1, 40, 115), (r"width", "leaf_width", 1, 5, 14)],
     "TASSEL": [(r"length", "tassel_length", 1, 15, 75), (r"branch number", "tassel_branches", 1, 0, 30)],
-    "EAR": [(r"number per stalk", "ears_per_stalk", 1, 1, 3), (r"length", "ear_length", 1, 7, 26),
+    "EAR": [(r"number per stalk", "ears_per_stalk", 1, 1, 3), (r"length(?! \(depth)", "ear_length", 1, 7, 26),
             (r"diameter", "ear_diameter", 0.1, 25, 65), (r"diameter", "ear_diameter", 1, 2.5, 6.5)],
     "KERNEL": [(r"row number", "kernel_rows", 1, 8, 26), (r"number per row", "kernels_per_row", 1, 8, 50),
                (r"length", "kernel_length", 1, 6, 16), (r"width", "kernel_width", 1, 4, 13),
                (r"thickness", "kernel_thickness", 1, 3, 9)],
 }
-_IN_SECTION = {k: [(re.compile(r"^\W*(?:\w{1,3}\W+)?" + p + r"\b(?! of)", re.I), *rest) for p, *rest in v] for k, v in _IN_SECTION.items()}
+_IN_SECTION = {k: [(re.compile(r"^\W*(?:(?:\d{1,2}|[A-Za-z]{1,2})\W+)?" + p + r"\b(?! of)", re.I), *rest) for p, *rest in v] for k, v in _IN_SECTION.items()}
 _SECTION = re.compile(r"^\W*(?:\w\W+)?(STALK|PLANT|LEAF|TASSEL|EAR|FAR|KERNEL|COB)S?\b(?=\W*\w{0,3}\W*$)")
 _START = re.compile(r"DESCRIPTION INFORMATION|Description Information on Inbred|Morphological (?:and Physiological )?|"
                     r"Physiological and Morphological Char", re.I)
@@ -87,6 +87,8 @@ _MEASURED = re.compile(r"\((?:cm|mm|gm?)\.?\)|\b(?:cm|mm)\b|\d", re.I)
 
 def _value(rest: str) -> Tuple[Optional[float], str]:
     """First number after a label, passing over words and bracketed notes."""
+    if re.match(r"\W*(?:few|medium|many|short|long)\b", rest):
+        return None, ""
     rest = re.sub(r"\([^)]*\)", " ", rest)
     rest = re.sub(r"100 kernels|\bun-?sized sample\b", " ", rest, flags=re.I)
     for k, token in enumerate(rest.split()[:12]):
@@ -111,14 +113,14 @@ def _in_unit(rest: str, code: str) -> Optional[float]:
 _LENGTHS = {"plant_height", "ear_height", "internode_length", "leaf_length", "leaf_width", "tassel_length",
             "tassel_peduncle_length", "tassel_spike_length", "ear_length", "shank_length", "husk_extension",
             "husk_leaf_length"}
-_FLOWER = re.compile(r"(?<!from )(?:plants (?:in|with|shedding)? ?(silk|pollen)|50% (?:plants )?(silk|pollen)(?!ing)|(?:in|with) (silk|pollen))", re.I)
+_FLOWER = re.compile(r"(?<!from )(?:plants (?:in|with|shedding)? ?(silk|pollen)|50% (?:plants )?(silk|pollen)(?!ing)|(?:in|with) (silk|pollen)|days to (silk)ing from|days to (shed)ding from)", re.I)
 
 
 def _flowering(line: str) -> List[Tuple[str, float]]:
     found = _FLOWER.search(line)
     if not found:
         return []
-    what = next(g for g in found.groups() if g).lower()
+    what = next(g for g in found.groups() if g).lower().replace("shed", "pollen")
     if re.search(r"after 50%", line):
         return []
     out = []
