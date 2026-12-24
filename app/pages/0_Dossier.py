@@ -180,7 +180,12 @@ elif panel == "Protection":
         st.info("No patent or PVP is on file here. For a company line, that is not proof that it is free to use.")
     else:
         theme.chart(protection_timeline(prot))
-        theme.table(prot.drop(columns=["source_id", "source_row", "is_active", "abandoned"], errors="ignore"))
+        if prot["terminal_disclaimer"].any():
+            st.caption(
+                "The owner disclaimed part of the term of US {}, so it can end before the date shown.".format(
+                    ", US ".join(prot.loc[prot["terminal_disclaimer"] == 1, "number"].astype(str)))
+            )
+        theme.table(prot.drop(columns=["source_id", "source_row", "is_active", "abandoned", "terminal_disclaimer"], errors="ignore"))
 
 elif panel == "Progeny":
     prog = patented_progeny(conn, rec["id"])

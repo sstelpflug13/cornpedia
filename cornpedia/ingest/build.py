@@ -518,7 +518,9 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
 
     ensure_columns(conn)
     prot = conn.execute(
-        "SELECT inbred_id, kind, expiration_date, abandoned, number, application_date, "
+        "SELECT inbred_id, kind, abandoned, number, application_date, "
+        "CASE WHEN kind='patent' THEN IFNULL(expiration_date, term_expiration_date) "
+        "ELSE expiration_date END AS expiration_date, "
         "IFNULL(certification_date, issue_date) AS certified "
         "FROM protection WHERE inbred_id IS NOT NULL"
     ).fetchall()

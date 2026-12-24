@@ -66,6 +66,6 @@ st.dataframe(
 st.download_button("Download this table (CSV)", view.to_csv(index=False), "newly_free.csv", "text/csv")
 theme.disclaimer(
     "Dates count from {:%B %d, %Y} and cover only records held here. Lines with any record that has "
-    "no end date are left out. A trait or a hybrid made with a line can have a patent of its own. "
+    "no end date are left out. A few patents carry a terminal disclaimer and can end earlier. A trait or a hybrid made with a line can have a patent of its own. "
     "This is not legal advice.".format(AS_OF)
 )

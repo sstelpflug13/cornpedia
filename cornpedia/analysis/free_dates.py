@@ -23,7 +23,7 @@ def last_end(records: List[dict]) -> Tuple[Optional[date], Optional[dict]]:
         ends = parse_date(rec["expiration_date"])
         if ends is None and rec["kind"] == "patent" and not rec["abandoned"]:
             filed = parse_date(rec["application_date"])
-            ends = add_years(filed, 20) if filed else None
+            ends = parse_date(rec.get("term_expiration_date")) or (add_years(filed, 20) if filed else None)
         if ends is None:
             if rec["abandoned"]:
                 continue
@@ -37,7 +37,8 @@ def free_dates(conn: sqlite3.Connection) -> pd.DataFrame:
     """One row per protected line whose every record has an end date, earliest first."""
     records: Dict[int, List[dict]] = defaultdict(list)
     cursor = conn.execute(
-        "SELECT inbred_id, kind, number, application_date, expiration_date, abandoned "
+        "SELECT inbred_id, kind, number, application_date, expiration_date, "
+        "term_expiration_date, abandoned "
         "FROM protection WHERE inbred_id IS NOT NULL"
     )
     names = [c[0] for c in cursor.description]

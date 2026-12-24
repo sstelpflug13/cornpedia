@@ -42,7 +42,7 @@ st.caption(" · ".join(filter(None, [
     rec.get("maturity_raw"),
     "issued {}".format(rec["issue_date"]) if rec.get("issue_date") else None,
     "expires {}".format(rec["expiration_date"]) if rec.get("expiration_date") else None,
-    "full term ends {}".format(rec["term_ends"])
+    "full term ends {}{}".format(rec["term_ends"], " or earlier (terminal disclaimer)" if rec.get("disclaimed") else "")
     if rec.get("term_ends") and not rec.get("expiration_date") else None,
     rec.get("patent_no"),
 ])))

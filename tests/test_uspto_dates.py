@@ -1,6 +1,7 @@
 import sqlite3
 
-from cornpedia.ingest.uspto_dates import fill_dates, full_term, read_dates
+from cornpedia.analysis.free_dates import last_end
+from cornpedia.ingest.uspto_dates import fill_dates, full_term, mark_disclaimers, read_dates
 
 
 def test_full_term_adds_the_printed_days():
@@ -36,3 +37,17 @@ def test_a_plain_twenty_year_term_gains_the_added_days():
     row = {"number": "1", "application_date": "2002-01-01", "issue_date": "2004-01-06", "added_days": "10"}
     assert fill_dates(conn, [row]) == 1
     assert conn.execute("SELECT term_expiration_date FROM protection").fetchone()[0] == "2022-01-11"
+
+
+def test_a_disclaimer_is_marked_once():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE protection (kind, number, terminal_disclaimer DEFAULT 0)")
+    conn.execute("INSERT INTO protection (kind, number) VALUES ('patent','1')")
+    assert mark_disclaimers(conn, ["1", "2"]) == 1
+    assert mark_disclaimers(conn, ["1", "2"]) == 0
+
+
+def test_a_line_is_protected_until_its_added_days_run_out():
+    patent = {"kind": "patent", "abandoned": 0, "application_date": "2006-01-01",
+              "expiration_date": None, "term_expiration_date": "2027-02-05"}
+    assert last_end([patent])[0].isoformat() == "2027-02-05"

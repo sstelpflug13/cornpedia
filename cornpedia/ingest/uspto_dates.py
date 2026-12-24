@@ -18,6 +18,7 @@ from cornpedia.config import DATA
 from cornpedia.status import add_years
 
 DATES_CSV = DATA / "curated" / "uspto_dates.csv"
+DISCLAIMERS_CSV = DATA / "curated" / "terminal_disclaimers.csv"
 SOURCE_URL = "https://data.uspto.gov/bulkdata/datasets/pvgpatdis"
 
 
@@ -29,6 +30,22 @@ def read_dates(path: Path = DATES_CSV) -> List[Dict[str, str]]:
         if not row["number"].isdigit() or filed >= issued:
             raise ValueError("unusable row: {}".format(row))
     return rows
+
+
+def read_disclaimers(path: Path = DISCLAIMERS_CSV) -> List[str]:
+    """Patents whose owner gave up part of the term. The tables do not say how much."""
+    with open(path, newline="", encoding="utf-8") as handle:
+        return [row["number"] for row in csv.DictReader(handle)]
+
+
+def mark_disclaimers(conn: sqlite3.Connection, numbers: Optional[List[str]] = None) -> int:
+    before = conn.total_changes
+    conn.executemany(
+        "UPDATE protection SET terminal_disclaimer=1 "
+        "WHERE kind='patent' AND number=? AND terminal_disclaimer=0",
+        [(n,) for n in (read_disclaimers() if numbers is None else numbers)],
+    )
+    return conn.total_changes - before
 
 
 def full_term(filed: str, added_days: str = "") -> str:

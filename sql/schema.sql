@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS protection (
     certification_date TEXT,
     expiration_date TEXT,
     term_expiration_date TEXT,
+    terminal_disclaimer INTEGER NOT NULL DEFAULT 0,
     abandoned INTEGER NOT NULL DEFAULT 0,
     abandoned_reason TEXT,
     is_active INTEGER,
