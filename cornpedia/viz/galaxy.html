@@ -22,6 +22,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%}#b{touch-action:pan-y;cu
 #intro{position:absolute;left:50%;transform:translateX(-50%);top:4px;width:29em;max-width:calc(100% - 32px);text-align:center;pointer-events:none}#intro h1{font-size:clamp(24px,2.4vw,34px);white-space:nowrap}#intro p{margin:8px auto 0;color:var(--soft);max-width:19em;font-size:15px}
 body.open #intro,body.near #intro{display:none}body.near #key{background:#0b0a0fd0;border-radius:8px;box-shadow:0 0 0 6px #0b0a0fd0}
 #key{position:absolute;left:22px;bottom:16px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);pointer-events:none;max-width:calc(100% - 180px)}i.d{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+#key b{flex-basis:100%;color:var(--ink);font-weight:600}#key i.none{background:none;border:1.5px solid #8d8578}
+#ctl{position:absolute;left:22px;top:6px;display:flex;gap:8px;align-items:center;z-index:4}#ctl label{font-size:14px;color:var(--soft)}
+select,#ctl button,#flt input[type=number]{min-height:42px;border:1px solid #57505f;border-radius:10px;background:var(--panel);color:var(--ink);padding:0 10px;font:500 15px Figtree,sans-serif}#ctl select{max-width:225px}#ctl button.on{background:var(--ink);color:#17141c;border-color:var(--ink)}
+#flt{position:absolute;left:22px;top:58px;width:360px;max-height:calc(100% - 128px);overflow-y:auto;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px;box-shadow:0 14px 40px #000a;scrollbar-color:#57505f transparent}
+#flt h2{font-size:22px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#flt h2 button{border:0;background:none;color:var(--soft);font:24px/1 Figtree,sans-serif;width:44px;height:40px;margin-right:-12px}
+#flt .ck{display:flex;gap:9px;align-items:center;min-height:42px}#flt .ck input{width:19px;height:19px;accent-color:#f0c23c}
+.rg{display:grid;grid-template-columns:minmax(0,1fr) 74px 74px 30px;gap:7px;align-items:center;margin-bottom:8px;font-size:15px}.rg input{width:100%}.rg button{border:0;background:none;color:var(--soft);font-size:20px;min-height:42px}.rg small{color:var(--soft);display:block;font-size:13px}
+#add{width:100%;margin:4px 0 12px}#res{border-top:1px solid var(--line);padding-top:12px}#res p{margin:0 0 8px}#res .note{margin:0 0 6px}
+#res .hit{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:4px 0}#res .hit span{color:var(--soft)}
 .zoom{position:absolute;right:16px;bottom:14px;display:flex;gap:6px}.zoom button{min-width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px}
 #tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:#17141c;padding:7px 11px;border-radius:8px;font-size:14px;line-height:1.35;max-width:270px;opacity:0}
 #panel{width:min(500px,42vw);background:var(--panel);overflow-y:auto;padding:22px 26px 40px;display:none;scrollbar-color:#57505f transparent}
@@ -41,24 +50,25 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 18px;font-size:1
 .sr{display:grid;grid-template-columns:9em minmax(0,1fr) 3.4em;gap:12px;align-items:center;font-size:15px;padding:3px 0;font-variant-numeric:tabular-nums}.sr i{height:12px;border-radius:3px;display:block}.sr span:last-child{text-align:right}
 #ear [data-b]{transition:opacity .15s}#ear.on [data-b]:not(.hit){opacity:.18}
 @media(max-width:1180px){#nav{order:3;position:relative}#mb{display:block;border:1px solid #57505f;background:none;border-radius:10px;min-height:44px;padding:0 13px}#nav div{display:none;position:absolute;right:0;top:50px;z-index:9;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 18px;flex-direction:column;gap:0}#nav.on div{display:flex}}
-@media(max-width:820px){body{height:auto;display:block;overflow:visible}header{gap:12px;padding:10px 16px}.find{flex:1}#stage{height:calc(100dvh - 66px)}body.open #stage{height:62dvh}#panel{width:auto;padding:20px 16px 40px}#intro{top:0}#intro p{font-size:14px;max-width:none}#key{left:16px;bottom:10px;font-size:13px;gap:2px 12px;max-width:62%}body.open #key{display:none}.zoom{right:12px}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 2.8em 5.6em;gap:8px;font-size:14px}}
+@media(max-width:820px){body{height:auto;display:block;overflow:visible}header{gap:12px;padding:10px 16px}.find{flex:1}#stage{height:calc(100dvh - 66px)}body.open #stage{height:62dvh}#panel{width:auto;padding:20px 16px 40px}#intro{top:0}#intro p{font-size:14px;max-width:none}#key{left:16px;bottom:10px;font-size:13px;gap:2px 12px;max-width:62%}body.open #key,body.open #ctl{display:none}#ctl{left:16px;top:auto}#ctl select{max-width:190px}#flt{left:0;right:0;width:auto;top:auto;bottom:0;max-height:82%;border-radius:16px 16px 0 0}.zoom{right:12px}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 2.8em 5.6em;gap:8px;font-size:14px}}
 </style></head><body>
 <header><button class="logo" id="home"><svg width="20" height="28" viewBox="0 0 20 28" aria-hidden="true"><path d="M10 0c5 5 6 13 4 21H6C4 13 5 5 10 0Z" fill="#f0c23c"/><path d="M10 27C2 25 0 17 2 9c4 3 7 8 8 18Zm0 0c8-2 10-10 8-18-4 3-7 8-8 18Z" fill="#7da05a"/></svg>Cornpedia</button>
 <nav id="nav"><button id="mb" aria-expanded="false">Menu</button><div><a href="/Catalog">All lines</a><a href="/Hybrids">Hybrids</a><a href="/Newly_Free">Newly free</a><a href="/Related">How related</a><a href="/Company_Flow">Company flow</a><a href="/Compare">Compare</a><a href="/Founders">Founders</a><a href="/Pedigree_Explorer">Family trees</a><a href="/About">About</a></div></nav>
 <div class="find"><input id="q" type="search" placeholder="Find a line, such as B73 or PHG47" aria-label="Find a line" autocomplete="off"><ul id="hits" hidden></ul></div></header>
 <main id="stage"><canvas id="a"></canvas><canvas id="b" role="img" aria-label="Two spirals of inbred corn lines, Stiff Stalk and Non-Stiff Stalk, joined by hybrids. Use the search box to choose a line."></canvas>
 <div id="intro"><h1>Two halves make a hybrid</h1><p id="sub"></p></div>
-<div id="key"><span><i class="d" style="background:var(--g0)"></i>Stiff Stalk</span><span><i class="d" style="background:var(--g1)"></i>Iodent</span><span><i class="d" style="background:var(--g2)"></i>Lancaster</span><span><i class="d" style="background:var(--g3)"></i>Other Non-Stiff Stalk</span></div>
+<div id="ctl"><label for="by">Color by</label><select id="by"><option value="">Heterotic group</option></select><button id="fb" aria-expanded="false" aria-controls="flt">Filter lines</button></div>
+<div id="key"></div><div id="flt" role="region" aria-label="Filter lines" hidden></div>
 <div class="zoom"><button id="zr" hidden>Reset</button><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></main>
 <aside id="panel" aria-label="Line profile"></aside>
 <div id="tip" role="status"></div>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=n=>n.toLocaleString('en-US'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const COL=['#e0a51c','#ec6486','#5b9ee6','#968d82'],GN=['Stiff Stalk','Iodent','Lancaster'],INK='#f5efe3',BG='#0b0a0f';
+const COL=['#e0a51c','#ec6486','#5b9ee6','#968d82'],GN=['Stiff Stalk','Iodent','Lancaster'],INK='#f5efe3',BG='#0b0a0f',RAMP=['#6a5be0','#2f93d0','#34bd92','#a9d94c','#fff29a'],NONE='#5a5462';
 const ST=['patent in force','plant variety certificate in force','plant variety application pending','patent ended','plant variety protection ended','public, never protected','no patent or certificate on file','known only as a named parent'];
 const SH=[['#e0a800','#9a6b00','#f4cf57','#c77f1a','#7a5412','#ffe08a'],['#d9436b','#f2a0b3','#9c2a4f','#f7c3cf'],['#3f86d0','#9cc6ee','#2a5f9e','#6fa3b5','#c3dcf3','#5673c0'],['#6b8f4e','#a4bf7f','#4c6b39','#c2d3a6']];
-let D,N,up=[],down=[],HY=[],sel=-1,lit=null,t0=0,W=0,H=0,tall=false,S=1,V={k:1,x:0,y:0};
+let by=null,want=null,rows=[],free=false,D,N,up=[],down=[],HY=[],sel=-1,lit=null,t0=0,W=0,H=0,tall=false,S=1,V={k:1,x:0,y:0};
 // Screen position. On a tall screen the two halves stack instead of sitting side by side.
 const lx=n=>tall?n[12]-(n[1]?.98:-.98):n[12],ly=n=>tall?n[13]+(n[1]?1.04:-1.04):n[13];
 const px=n=>(W/2+lx(n)*S)*V.k+V.x,py=n=>(H/2+OY+ly(n)*S)*V.k+V.y;let OY=0;
@@ -70,25 +80,29 @@ function bridge(x,a,b){const x1=px(a),y1=py(a),x2=px(b),y2=py(b),mx=W/2*V.k+V.x,
 const dot=(x,n,r)=>{const a=px(n),b=py(n);if(a<-9||b<-9||a>W+9||b>H+9)return;x.moveTo(a+r,b);x.arc(a,b,r,0,7)};
 function label(x,box,n,big,max){const w=(x.font=(big?'700 17px':'600 13px')+' Figtree,system-ui,sans-serif',x.measureText(n[0]).width),h=big?18:15;let X=px(n)+rad(n)+(big?10:6);if(X+w>W-6)X=px(n)-rad(n)-(big?10:6)-w;const Y=py(n)+5;
  if(X<0||Y<14||Y>H-6||box.some(b=>X<b[0]+b[2]+8&&X+w+8>b[0]&&Y-h<b[1]+3&&Y>b[1]-b[3]-4))return 0;box.push([X,Y,w,h]);x.lineWidth=4;x.lineJoin='round';x.strokeStyle=BG+'d0';x.strokeText(n[0],X,Y);x.fillStyle=INK;x.fillText(n[0],X,Y);return 1}
-function base(){const x=fit($('a')),dim=lit?.22:1;
+// A dot's color: its heterotic group, or the step its value falls in. The last bucket is "not recorded".
+const bucket=n=>{if(!by)return n[2];const v=by.values[n.i];return v==null?RAMP.length:by.steps.filter(s=>v>=s).length+(RAMP.length-1-by.steps.length)},hues=()=>by?[...RAMP,NONE]:COL;
+function dots(x,dim){const C=hues();if(want){x.fillStyle=NONE;x.globalAlpha=.3*dim;x.beginPath();for(const n of D.pn)if(!want.has(n.i))dot(x,n,.7);x.fill()}
+ C.map((_,g)=>g).sort((a,b)=>(by?(b==RAMP.length)-(a==RAMP.length):0)||a-b).forEach(g=>{const none=by&&g==RAMP.length,big=want?1.6:by&&!none?1.1:0;x.fillStyle=C[g];x.globalAlpha=(none&&!want?.6:.95)*dim;x.beginPath();for(const n of D.pn)if(bucket(n)==g&&(!want||want.has(n.i)))dot(x,n,rad(n)*(none&&!want?.8:1)+big);x.fill()})}
+function base(){const x=fit($('a')),dim=lit?.22:1,quiet=want?.22:by?.45:1;
  for(const s of[0,1]){const[cx,cy]=mid(s),R=S*V.k*1.05,g=x.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,s?'rgba(120,130,235,.20)':'rgba(224,165,28,.20)');g.addColorStop(.45,s?'rgba(110,90,190,.08)':'rgba(190,120,20,.08)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}
- x.globalCompositeOperation='lighter';x.lineWidth=.6;x.globalAlpha=(tall?.024:.05)*dim;x.strokeStyle='#d9c8ff';x.beginPath();for(const[a,b]of D.x)bridge(x,N[a],N[b]);x.stroke();
- for(let g=0;g<4;g++){x.strokeStyle=COL[g];x.globalAlpha=.17*dim;x.beginPath();for(const[a,b]of D.pe)if(N[b][2]==g)link(x,N[a],N[b]);x.stroke()}
- for(let g=0;g<4;g++){x.fillStyle=COL[g];x.globalAlpha=.16*dim;x.beginPath();for(const n of D.pn)if(n[2]==g&&n[7]>25)dot(x,n,rad(n)*2.6);x.fill();x.globalAlpha=.92*dim;x.beginPath();for(const n of D.pn)if(n[2]==g)dot(x,n,rad(n));x.fill()}
+ x.globalCompositeOperation='lighter';x.lineWidth=.6;x.globalAlpha=(tall?.024:.05)*dim*quiet;x.strokeStyle='#d9c8ff';x.beginPath();for(const[a,b]of D.x)bridge(x,N[a],N[b]);x.stroke();
+ for(let g=0;g<4;g++){x.strokeStyle=by?'#8d84a0':COL[g];x.globalAlpha=.17*dim*quiet;x.beginPath();for(const[a,b]of D.pe)if(N[b][2]==g)link(x,N[a],N[b]);x.stroke()}
+ if(by||want){x.globalCompositeOperation='source-over';dots(x,dim)}else for(let g=0;g<4;g++){x.fillStyle=COL[g];x.globalAlpha=.16*dim;x.beginPath();for(const n of D.pn)if(n[2]==g&&n[7]>25)dot(x,n,rad(n)*2.6);x.fill();x.globalAlpha=.92*dim;x.beginPath();for(const n of D.pn)if(n[2]==g)dot(x,n,rad(n));x.fill()}
  x.globalCompositeOperation='source-over';x.globalAlpha=1;
  x.textAlign='center';for(const s of[0,1]){const[cx,cy]=mid(s);x.fillStyle=INK;x.globalAlpha=lit?.55:1;x.font='400 '+(tall?19:25)+'px "Young Serif",Georgia,serif';const y=cy+(tall?(s?1:-1)*S*V.k*1.0+(s?10:0):S*V.k*1.075);x.lineWidth=5;x.strokeStyle=BG;const t=s?'Non-Stiff Stalk':'Stiff Stalk';if(!tall||!s){x.strokeText(t,cx,y);x.fillText(t,cx,y)}else{x.strokeText(t,cx,y);x.fillText(t,cx,y)}}
  x.textAlign='left';x.globalAlpha=1;
- if(!lit){const box=[];let c=[0,0];const cap=(tall?5:9)*V.k;for(const n of D.top){if(c[n[1]]>=cap)continue;c[n[1]]+=label(x,box,n)}}}
+ if(!lit){const box=[];let c=[0,0];const cap=(tall?5:9)*V.k;for(const n of D.top){if(c[n[1]]>=cap||want&&!want.has(n.i)||by&&!want&&by.values[n.i]==null)continue;c[n[1]]+=label(x,box,n)}}}
 const walk=(s,adj)=>{const d=new Map([[s,0]]);let q=[s];while(q.length){const nx=[];for(const i of q)for(const j of adj[i])if(!d.has(j)){d.set(j,d.get(i)+1);nx.push(j)}q=nx}return d},ok=i=>N[i][12]!=null;
 function over(now){const x=fit($('b'));if(!lit)return;const k=still?99:(now-t0)/150,{A,B,M}=lit;x.lineWidth=1.1;x.globalCompositeOperation='lighter';
  if(ok(sel)){x.strokeStyle='#fff3d0';x.globalAlpha=Math.min(.5,k*.12)*Math.max(.35,1-M.length/160);x.beginPath();for(const j of M)if(ok(j)){N[j][1]!=N[sel][1]?bridge(x,N[sel][1]?N[j]:N[sel],N[sel][1]?N[sel]:N[j]):link(x,N[sel],N[j])}x.stroke()}
  for(let g=0;g<4;g++){x.strokeStyle=COL[g];x.globalAlpha=.6;x.beginPath();for(const[p,c]of D.pe){if(N[c][2]!=g)continue;if((A.has(p)&&A.has(c)&&A.get(p)<=k)||(B.has(p)&&B.has(c)&&B.get(c)<=k))link(x,N[p],N[c])}x.stroke()}
- x.globalCompositeOperation='source-over';x.globalAlpha=1;for(let g=0;g<4;g++){x.fillStyle=COL[g];x.beginPath();for(const Q of[A,B])for(const[i,d]of Q)if(d<=k&&ok(i)&&N[i][2]==g)dot(x,N[i],rad(N[i])+.8);for(const i of M)if(ok(i)&&N[i][2]==g)dot(x,N[i],rad(N[i])+.8);x.fill()}
+ x.globalCompositeOperation='source-over';x.globalAlpha=1;const C=hues();for(let g=C.length-1;g>=0;g--){x.fillStyle=C[g];x.beginPath();for(const Q of[A,B])for(const[i,d]of Q)if(d<=k&&ok(i)&&bucket(N[i])==g)dot(x,N[i],rad(N[i])+.8);for(const i of M)if(ok(i)&&bucket(N[i])==g)dot(x,N[i],rad(N[i])+.8);x.fill()}
  const box=[];if(ok(sel)){const s=N[sel];x.lineWidth=2.5;x.strokeStyle=INK;x.beginPath();x.arc(px(s),py(s),rad(s)+6,0,7);x.stroke();label(x,box,s,1)}
  let c=0;for(const i of new Set([...up[sel],...M.slice(0,8),...[...A.keys(),...B.keys()].sort((a,b)=>N[b][7]-N[a][7])]))if(i!=sel&&ok(i)&&(c+=label(x,box,N[i]))>13)break;
  if(k<lit.deep+5)requestAnimationFrame(over)}
 let due=0;const redraw=()=>{if(due||!D)return;due=requestAnimationFrame(t=>{due=0;base();over(performance.now())})};
-function size(){W=$('stage').clientWidth;H=$('stage').clientHeight;if(!W||!D)return;tall=W/H<1.15;const open=lit!=null,head=tall?(open?34:142):open?10:26,foot=tall?(open?40:104):0;OY=tall?(head-foot)/2:head/2-22;S=tall?Math.min(W/2.1,(H-head-foot)/4.16):Math.min(W/4.05,(H-head-60)/2.08);redraw()}
+function size(){W=$('stage').clientWidth;H=$('stage').clientHeight;if(!W||!D)return;tall=W/H<1.15;const open=lit!=null,head=tall?(open?34:142):open?10:26,foot=tall?(open?40:$('key').offsetHeight+92):0;$('ctl').style.bottom=innerWidth<=820?$('key').offsetHeight+20+'px':'';OY=tall?(head-foot)/2:head/2-22;S=tall?Math.min(W/2.1,(H-head-foot)/4.16):Math.min(W/4.05,(H-head-60)/2.08);redraw()}
 const pl=(n,s,p)=>fmt(n)+' '+(n==1?s:p||s+'s'),ln=j=>typeof j=='number'?`<button class="ln" data-i="${j}"><i class="d" style="background:${COL[N[j][2]]}"></i>${esc(N[j][0])}</button>`:esc(j||'Not named');
 // One ear: 200 kernels from the husk to the tip, one solid band per founder. Unknown ancestry is left empty at the tip.
 function bands(i){const s=D.s[i]||[],tot=Math.min(1,s.reduce((a,b)=>a+b[1],0)),gt=[0,0,0,0],nth=[0,0,0,0],top=s.slice(0,8);top.forEach(([f,v])=>gt[D.f[f][1]]+=v);top.sort((a,b)=>gt[D.f[b[0]][1]]-gt[D.f[a[0]][1]]||D.f[a[0]][1]-D.f[b[0]][1]||b[1]-a[1]);
@@ -119,7 +133,7 @@ function pick(i){sel=i;const n=N[i],A=walk(i,up),B=walk(i,down),hy=HY[i],mt=new 
  <section id="ear"><h3>What it is made of</h3>${D.s[i]?`<p class="note" style="margin:0 0 8px">Each kernel is half a percent of its ancestry, and each band is one founder. Gold founders are Stiff Stalk, red are Iodent, blue are Lancaster and green are other groups.${un?` The empty kernels at the tip are the ${Math.round(un.v*100)}% that no published pedigree explains.`:''}</p><svg class="ear" viewBox="0 0 560 250" role="img" aria-label="Ear of corn showing expected ancestry: ${esc(R.map(q=>q.n+' '+Math.round(q.v*100)+'%').join(', '))}">${ear(R)}</svg>${R.map((q,b)=>`<div class="sr" data-b="${b}"><span>${esc(q.n)}</span><i style="width:${(q.v/Math.max(...R.map(q=>q.v))*100).toFixed(1)}%;${q.c?'background:'+q.c:'border:1px solid #8d8578'}"></i><span>${(q.v*100).toFixed(q.v<.1?1:0)}%</span></div>`).join('')}`:'<p class="note">No path from this line to a founder has been published.</p>'}</section>`;
  $('panel').scrollTop=0;size()}
 function close(){sel=-1;lit=null;document.body.classList.remove('open');size()}
-const at=(X,Y)=>{let b=-1,d=170;for(const n of D.pn){const q=(px(n)-X)**2+(py(n)-Y)**2-rad(n)**2*1.5;if(q<d&&(!lit||q<60||lit.A.has(n.i)||lit.B.has(n.i))){d=q;b=n.i}}return b};
+const at=(X,Y)=>{let b=-1,d=170;for(const n of D.pn){if(want&&!lit&&!want.has(n.i))continue;const q=(px(n)-X)**2+(py(n)-Y)**2-rad(n)**2*1.5;if(q<d&&(!lit||q<60||lit.A.has(n.i)||lit.B.has(n.i))){d=q;b=n.i}}return b};
 function zoom(f,X=W/2,Y=H/2){const k=Math.max(1,Math.min(14,V.k*f));f=k/V.k;V=k==1?{k:1,x:0,y:0}:{k,x:X-(X-V.x)*f,y:Y-(Y-V.y)*f};$('zr').hidden=k==1;document.body.classList.toggle('near',k>1);$('b').style.touchAction=k==1?'pan-y':'none';redraw()}
 $('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zr').onclick=()=>zoom(0);
 const P=new Map();let moved=0,gap=0;const loc=e=>{const r=$('b').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -127,8 +141,28 @@ $('b').addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.
 $('b').onpointerdown=e=>{P.set(e.pointerId,loc(e));moved=0;gap=0;$('b').setPointerCapture(e.pointerId)};
 $('b').onpointermove=e=>{if(!D)return;const l=loc(e),o=P.get(e.pointerId),t=$('tip');
  if(o){P.set(e.pointerId,l);if(P.size==2){const[a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoom(g/gap,(a[0]+b[0])/2,(a[1]+b[1])/2);gap=g;moved=99}else{moved+=Math.abs(l[0]-o[0])+Math.abs(l[1]-o[1]);if(V.k>1&&moved>4){V.x+=l[0]-o[0];V.y+=l[1]-o[1];redraw()}}t.style.opacity=0;return}
- const i=at(...l);$('b').classList.toggle('dot',i>=0);if(i<0){t.style.opacity=0;return}const n=N[i];t.innerHTML=`<b>${esc(n[0])}</b><br>${esc([D.c[n[3]],n[4]].filter(Boolean).join(', '))}<br>${pl(n[7],'patented descendant')}, ${pl(HY[i].length,'hybrid')}`;t.style.left=Math.min(e.clientX+14,innerWidth-280)+'px';t.style.top=Math.min(e.clientY+16,innerHeight-90)+'px';t.style.opacity=1};
+ const i=at(...l);$('b').classList.toggle('dot',i>=0);if(i<0){t.style.opacity=0;return}const n=N[i];t.innerHTML=`<b>${esc(n[0])}</b><br>${esc([D.c[n[3]],n[4]].filter(Boolean).join(', '))}<br>${pl(n[7],'patented descendant')}, ${pl(HY[i].length,'hybrid')}${by?`<br>${esc(by.name)}: ${val(by,i)}`:''}`;t.style.left=Math.min(e.clientX+14,innerWidth-280)+'px';t.style.top=Math.min(e.clientY+16,innerHeight-90)+'px';t.style.opacity=1};
 $('b').onpointerup=e=>{const l=loc(e);if(P.delete(e.pointerId)&&moved<7&&D){const i=at(...l);if(i>=0)pick(i);else if(lit)close()}};$('b').onpointercancel=e=>P.delete(e.pointerId);$('b').onpointerleave=()=>$('tip').style.opacity=0;
+// Coloring and filtering by a recorded value
+const val=(t,i)=>t.values[i]==null?'not recorded':t.values[i]+(t.unit?' '+t.unit:''),title=t=>t.name+(t.key[0]=='h'?' in test hybrids':'');
+function key(){if(!by){$('key').innerHTML=[...GN,'Other Non-Stiff Stalk'].map((s,g)=>`<span><i class="d" style="background:${COL[g]}"></i>${s}</span>`).join('');return}
+ const s=by.steps,n=s.length,off=RAMP.length-1-n,none=D.pn.filter(q=>by.values[q.i]==null).length,rate=by.unit=='of 9',to=(a,b)=>by.whole?(b-1==a?a:a+' to '+(b-1)):a+' to '+b;
+ $('key').innerHTML=`<b>${esc(title(by))}${rate?', 9 is most resistant':by.unit?', '+esc(by.unit):''}</b>`+[...Array(n+1)].map((_,k)=>`<span><i class="d" style="background:${RAMP[k+off]}"></i>${k==0?(rate&&by.whole?to(1,s[0]):'Under '+s[0]):k==n?(rate&&by.whole?s[n-1]:s[n-1]+' or more'):to(s[k-1],s[k])}</span>`).join('')+`<span><i class="d" style="background:${NONE}"></i>Not recorded: ${fmt(none)} of ${fmt(D.pn.length)} lines</span>`}
+const options=skip=>{let h='',g;for(const t of D.layers){if(skip?.includes(t.key))continue;if(t.group!=g){h+=(g?'</optgroup>':'')+`<optgroup label="${esc(t.group)}">`;g=t.group}h+=`<option value="${t.key}">${esc(t.name)} (${fmt(Object.keys(t.values).length)})</option>`}return h+'</optgroup>'};
+const listed=i=>N[i][5]!=7,active=()=>free||rows.some(r=>r.lo!=''||r.hi!=''||r.t.key!='rm');
+function sift(){const on=active(),use=rows.filter(r=>r.lo!=''||r.hi!=''||r.t.key!='rm');let hits=[];const gone=use.map(()=>0);
+ if(on)N.forEach((n,i)=>{if(!listed(i)||free&&![3,4,5].includes(n[5]))return;let good=true;use.forEach((r,k)=>{const v=r.t.values[i];if(v==null){gone[k]++;good=false}else if(r.lo!=''&&v<+r.lo||r.hi!=''&&v>+r.hi)good=false});if(good)hits.push(i)});
+ want=on?new Set(hits):null;hits.sort((a,b)=>N[b][7]-N[a][7]);const off=hits.filter(i=>!ok(i)).length;
+ $('fb').classList.toggle('on',on);$('fb').textContent=on?pl(hits.length,'match','matches'):'Filter lines';
+ const q=new URLSearchParams();if(free)q.set('free',1);use.forEach(r=>q.append('trait',[r.t.key,r.lo,r.hi].join(':')));
+ $('res').innerHTML=on?`<p><b>${pl(hits.length,'line matches','lines match')}</b>${off?`, ${fmt(off)} of them not on the map because their side is not known`:''}.</p>${use.map((r,k)=>gone[k]?`<p class="note">Left out: ${pl(gone[k],'line')} with nothing recorded for ${esc(title(r.t))}.</p>`:'').join('')}${hits.slice(0,8).map(i=>`<div class="hit">${ln(i)}<span>${esc(use.map(r=>val(r.t,i)).join(', ')||ST[N[i][5]])}</span></div>`).join('')}${hits.length?`<a class="more" style="display:inline-block;text-decoration:none" href="/Catalog?${q}">Open all in a table</a> `:''}<button class="more" id="clr">Clear</button>`:'<p class="note">Lines that match stay lit on the map. The rest fade.</p>';redraw()}
+function form(){$('flt').innerHTML=`<h2>Filter lines<button id="fx" aria-label="Close filters">×</button></h2><label class="ck"><input type="checkbox" id="fr"${free?' checked':''}>No patent or certificate in force</label><div class="rg" style="margin:4px 0 2px"><span></span><small>From</small><small>To</small></div>${rows.map((r,k)=>{const v=Object.values(r.t.values),a=v.reduce((p,c)=>Math.min(p,c)),b=v.reduce((p,c)=>Math.max(p,c));return`<div class="rg" data-r="${k}"><span>${esc(title(r.t))}<small>${esc(r.t.unit=='of 9'?'9 is most resistant':r.t.unit)}</small></span><input type="number" step="any" data-e="lo" aria-label="${esc(title(r.t))}, lowest" placeholder="${a}" value="${r.lo}"><input type="number" step="any" data-e="hi" aria-label="${esc(title(r.t))}, highest" placeholder="${b}" value="${r.hi}">${k?`<button data-del="${k}" aria-label="Remove ${esc(r.t.name)}">×</button>`:''}</div>`}).join('')}<select id="add" aria-label="Add a trait"><option value="">Add a trait…</option>${options(rows.map(r=>r.t.key))}</select><div id="res" aria-live="polite"></div>`;sift()}
+const opened=on=>{$('flt').hidden=!on;$('fb').setAttribute('aria-expanded',on)};
+$('fb').onclick=()=>{if($('flt').hidden){form();opened(true)}else opened(false)};
+$('by').onchange=()=>{by=D.layers.find(t=>t.key==$('by').value)||null;key();size()};
+$('flt').oninput=e=>{const r=e.target.closest('[data-r]');if(r){rows[+r.dataset.r][e.target.dataset.e]=e.target.value;sift()}else if(e.target.id=='fr'){free=e.target.checked;sift()}};
+$('flt').onchange=e=>{if(e.target.id!='add'||!e.target.value)return;const t=D.layers.find(t=>t.key==e.target.value);rows.push({t,lo:'',hi:''});by=t;$('by').value=t.key;key();size();form();$('flt').querySelector(`[data-r="${rows.length-1}"] input`).focus()};
+$('flt').onclick=e=>{const d=e.target.closest('[data-del]');if(d){rows.splice(+d.dataset.del,1);form()}else if(e.target.id=='fx')opened(false);else if(e.target.id=='clr'){free=false;rows=[{t:D.layers[0],lo:'',hi:''}];form()}else if(e.target.closest('[data-i]')&&innerWidth<=820)opened(false)};
 let hi=0,Q=[];const show=()=>{$('hits').hidden=!Q.length;$('hits').innerHTML=Q.map((i,k)=>`<li data-h="${i}" aria-selected="${k==hi}">${esc(N[i][0])}<span>${esc([N[i][2]<3?GN[N[i][2]]:'',N[i][4]||''].filter(Boolean).join(', '))}</span></li>`).join('')};
 $('q').oninput=()=>{if(!D)return;const q=$('q').value.trim().toUpperCase();hi=0;Q=q?N.map((n,i)=>[n[0].toUpperCase(),i]).filter(a=>a[0].includes(q)).sort((a,b)=>(b[0]==q)-(a[0]==q)||b[0].startsWith(q)-a[0].startsWith(q)||N[b[1]][7]-N[a[1]][7]).slice(0,8).map(a=>a[1]):[];show()};
 const take=i=>{Q=[];show();$('q').value='';$('q').blur();pick(i)};
@@ -142,8 +176,8 @@ $('home').onclick=()=>{zoom(0);close()};
 $('panel').onpointerover=e=>{const x=$('ear');if(!x)return;const b=e.target.closest('[data-b]')?.dataset.b;x.classList.toggle('on',b!=null);x.querySelectorAll('[data-b]').forEach(q=>q.classList.toggle('hit',q.dataset.b===b))};
 (window.GALAXY?Promise.resolve(GALAXY):fetch('galaxy.json').then(r=>r.json())).then(d=>{D=d;N=d.n;up=N.map(()=>[]);down=N.map(()=>[]);HY=N.map(()=>[]);N.forEach((n,i)=>n.i=i);for(const[p,c]of d.e){up[c].push(p);down[p].push(c)}
  for(const h of d.h)for(const j of new Set([h[1],h[2]]))if(typeof j=='number')HY[j].push(h);HY.forEach(a=>a.sort((x,y)=>!!y[4]-!!x[4]||y[3]-x[3]));
- d.pn=N.filter(n=>n[12]!=null);d.pe=d.e.filter(([a,b])=>ok(a)&&ok(b)&&N[a][1]==N[b][1]);d.top=[...d.pn].sort((a,b)=>/^(B73|Mo17)$/.test(b[0])-/^(B73|Mo17)$/.test(a[0])||b[7]-a[7]);
+ $('by').insertAdjacentHTML('beforeend',options());rows=[{t:d.layers[0],lo:'',hi:''}];d.pn=N.filter(n=>n[12]!=null);d.pe=d.e.filter(([a,b])=>ok(a)&&ok(b)&&N[a][1]==N[b][1]);d.top=[...d.pn].sort((a,b)=>/^(B73|Mo17)$/.test(b[0])-/^(B73|Mo17)$/.test(a[0])||b[7]-a[7]);
  $('sub').textContent=`Each dot is an inbred, oldest at the centre. The threads are hybrids. Where both parents' sides are known, ${fmt(d.pp[0])} of ${fmt(d.pp[0]+d.pp[1])} patented hybrids cross the gap.`;
- new ResizeObserver(size).observe($('stage'));document.fonts?.ready.then(redraw)}).catch(()=>{$('sub').textContent='The line data did not load. Reload the page to try again.'});
+ key();new ResizeObserver(size).observe($('stage'));document.fonts?.ready.then(redraw)}).catch(()=>{$('sub').textContent='The line data did not load. Reload the page to try again.'});
 }
 </script></body></html>

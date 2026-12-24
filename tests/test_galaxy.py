@@ -68,3 +68,17 @@ def test_text_from_the_database_cannot_close_the_script(data):
     page = galaxy_html({**data, "n": [["</script><b>", *data["n"][0][1:]]]})
     payload = re.search(r"window\.GALAXY=(.*?)</script>", page, re.S).group(1)
     assert json.loads(payload)["n"][0][0] == "</script><b>"
+
+
+def test_every_colour_layer_has_rising_steps_and_real_lines(data):
+    layers = data["layers"]
+    assert layers[0]["key"] == "rm"
+    for layer in layers:
+        steps, values = layer["steps"], layer["values"]
+        assert 1 <= len(steps) <= 4 and steps == sorted(set(steps)), layer["key"]
+        assert all(0 <= i < len(data["n"]) for i in values)
+
+
+def test_a_rating_is_coloured_on_fixed_steps_so_the_same_colour_means_the_same_score(data):
+    ratings = [x for x in data["layers"] if x["unit"] == "of 9"]
+    assert ratings and all(x["steps"] == [3, 5, 7, 9] for x in ratings)

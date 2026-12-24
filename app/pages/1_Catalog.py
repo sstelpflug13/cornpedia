@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +19,39 @@ theme.apply("All lines · Cornpedia")
 conn = require_conn()
 st.title("All lines")
 
+RATING_OR_TRAIT = {
+    "maturity_rm": "Relative maturity, days",
+    **{"t_" + code: trait.name + (", {}".format(trait.unit) if trait.unit else "")
+       for table in (PLANT, EAR) for code, trait in table.items()},
+    **{"t_" + code: trait.name + ", of 9" for code, trait in DISEASE.items()},
+    **{"h_" + code: "{} in test hybrids, {}".format(trait.name, trait.unit) for code, trait in HYBRID.items()},
+}
+
+
+def filters_from_link() -> None:
+    """The home page links here with ?free=1&trait=key:low:high. Read it once per link."""
+    asked = (st.query_params.get("free"), tuple(st.query_params.get_all("trait")))
+    if asked == (None, ()) or st.session_state.get("filters_link") == asked:
+        return
+    st.session_state["filters_link"] = asked
+    st.session_state["protection_ended"] = asked[0] == "1"
+    traits = {}
+    for part in asked[1]:
+        key, low, high = (part.split(":") + ["", ""])[:3]
+        key = "maturity_rm" if key == "rm" else key
+        if key not in RATING_OR_TRAIT:
+            continue
+        try:
+            traits[key] = (float(low) if low else None, float(high) if high else None)
+        except ValueError:
+            continue
+    st.session_state["trait_filters"] = list(traits)
+    for key, (low, high) in traits.items():
+        st.session_state["low_" + key], st.session_state["high_" + key] = low, high
+
+
+filters_from_link()
+
 q = st.text_input("Search by name, other name or pedigree", placeholder="B73, PHZ51, P3737…")
 c1, c2, c3, c4 = st.columns(4)
 statuses = c1.multiselect(
@@ -27,7 +61,7 @@ statuses = c1.multiselect(
 hets = c2.multiselect("Heterotic group", distinct_values(conn, "heterotic_primary"))
 pools = c3.multiselect("Side", ["SS", "NSS", "mixed", "unknown"])
 usable = c4.checkbox(
-    "Protection ended", value=False,
+    "Protection ended", key="protection_ended",
     help="Off-patent, ex-PVP or never-protected, going by the records held here. "
     "Lines with no record are left out. Not legal advice: check the patent itself before use.",
 )
@@ -71,6 +105,31 @@ if usable and not df.empty:
     if statuses:
         allow &= set(statuses)
     df = df[df["protection_status"].isin(allow)]
+
+asked = st.multiselect(
+    "Measured traits", list(RATING_OR_TRAIT), format_func=RATING_OR_TRAIT.get,
+    key="trait_filters", placeholder="Add a trait, such as relative maturity or Goss's wilt",
+)
+if asked and not df.empty:
+    considered = len(df)
+    columns = st.columns(3)
+    missing = []
+    for k, key in enumerate(asked):
+        values = pd.to_numeric(df[key], errors="coerce") if key in df else pd.Series(float("nan"), df.index)
+        missing.append("{:,} have nothing recorded for {}".format(int(values.isna().sum()), RATING_OR_TRAIT[key].split(",")[0]))
+        with columns[k % 3]:
+            st.markdown(RATING_OR_TRAIT[key])
+            a, b = st.columns(2)
+            low = a.number_input("From", value=None, key="low_" + key, placeholder="Any", format="%g")
+            high = b.number_input("To", value=None, key="high_" + key, placeholder="Any", format="%g")
+        keep = values.notna()
+        if low is not None:
+            keep &= values >= low
+        if high is not None:
+            keep &= values <= high
+        df = df[keep.reindex(df.index)]
+    st.caption("Lines with nothing recorded are left out. Of {:,} lines, {}.".format(
+        considered, missing[0]) + "".join(" Of those left, {}.".format(m) for m in missing[1:]))
 
 cov = coverage_stats(conn)
 st.caption(
@@ -134,7 +193,7 @@ if df is None or df.empty:
     st.stop()
 
 every = st.toggle("Show trait and trial columns", value=False)
-core = preferred[:preferred.index("inventor")] + ["slug"]
+core = [*preferred[:4], *(c for c in asked if c != "maturity_rm"), *preferred[4:preferred.index("inventor")], "slug"]
 have = [c for c in (preferred if every else core) if c in df.columns and (c == "slug" or df[c].notna().any())]
 show = df[have].reset_index(drop=True)
 pretty = show.rename(columns={k: rename[k] for k in have if k in rename})
