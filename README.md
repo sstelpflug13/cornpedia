@@ -45,7 +45,7 @@ python -m cornpedia.ingest.build
 - Searchable catalog with protection, heterotic group, RM, assignee/origin, progeny and hybrid counts
 - Inbred dossier: pedigree network, patent/PVP timeline, progeny list, hybrid partners, extracted traits, breeding cards
 - Compare 2–4 lines (shared founders, trait overlay, complementarity proxy)
-- Pedigree explorer with status / group / descendant filters
+- Pedigree explorer: ancestor and descendant trees, and which lines trace to a Pioneer commercial hybrid
 - Founder contribution + genetic-bottleneck view (B73, Mo17, …)
 - Heterotic pairing heatmap + ranked complementary partners
 - County adaptation choropleth (illustrative G×E)

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import html
+import json
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
-from cornpedia.queries import unique_parents
+from cornpedia.queries import is_curated_edge, unique_children, unique_parents
 
 CARD_W = 208
 CARD_H = 82
@@ -26,6 +27,8 @@ GEN_LABEL = {
     6: "4×g",
     7: "5×g",
 }
+
+GEN_LABEL_DOWN = {0: "this", 1: "children", 2: "grandch.", 3: "great", 4: "2×g"}
 
 ROLE_SHORT = {
     "female": "♀",
@@ -71,7 +74,12 @@ class FTNode:
     contrib: Optional[float] = None
     x: float = 0.0
     y: float = 0.0
+    # Next generation away from the focus: parents in an ancestor tree,
+    # children in a descendant tree.
     parents: List["FTNode"] = field(default_factory=list)
+    curated: bool = False  # link to the focus side is our reading, not published
+    note: str = ""
+    hybrid_share: float = 0.0  # expected share from named commercial hybrids
 
 
 def _line_to_node(rec: dict, role: str = "focus", contrib=None) -> FTNode:
@@ -89,6 +97,7 @@ def _line_to_node(rec: dict, role: str = "focus", contrib=None) -> FTNode:
         pedigree_raw=rec.get("pedigree_raw"),
         role=role,
         contrib=contrib if contrib is not None else rec.get("contribution"),
+        note=rec.get("raw_token") or "",
     )
 
 
@@ -115,6 +124,7 @@ def build_ancestor_tree(conn, focus: dict, max_depth: int = 7) -> FTNode:
         kids: List[FTNode] = []
         for rec in raw:
             child = _line_to_node(rec, role=rec.get("role") or "unknown")
+            child.curated = is_curated_edge(rec, child.name, node.pedigree_raw)
             walk(child, depth + 1, trail)
             kids.append(child)
         node.parents = kids
@@ -122,6 +132,43 @@ def build_ancestor_tree(conn, focus: dict, max_depth: int = 7) -> FTNode:
     walk(root, 0, set())
     _pack_leaves(root, [0.0])
     return root
+
+
+def build_descendant_tree(
+    conn, focus: dict, max_depth: int = 2, max_children: int = 6
+) -> FTNode:
+    """Focus at generation 0; walk to the lines bred from it.
+
+    Popular parents have dozens of children, so each card shows its most-used
+    ones and a "+N more" card for the rest.
+    """
+    root = _line_to_node(dict(focus, contribution=None))
+
+    def walk(node: FTNode, depth: int, trail: set) -> None:
+        if depth >= max_depth:
+            return
+        trail = trail | {node.id}
+        found = [r for r in unique_children(conn, node.id) if r["id"] not in trail]
+        for rec in found[:max_children]:
+            child = _line_to_node(rec, role=rec["role"])
+            child.curated = is_curated_edge(rec, node.name, child.pedigree_raw)
+            walk(child, depth + 1, trail)
+            node.parents.append(child)
+        if len(found) > max_children:
+            node.parents.append(
+                FTNode(id=-1, slug="", name="+{} more".format(len(found) - max_children),
+                       role="more")
+            )
+
+    walk(root, 0, set())
+    _pack_leaves(root, [0.0])
+    return root
+
+
+def mark_hybrid_shares(root: FTNode, share_of: Callable[[int], float]) -> None:
+    for node in tree_nodes(root):
+        if node.role != "more":
+            node.hybrid_share = share_of(node.id)
 
 
 def _pack_leaves(node: FTNode, counter: List[float], depth: int = 0) -> None:
@@ -164,25 +211,33 @@ def tree_nodes(root: FTNode) -> List[FTNode]:
     return acc
 
 
+def _x_scale(root: FTNode, width: int) -> Callable[[FTNode], float]:
+    """Card centre in pixels. Half a card is kept clear at both ends."""
+    xs = [n.x for n in tree_nodes(root)]
+    lo, span = min(xs), max(xs) - min(xs)
+    left = LABEL_W + PAD_X + CARD_W / 2.0
+    right = width - PAD_X - CARD_W / 2.0
+    if span <= 0:
+        return lambda n: (left + right) / 2.0
+    return lambda n: left + (n.x - lo) / span * (right - left)
+
+
 def tree_svg(
     root: FTNode,
     query_key: str = "slug",
     page: str = "0_Dossier",
     wrap: bool = True,
+    descend: bool = False,
 ) -> str:
-    """SVG family tree: founders at the top, focus at the bottom. Cards are links."""
-    width, height, nodes, depth = _canvas_size(root)
-    xs = [n.x for n in nodes] or [0.5]
-    xspan = max(xs) - min(xs) if len(xs) > 1 else 1.0
-    xmin = min(xs)
+    """SVG family tree; older lines are always above younger ones. Cards are links.
 
-    def px(n: FTNode) -> float:
-        if xspan <= 0:
-            return LABEL_W + (width - LABEL_W) / 2.0
-        return LABEL_W + PAD_X + ((n.x - xmin) / max(xspan, 1e-6)) * (width - LABEL_W - PAD_X * 2)
+    ``descend`` puts the focus at the top with its descendants below it.
+    """
+    width, height, nodes, depth = _canvas_size(root)
+    px = _x_scale(root, width)
 
     def py(n: FTNode) -> float:
-        return PAD_Y + (depth - n.y) * ROW_H
+        return PAD_Y + (n.y if descend else depth - n.y) * ROW_H
 
     parts = [
         '<svg class="ft-svg" viewBox="0 0 {} {}" width="{}" height="{}" '
@@ -191,7 +246,7 @@ def tree_svg(
         )
     ]
     for g in range(depth + 1):
-        yy = PAD_Y + (depth - g) * ROW_H
+        yy = PAD_Y + (g if descend else depth - g) * ROW_H
         parts.append(
             '<rect x="0" y="{:.1f}" width="{}" height="{}" fill="{}" />'.format(
                 yy, width, ROW_H,
@@ -201,18 +256,20 @@ def tree_svg(
         parts.append(
             '<text x="10" y="{:.1f}" fill="#9AAB9C" font-family="IBM Plex Mono,monospace" '
             'font-size="12" letter-spacing="1.2">{}</text>'.format(
-                yy + CARD_H / 2.0 + 4, html.escape(GEN_LABEL.get(g, "g{}".format(g)))
+                yy + CARD_H / 2.0 + 4, html.escape((GEN_LABEL_DOWN if descend else GEN_LABEL).get(g, "g{}".format(g)))
             )
         )
     for n in nodes:
-        x1, y1 = px(n), py(n)
         for p in n.parents:
-            x0, y0 = px(p), py(p)
+            older, younger = (n, p) if descend else (p, n)
+            x0, y0 = px(older), py(older)
+            x1, y1 = px(younger), py(younger)
             color = ROLE_COLOR.get(p.role, "#6B7280")
             mid = (y0 + CARD_H + y1) / 2.0
             parts.append(
                 '<path d="M {x0:.1f} {y0:.1f} C {x0:.1f} {m:.1f}, {x1:.1f} {m:.1f}, {x1:.1f} {y1:.1f}" '
-                'fill="none" stroke="{c}" stroke-width="2.1" opacity="0.9"/>'.format(
+                'fill="none" stroke="{c}" stroke-width="2.1" opacity="0.9"{dash}/>'.format(
+                    dash=' stroke-dasharray="7 6"' if p.curated else "",
                     x0=x0, y0=y0 + CARD_H, x1=x1, y1=y1, m=mid, c=color
                 )
             )
@@ -224,6 +281,8 @@ def tree_svg(
         klass = "ft-card"
         if focus:
             klass += " ft-focus"
+        if n.role == "more":
+            klass += " ft-more"
         if pool == "SS":
             klass += " ft-ss"
         elif pool == "NSS":
@@ -247,25 +306,32 @@ def tree_svg(
             )
         )
         role = ""
-        if n.role not in {"focus", "unknown"}:
+        if n.role not in {"focus", "unknown", "more"}:
             short = ROLE_SHORT.get(n.role, n.role)
             if n.contrib is not None and abs(float(n.contrib) - 0.5) > 0.02:
                 role = "{} {:.0%}".format(short, float(n.contrib))
             else:
                 role = short
+        hybrid = ""
+        if n.hybrid_share > 0:
+            hybrid = '<span class="ft-hyb">hybrid {:.0%}</span>'.format(n.hybrid_share)
+        tip = n.pedigree_raw or n.name
+        if n.curated:
+            tip += "\nCurated link, not in the published pedigree: " + n.note
         inner = (
             '<a class="{klass}" href="{href}" target="_top" title="{title}">'
             '<span class="ft-name">{name}</span>'
-            '<span class="ft-meta"><i style="background:{dot}"></i>{meta}</span>'
-            '{role}</a>'
+            '{meta}{role}</a>'
         ).format(
             klass=klass,
             href=href,
-            title=html.escape(n.pedigree_raw or n.name),
+            title=html.escape(tip),
             name=html.escape(n.name),
-            dot=dot,
-            meta=html.escape(meta),
-            role='<span class="ft-role">{}</span>'.format(html.escape(role)) if role else "",
+            meta="" if n.role == "more" else (
+                '<span class="ft-meta"><i style="background:{}"></i>{}</span>'.format(
+                    dot, html.escape(meta))),
+            role='<span class="ft-role">{}{}</span>'.format(html.escape(role), hybrid)
+            if role or hybrid else "",
         )
         parts.append(
             '<foreignObject x="{x:.1f}" y="{y:.1f}" width="{w}" height="{h}">'
@@ -279,7 +345,16 @@ def tree_svg(
     return svg
 
 
-def _viewer_html(svg: str, canvas_w: int, canvas_h: int, stage_h: int) -> str:
+def _viewer_html(
+    svg: str,
+    canvas_w: int,
+    canvas_h: int,
+    stage_h: int,
+    focus_x: float = 0.0,
+    focus_y: float = 0.0,
+    reach: float = CARD_W / 2.0,
+    trail_key: Optional[str] = None,
+) -> str:
     """Self-contained pan/zoom stage. Card links rewrite onto the parent page URL."""
     return """<!DOCTYPE html>
 <html><head><meta charset="utf-8"/>
@@ -368,7 +443,10 @@ def _viewer_html(svg: str, canvas_w: int, canvas_h: int, stage_h: int) -> str:
   .ft-role {{
     font-family: "IBM Plex Mono", monospace;
     font-size: 11px; color: #C6F54A; margin-top: 0.1rem;
+    display: flex; gap: 0.5rem; align-items: center;
   }}
+  .ft-hyb {{ color: #0A100E; background: #FFB454; border-radius: 4px; padding: 0 0.3rem; }}
+  a.ft-more {{ border-style: dashed; opacity: 0.75; pointer-events: none; }}
 </style></head><body>
 <div class="stage">
   <div class="toolbar">
@@ -388,7 +466,10 @@ def _viewer_html(svg: str, canvas_w: int, canvas_h: int, stage_h: int) -> str:
   const readout = document.getElementById("readout");
   const cw = {cw}, ch = {ch};
   let scale = 1, tx = 18, ty = 16;
-  const MIN = 0.35, MAX = 2.4;
+  const MIN = 0.12, MAX = 2.4;
+  const READABLE = 0.8;  // below this the names are too small to read
+  const focus = {{ x: {fx}, y: {fy}, reach: {reach} }};
+  const trailKey = {trail};
   function apply() {{
     world.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
     readout.textContent = Math.round(scale * 100) + "%";
@@ -399,6 +480,17 @@ def _viewer_html(svg: str, canvas_w: int, canvas_h: int, stage_h: int) -> str:
     scale = Math.max(MIN, s);
     tx = Math.max(12, (r.width - cw * scale) / 2);
     ty = Math.max(12, (r.height - ch * scale) / 2);
+    apply();
+  }}
+  // Open with the whole tree in view. When that is too small to read, centre on
+  // the focus, zoomed so that its closest relatives still show.
+  function start() {{
+    fit();
+    if (scale >= READABLE) return;
+    const r = vp.getBoundingClientRect();
+    scale = Math.max(scale, Math.min(READABLE, (r.width / 2 - 12) / focus.reach));
+    tx = r.width / 2 - focus.x * scale;
+    ty = Math.min(12, Math.max(r.height - 36 - ch * scale, r.height / 2 - focus.y * scale));
     apply();
   }}
   function zoomAt(cx, cy, factor) {{
@@ -448,17 +540,32 @@ def _viewer_html(svg: str, canvas_w: int, canvas_h: int, stage_h: int) -> str:
       try {{
         const parent = new URL(window.parent.location.href);
         const q = new URLSearchParams(href.slice(1));
+        if (trailKey && parent.searchParams.get("slug")) {{
+          const trail = (parent.searchParams.get(trailKey) || "").split(",").filter(Boolean);
+          trail.push(parent.searchParams.get("slug"));
+          parent.searchParams.set(trailKey, trail.slice(-20).join(","));
+          parent.searchParams.delete("cross");
+        }}
         q.forEach((v, k) => parent.searchParams.set(k, v));
-        window.parent.location.href = parent.toString();
+        // The iframe sandbox forbids navigating the page from in here, so let a
+        // link that belongs to the page do it.
+        const link = window.parent.document.createElement("a");
+        link.href = parent.toString();
+        window.parent.document.body.appendChild(link);
+        link.click();
+        link.remove();
       }} catch (err) {{
         window.top.location.search = href;
       }}
     }});
   }});
-  apply();
+  start();
 }})();
 </script>
-</body></html>""".format(svg=svg, cw=int(canvas_w), ch=int(canvas_h), sh=int(stage_h))
+</body></html>""".format(
+        svg=svg, cw=int(canvas_w), ch=int(canvas_h), sh=int(stage_h),
+        fx=round(focus_x, 1), fy=round(focus_y, 1), reach=round(reach, 1), trail=json.dumps(trail_key),
+    )
 
 
 def render_zoomable_tree(
@@ -466,18 +573,34 @@ def render_zoomable_tree(
     query_key: str = "slug",
     page: str = "0_Dossier",
     height: Optional[int] = None,
+    descend: bool = False,
+    trail_key: Optional[str] = None,
 ) -> None:
-    """Full-stage family tree with wheel zoom, drag pan, and clickable cards."""
-    import streamlit.components.v1 as components
+    """Full-stage family tree with wheel zoom, drag pan, and clickable cards.
 
-    canvas_w, canvas_h, _nodes, _depth = _canvas_size(root)
-    svg = tree_svg(root, query_key=query_key, page=page, wrap=False)
-    stage_h = int(height) if height else 780
-    components.html(
-        _viewer_html(svg, canvas_w, canvas_h, stage_h),
-        height=stage_h,
-        scrolling=False,
+    With ``trail_key``, clicking a card also records the line it left in that
+    query parameter, so the page can offer a way back.
+    """
+    import streamlit as st
+
+    canvas_w, canvas_h, _nodes, depth = _canvas_size(root)
+    px = _x_scale(root, canvas_w)
+    svg = tree_svg(root, query_key=query_key, page=page, wrap=False, descend=descend)
+    # A shallow tree does not need the full stage.
+    stage_h = min(int(height) if height else 780, canvas_h + 60)
+    page_html = _viewer_html(
+        svg, canvas_w, canvas_h, stage_h,
+        focus_x=px(root),
+        focus_y=PAD_Y + (0 if descend else depth) * ROW_H + CARD_H / 2.0,
+        reach=CARD_W / 2.0 + max((abs(px(n) - px(root)) for n in root.parents), default=0.0),
+        trail_key=trail_key,
     )
+    if hasattr(st, "iframe"):
+        st.iframe(page_html, height=stage_h)
+    else:  # Streamlit before st.iframe
+        import streamlit.components.v1 as components
+
+        components.html(page_html, height=stage_h, scrolling=False)
 
 
 def partner_strip_html(
@@ -510,12 +633,13 @@ def partner_strip_html(
                 q.append("cross={}".format(html.escape(slug, quote=True)))
             href = "?" + "&".join(q) if q else "#"
         bits.append(
-            '<a class="ft-hy{sel} {pool}" href="{href}">'
+            '<a class="ft-hy{sel} {klass}" href="{href}">'
             '<span class="ft-name">{name}</span>'
             '<span class="ft-meta">{pool} {het} · {n} hybrid(s) · {st}</span>'
             "</a>".format(
                 sel=sel,
-                pool="ft-ss" if pool == "SS" else "ft-nss" if pool == "NSS" else "",
+                klass="ft-ss" if pool == "SS" else "ft-nss" if pool == "NSS" else "",
+                pool=html.escape(pool),
                 href=href,
                 name=name,
                 het=het,

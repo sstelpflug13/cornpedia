@@ -68,3 +68,11 @@ def cached_enriched_catalog():
         return None
     df = inbred_catalog(conn, hide_stubs=True, hide_g2f_context=True)
     return enrich_catalog(conn, df)
+
+
+@st.cache_resource(show_spinner=False)
+def cached_hybrid_origins():
+    """Index of which lines trace to a commercial hybrid (~0.1 s to build)."""
+    from cornpedia.hybrid_origins import HybridOrigins
+
+    return HybridOrigins.from_conn(get_conn())

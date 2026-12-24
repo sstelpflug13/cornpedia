@@ -302,19 +302,93 @@ def commercial_crosses(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame
     return df
 
 
+_ROLE_RANK = {
+    "female": 0, "male": 1, "recurrent": 2, "donor": 3,
+    "constituent": 4, "derived": 5, "capture": 6,
+}
+
+
+def is_curated_edge(rec: dict, parent_name: str, child_pedigree: Optional[str]) -> bool:
+    """True when the link is our reading, not what the published pedigree says.
+
+    Covers the hand-added capture edges and ``PXXXX Selection`` tokens that were
+    pointed at an inbred parent of the hybrid. A capture edge that repeats a
+    published pedigree (3IIH6 is listed as ``P3737``) is not curated.
+    """
+    if parent_name and parent_name.upper() in (child_pedigree or "").upper():
+        return False
+    note = rec.get("raw_token") or ""
+    return (
+        rec.get("source_code") == "industry_captures"
+        or "female of Pioneer" in note
+        or "self of Pioneer" in note
+    )
+
+
+def unique_children(conn: sqlite3.Connection, parent_id: int) -> List[dict]:
+    """Lines bred directly from this one, most-used first; one row per child."""
+    rows = conn.execute(
+        """
+        SELECT i.id, e.role, e.contribution, i.display_name, i.slug, i.pool,
+               i.protection_status, i.heterotic_primary, i.maturity_rm,
+               i.pedigree_raw, i.germplasm_origin, i.is_stub,
+               i.n_patented_descendants, i.n_commercial_hybrids,
+               e.raw_token, s.code AS source_code
+        FROM pedigree_edges e
+        JOIN inbreds i ON i.id = e.child_id
+        LEFT JOIN sources s ON s.id = e.source_id
+        WHERE e.parent_id=? AND e.child_id != e.parent_id
+          AND e.role IN ('female','male','recurrent','donor','constituent','derived','capture')
+        """,
+        (parent_id,),
+    ).fetchall()
+    best = {}
+    for r in rows:
+        rec = dict(r)
+        prev = best.get(rec["id"])
+        if prev is None or _ROLE_RANK[rec["role"]] < _ROLE_RANK[prev["role"]]:
+            best[rec["id"]] = rec
+    return sorted(
+        best.values(),
+        key=lambda r: (-r["n_patented_descendants"], -r["n_commercial_hybrids"], r["display_name"]),
+    )
+
+
+def descendants(conn: sqlite3.Connection, inbred_id: int, max_depth: int = 12) -> List[dict]:
+    """Every line bred from this one, with the fewest generations to reach it.
+
+    Unnamed crosses (``A / B`` stubs) are walked through but not listed.
+    """
+    seen = {inbred_id}
+    frontier, out = [inbred_id], []
+    for generation in range(1, max_depth + 1):
+        following = []
+        for pid in frontier:
+            for rec in unique_children(conn, pid):
+                if rec["id"] in seen:
+                    continue
+                seen.add(rec["id"])
+                following.append(rec["id"])
+                if not rec["is_stub"]:
+                    out.append({**rec, "generation": generation})
+        frontier = following
+        if not frontier:
+            break
+    return out
+
+
 def unique_parents(conn: sqlite3.Connection, child_id: int) -> List[dict]:
     """Deduped parents; female/male win over duplicate donor/recurrent rows."""
-    rank = {
-        "female": 0, "male": 1, "recurrent": 2, "donor": 3,
-        "constituent": 4, "derived": 5, "capture": 6,
-    }
+    rank = _ROLE_RANK
     rows = conn.execute(
         """
         SELECT e.parent_id, e.role, e.contribution, e.parent_name,
                i.display_name, i.slug, i.pool, i.protection_status,
-               i.heterotic_primary, i.maturity_rm, i.pedigree_raw, i.usage
+               i.heterotic_primary, i.maturity_rm, i.pedigree_raw, i.usage,
+               e.raw_token, s.code AS source_code
         FROM pedigree_edges e
         LEFT JOIN inbreds i ON i.id = e.parent_id
+        LEFT JOIN sources s ON s.id = e.source_id
         WHERE e.child_id=? AND e.parent_id IS NOT NULL
           AND e.role IN ('female','male','recurrent','donor','constituent','derived','capture')
         """,
