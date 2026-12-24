@@ -267,6 +267,7 @@ NAV = (
     ("Company_Flow", "Company flow"),
 )
 MORE = (
+    ("Trait_Trends", "Trait trends"),
     ("Related", "How related"),
     ("Compare", "Compare"),
     ("Founders", "Founders"),

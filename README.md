@@ -56,6 +56,7 @@ To add parents read from a patent, append the line to `data/curated/published_pe
 - Any recorded trait shown along a line's family tree, and a one-page card per line that prints on one sheet
 - Links to USDA GRIN ear photos for lines GRIN holds (`data/curated/grin_photos.csv`; no images are stored)
 - On each line's page: the line beside its two parents, what its progeny tend to have in common, and the nearest lines in recorded traits, unprotected ones first (`cornpedia/analysis/families.py`)
+- Trait trends: any plant or ear trait by decade, pool, maturity group and company
 - Protection that has just ended or is about to end
 - CSV + full SQLite export
 
