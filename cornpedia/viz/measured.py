@@ -15,8 +15,8 @@ def _link(record: dict) -> str:
     return "PVP " + ref.removeprefix("PVP") if record["kind"] == "pvp" else "Patent " + ref
 
 
-def _value(record: dict) -> str:
-    return "{:g}{}".format(round(record["value"], 1), " " + record["unit"] if record["unit"] else "")
+def _value(record: dict, places: int = 1) -> str:
+    return "{:g}{}".format(round(record["value"], places), " " + record["unit"] if record["unit"] else "")
 
 
 def _strip(record: dict) -> str:
@@ -61,9 +61,11 @@ def measured_html(profile: Dict[str, List[dict]]) -> str:
     return '<div class="ms">{}</div>'.format("".join(parts))
 
 
-def hybrids_html(records: List[dict]) -> str:
+def hybrids_html(records: List[dict], signed: bool = False) -> str:
     return '<div class="ms">{}</div>'.format("".join(
-        '<div class="ms-row ms-plain"><span class="ms-name">{}</span><span class="ms-value">{}</span>'
-        '<span class="ms-src">{}</span></div>'.format(html.escape(r["name"]), _value(r), _link(r))
+        '<div class="ms-row ms-plain"><span class="ms-name">{}</span><span class="ms-value">{}{}</span>'
+        '<span class="ms-note">{}</span><span class="ms-src">{}</span></div>'.format(
+            html.escape(r["name"]), "+" if signed and r["value"] > 0 else "",
+            _value(r, 2 if signed else 1), html.escape(r.get("against") or ""), _link(r))
         for r in records
     ))

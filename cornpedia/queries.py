@@ -412,8 +412,8 @@ def unique_parents(conn: sqlite3.Connection, child_id: int) -> List[dict]:
 def traits_for(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
     return pd.read_sql_query(
         """
-        SELECT trait_code, trait_name, value_num, value_text, unit, category,
-               source_kind, source_ref, excerpt, confidence
+        SELECT trait_code, trait_name, value_num, value_text, unit, category, environment,
+               comparator, source_kind, source_ref, excerpt, confidence
         FROM traits WHERE inbred_id=?
         ORDER BY category, trait_name
         """,

@@ -4,7 +4,9 @@ import pytest
 
 from cornpedia.analysis.measured import Measured, best_value
 from cornpedia.config import DB_PATH
+from cornpedia.ingest.patent_tables import COMBINING
 from cornpedia.ingest.trait_repair import IN_HYBRIDS, repair_traits
+from cornpedia.viz.measured import hybrids_html
 
 
 @pytest.fixture(scope="module")
@@ -77,4 +79,15 @@ def test_profile_keeps_the_line_and_its_hybrids_apart(conn):
     hybrid = {r["code"]: r["value"] for r in measured.in_hybrids(iid)}
     assert plant["plant_height"] == 175.7 and hybrid["yield"] == 181.5
     for (place, _), values in measured.values.items():
-        assert place in ("line", "hybrid") and values
+        assert place in ("line", "hybrid", "ability") and values
+
+
+def test_combining_ability_stays_apart_and_names_its_tests():
+    rows = [(1, "gca_yield", -8.36, "bu/ac", COMBINING, "patent", "US10383297", "105 tests"),
+            (1, "yield", 193.9, "bu/ac", IN_HYBRIDS, "patent", "US10383297", "other hybrid 192.6"),
+            (1, "plant_height", 205.6, "cm", None, "patent", "US10383297", None)]
+    measured = Measured(rows)
+    ability, = measured.combining_ability(1)
+    assert (ability["value"], ability["against"]) == (-8.36, "105 tests")
+    assert [r["code"] for r in measured.in_hybrids(1)] == ["yield"]
+    assert "-8.36" in hybrids_html([ability], signed=True) and "105 tests" in hybrids_html([ability], signed=True)

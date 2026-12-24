@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from typing import Dict, Iterable, List, NamedTuple, Optional, Tuple
+from statistics import mean
+from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
 from cornpedia.ingest.trait_repair import IN_HYBRIDS
 
@@ -94,7 +95,21 @@ def _value(rest: str) -> Tuple[Optional[float], str]:
     return None, ""
 
 
-_FLOWER = re.compile(r"(?<!from )(?:plants (?:in|with|shedding)? ?(silk|pollen)|50% (?:plants )?(silk|pollen)|(?:in|with) (silk|pollen))", re.I)
+def _in_unit(rest: str, code: str) -> Optional[float]:
+    """The value: centimetres where the patent gives inches, the middle of a range ("14 to 16")."""
+    value, token = _value(rest)
+    span = value is not None and re.match(r"\s*(?:to|-)\s*(\d{1,2})\b(?![.\d])", rest.split(token, 1)[1])
+    if span and value < float(span.group(1)) <= 2 * value + 4:
+        return (value + float(span.group(1))) / 2
+    if value is not None and code in _LENGTHS and re.match(r"\s*(?:in\b|inch)", rest.split(token, 1)[1]):
+        return round(value * 2.54, 1)
+    return value
+
+
+_LENGTHS = {"plant_height", "ear_height", "internode_length", "leaf_length", "leaf_width", "tassel_length",
+            "tassel_peduncle_length", "tassel_spike_length", "ear_length", "shank_length", "husk_extension",
+            "husk_leaf_length"}
+_FLOWER = re.compile(r"(?<!from )(?:plants (?:in|with|shedding)? ?(silk|pollen)|50% (?:plants )?(silk|pollen)(?!ing)|(?:in|with) (silk|pollen))", re.I)
 
 
 def _flowering(line: str) -> List[Tuple[str, float]]:
@@ -102,6 +117,8 @@ def _flowering(line: str) -> List[Tuple[str, float]]:
     if not found:
         return []
     what = next(g for g in found.groups() if g).lower()
+    if re.search(r"after 50%", line):
+        return []
     out = []
     for token in re.sub(r"\([^)]*\)", " ", line[found.end():]).split():
         if "%" in token:
@@ -111,7 +128,7 @@ def _flowering(line: str) -> List[Tuple[str, float]]:
             if out and re.match(r"[A-Za-z]{4}", token):
                 break  # the neighbouring column has begun
             continue
-        if 40 <= value <= 100:
+        if 40 <= value <= 100 and "GDU GDU" not in line:
             out.append(("days_to_" + what, value))
         elif 900 <= value <= 2200:
             out.append(("gdu_" + what, value))
@@ -163,7 +180,7 @@ def line_traits(text: str, name: str) -> Dict[str, Tuple[float, str]]:
                 continue
             if code in ("plant_height", "ear_height", "ear_length") and re.search(r"\binch|\(in\b", line, re.I):
                 continue
-            value, _ = _value(line[found.end():])
+            value = _in_unit(line[found.end():], code)
             if value is not None and low <= value <= high:
                 take(code, round(value * times, 4), line)
 
@@ -202,7 +219,7 @@ def candidates(text: str) -> Dict[str, set]:
     for line in [*lines, *_joined(lines)]:
         for label, code, times, low, high in _LOOSE:
             for found in label.finditer(line):
-                value, _ = _value(line[found.end():])
+                value = _in_unit(line[found.end():], code)
                 if value is not None and low <= value <= high:
                     seen[code].add(round(value * times, 4))
         for found in _FLOWER.finditer(line):
@@ -350,3 +367,94 @@ def paired_hybrid(text: str) -> Dict[str, Reading]:
                 noun = "other hybrid" if len(values) == 2 else "other hybrids"
                 out[code] = Reading(code, values[0], IN_HYBRIDS, noun + " " + ", ".join("%g" % v for v in values[1:4]))
     return out
+
+
+def _trial_means(readings: Sequence[str]) -> List[Reading]:
+    """Average of the line's experimental hybrids, beside the average of the checks grown with them."""
+    trials: Dict[tuple, Dict[tuple, dict]] = defaultdict(dict)
+    for text in readings:
+        for trial in hybrid_trials(text):
+            for label, grain, water, weight in trial["rows"]:
+                row = trials[trial["year"], trial["reps"]].setdefault(
+                    (grain, water), {"own": False, "check": False, "weight": defaultdict(int)})
+                own = bool(re.search(r"xper|perim|mental", label))
+                row["own"] |= own
+                row["check"] |= not own and bool(re.search(r"ontr|ntrol|[A-Z]{1,3}\d{2}", label))
+                row["weight"][weight] += 1
+    own, checks = [], []
+    for rows in trials.values():
+        mine = [k for k, r in rows.items() if r["own"] and not r["check"]]
+        others = [k for k, r in rows.items() if r["check"] and not r["own"]]
+        if mine and others:
+            own.append([mean(c) for c in zip(*mine)])
+            checks.append([mean(c) for c in zip(*others)])
+    if not own:
+        return []
+    note = "check hybrids %.1f, " + ("%d trials" % len(own) if len(own) > 1 else "1 trial")
+    return [Reading(code, round(mean(t[k] for t in own), 1), IN_HYBRIDS, note % mean(t[k] for t in checks),
+                    "Experimental hybrids against check hybrids")
+            for k, code in enumerate(("yield", "moisture"))]
+
+
+def agreed(readings: Sequence[str], name: str) -> Tuple[List[Reading], Dict[str, list]]:
+    """Values that hold up across several independent readings of the same pages.
+
+    A value is kept when a second reading prints it after the same label, or, for
+    a combining ability, when the table's rows average to it. If two different
+    values pass, neither is kept. Also returns what was left out, for a look by eye.
+    """
+    out: List[Reading] = []
+    open_: Dict[str, list] = {}
+    tables = [line_traits(t, name) for t in readings]
+    printed = [candidates(t) for t in readings]
+    for code in sorted({c for t in tables for c in t}):
+        votes: Dict[float, int] = defaultdict(int)
+        for i, table in enumerate(tables):
+            if code in table and any(table[code][0] in seen[code] for j, seen in enumerate(printed) if j != i):
+                votes[table[code][0]] += 1
+        first = {t[code][0]: t[code][1] for t in reversed(tables) if code in t}
+        ranked = sorted(votes, key=votes.get, reverse=True)
+        if ranked and (len(ranked) == 1 or votes[ranked[0]] >= 2 * votes[ranked[1]]):
+            out.append(Reading(code, ranked[0], excerpt=first[ranked[0]]))
+        else:
+            open_[code] = [t[code][0] if code in t else None for t in tables]
+
+    abilities = [combining_ability(t, name) for t in readings]
+    for code in ("gca_yield", "gca_moisture", "gca_test_weight"):
+        found = [a[code] for a in abilities if code in a]
+        proven = {f[:2] for f in found if f[2]}
+        same = {f[:2] for f in found if sum(g[:2] == f[:2] for g in found) > 1}
+        good = proven or same
+        if len(good) == 1:
+            value, tests = good.pop()
+            out.append(Reading(code, value, COMBINING, "%d tests" % tests, "XR, the mean over tests"))
+        elif found:
+            open_[code] = found
+
+    trial = _trial_means(readings)
+    pairs = [paired_hybrid(t) for t in readings]
+    for code in ("yield", "moisture", "test_weight"):
+        if any(r.code == code for r in trial):
+            continue
+        found = [p[code] for p in pairs if code in p]
+        # The first other hybrid must agree too, so a slipped column cannot pass.
+        keys = [(r.value, re.findall(r"[\d.]+", r.comparator)[0]) for r in found]
+        same = {k for k in keys if keys.count(k) > 1}
+        if len(same) == 1:
+            key = same.pop()
+            pick = [r for r, k in zip(found, keys) if k == key]
+            both = [r for r in pick if sum(q.comparator == r.comparator for q in pick) > 1]
+            value, other = key
+            note = both[0].comparator if both else "other hybrid " + other
+            out.append(Reading(code, value, IN_HYBRIDS, note, "One hybrid of the line beside others"))
+        elif found:
+            open_["hybrid " + code] = [(r.value, r.comparator) for r in found]
+    out.extend(trial)
+
+    own = {r.code: r.value for r in out if not r.environment}
+    for longer, shorter in (("plant_height", "ear_height"), ("tassel_length", "tassel_spike_length"),
+                            ("ear_diameter", "cob_diameter")):
+        if longer in own and shorter in own and own[longer] <= own[shorter]:
+            open_[longer], open_[shorter] = [own[longer]], [own[shorter]]
+            out = [r for r in out if r.environment or r.code not in (longer, shorter)]
+    return out, open_

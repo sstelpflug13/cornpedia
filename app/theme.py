@@ -161,7 +161,7 @@ table.cmp tbody th { color: var(--soft); font-weight: 400; white-space: nowrap; 
 .ms h3 { margin: 18px 0 4px; }
 .ms-row { display: grid; grid-template-columns: 200px 92px minmax(160px, 1fr) 230px 140px; gap: 4px 18px;
   align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
-.ms-plain { grid-template-columns: 260px 120px 1fr; }
+.ms-plain { grid-template-columns: 260px 120px 1fr auto; }
 .ms-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ms-note, .ms-src, .ms-src a { color: var(--soft); font-size: 14px; }
 .ms-track { position: relative; height: 16px; }
