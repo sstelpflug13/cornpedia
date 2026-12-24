@@ -54,18 +54,11 @@ p1.metric("Female (SS)", fem)
 p2.metric("Male (NSS)", male)
 p3.metric("Patent", rec.get("patent_no") or "—")
 
-b1, b2, b3 = st.columns(3)
+b1, b2 = st.columns(2)
 if rec.get("female_slug") and b1.button("Open {}".format(fem), width="stretch"):
     theme.open_inbred(rec["female_slug"])
 if rec.get("male_slug") and b2.button("Open {}".format(male), width="stretch"):
     theme.open_inbred(rec["male_slug"])
-if rec.get("female_slug") and rec.get("male_slug") and b3.button("Map this pair", width="stretch"):
-    st.query_params["slug"] = rec["female_slug"]
-    st.query_params["partner"] = rec["male_slug"]
-    try:
-        st.switch_page("pages/8_Adaptation_Map.py")
-    except Exception:
-        st.rerun()
 
 st.markdown("**Parent trees**")
 depth = st.slider("Generations back", 2, 6, 4, key="hyb_depth")

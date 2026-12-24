@@ -11,7 +11,6 @@ Cornpedia is field-corn only. Sweet corn and popcorn are dropped at ingest.
 | USPTO utility patents via FreePatentsOnline | Quantitative traits + claims | Cached HTML under `data/public/patents/` | Prioritized by disclosed hybrid count, then remaining patent numbers |
 | Public founder catalog | B73, Mo17, Oh43, A632… | Curated | Completes ancestry walks; GRIN PI numbers stored as aliases |
 | CPIS public pages | Heterotic definitions, patent-term rules | 2026-08 | **Paywalled CPIS search is not scraped** |
-| TIGER/Line counties (Plotly GeoJSON) | Adaptation choropleth | Bundled | Corn Belt FIPS used by the G×E demo layer |
 
 ## Not comprehensively live (and why)
 

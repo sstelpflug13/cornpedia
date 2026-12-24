@@ -278,8 +278,6 @@ def _retarget(conn, loser: int, keeper: int) -> None:
     conn.execute("UPDATE claims SET inbred_id=? WHERE inbred_id=?", (keeper, loser))
     conn.execute("UPDATE g2f_plots SET female_id=? WHERE female_id=?", (keeper, loser))
     conn.execute("UPDATE g2f_plots SET male_id=? WHERE male_id=?", (keeper, loser))
-    conn.execute("UPDATE predictions SET female_id=? WHERE female_id=?", (keeper, loser))
-    conn.execute("UPDATE predictions SET male_id=? WHERE male_id=?", (keeper, loser))
 
     # PK tables: move what does not collide, drop the rest.
     for table, cols in (

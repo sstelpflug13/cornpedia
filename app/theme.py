@@ -658,40 +658,47 @@ def apply(page_title: str = "Cornpedia", home_link: bool = True) -> None:
     top_nav(include_home=home_link)
 
 
-def go_home() -> None:
-    """Leave interior pages and land on Home without carrying ?slug=."""
-    try:
-        st.query_params.clear()
-    except Exception:
-        pass
-    for path in ("Home.py", "./Home.py", "app/Home.py"):
-        try:
-            st.switch_page(path)
-            return
-        except Exception:
-            continue
+def full_page(page_title: str) -> None:
+    """A page that is one frame from edge to edge, with its own menu."""
+    icon = str(FAVICON_PATH) if FAVICON_PATH.exists() else "🧬"
+    st.set_page_config(
+        page_title=page_title, page_icon=icon, layout="wide", initial_sidebar_state="collapsed"
+    )
     st.markdown(
-        '<script>window.location.href="/";</script>',
+        """<style>
+        [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
+        [data-testid="stExpandSidebarButton"], [data-testid="stHeader"] { display: none; }
+        .stApp { background: #0b0a0f; }
+        .block-container, [data-testid="stMainBlockContainer"] { padding: 0; max-width: none; }
+        [data-testid="stVerticalBlock"] { gap: 0; }
+        iframe { display: block; border: 0; width: 100% !important; height: 100dvh !important; }
+        </style>""",
         unsafe_allow_html=True,
     )
 
 
+def html_frame(page: str, height: int) -> None:
+    """Show a whole HTML page inside the app."""
+    if hasattr(st, "iframe"):
+        st.iframe(page, height=height)
+    else:  # Streamlit before st.iframe
+        import streamlit.components.v1 as components
+
+        components.html(page, height=height, scrolling=True)
+
+
 _PRIMARY_NAV = (
     ("/", "Home"),
-    ("/Dossier", "Dossier"),
-    ("/Catalog", "Catalog"),
-    ("/Recommend", "Recommend"),
-    ("/Adaptation_Map", "Map"),
+    ("/Catalog", "All lines"),
+    ("/Hybrids", "Hybrids"),
+    ("/Compare", "Compare"),
+    ("/Recommend", "Pair finder"),
 )
 _TOOL_NAV = (
-    ("/Pedigree_Explorer", "Family tree"),
-    ("/Compare", "Compare"),
     ("/Founders", "Founders"),
-    ("/Hybrids", "Hybrids"),
-    ("/Hybrid", "Hybrid dossier"),
-    ("/Genomic_Tools", "Founder blocks"),
-    ("/Export", "Export"),
-    ("/About", "About"),
+    ("/Pedigree_Explorer", "Family trees"),
+    ("/Expiring", "Expiring protection"),
+    ("/About", "About and downloads"),
 )
 
 
@@ -732,17 +739,6 @@ def _sidebar_shell() -> None:
                 + "</div>",
                 unsafe_allow_html=True,
             )
-
-
-def home_nav() -> None:
-    """Single main-column Home control (interior pages)."""
-    try:
-        st.page_link("Home.py", label="← Home", icon="🏠")
-    except Exception:
-        st.markdown(
-            '<div class="cp-homebar"><a href="/" target="_self">← Home</a></div>',
-            unsafe_allow_html=True,
-        )
 
 
 def query_slug():
@@ -927,23 +923,6 @@ def kicker(text: str) -> None:
     st.markdown('<div class="cp-nav">{}</div>'.format(text), unsafe_allow_html=True)
 
 
-def hero(title_html: str, lede: str, kicker_text: str = "FIELD CORN  ·  PUBLIC IP  ·  PEDIGREE GRAPH") -> None:
-    left, right = st.columns([0.22, 0.78], vertical_alignment="center", gap="large")
-    with left:
-        mark = LOGO_PATH if LOGO_PATH.exists() else MARK_PATH
-        if mark.exists():
-            st.image(str(mark), width=168)
-    with right:
-        st.markdown(
-            '<div class="cp-hero"><div class="cp-hero-inner">'
-            '<div class="cp-kicker">{}</div>'
-            "<h1>{}</h1><p class=\"lede\">{}</p></div></div>".format(
-                kicker_text, title_html, lede
-            ),
-            unsafe_allow_html=True,
-        )
-
-
 STATUS_HELP = {
     "on-patent": "At least one utility patent is in force on the clock date.",
     "on-pvp": "A Plant Variety Protection certificate is in force.",
@@ -966,13 +945,6 @@ def badge(status: str) -> str:
 
 def conf_badge(level: str) -> str:
     return '<span class="badge badge-{}">conf · {}</span>'.format(level, level)
-
-
-def hud(label: str, value, sub: str = "") -> str:
-    return (
-        '<div class="hud"><div class="k">{}</div><div class="v">{}</div>'
-        '<div class="s">{}</div></div>'
-    ).format(label, value, sub)
 
 
 FOUNDER_COLORS = {
@@ -1120,8 +1092,8 @@ def founder_bar(shares, residual_label: str = "unassigned") -> str:
 
 def disclaimer() -> None:
     st.markdown(
-        '<div class="disclaimer">SIGNAL DISCLAIMER — Predictions, haplotype complementarity, '
-        "and adaptation surfaces are <b>illustrative public-data models</b>. They are not official "
-        "variety recommendations. Every metric carries source + as-of provenance.</div>",
+        '<div class="disclaimer">Pair scores come from pedigrees and patents, not field '
+        "trials or markers. They are not variety recommendations, and protection status is not "
+        "legal advice.</div>",
         unsafe_allow_html=True,
     )

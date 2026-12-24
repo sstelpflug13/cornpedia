@@ -228,23 +228,6 @@ CREATE TABLE IF NOT EXISTS complementarity (
     PRIMARY KEY (inbred_id, partner_id, method)
 );
 
-CREATE TABLE IF NOT EXISTS predictions (
-    id INTEGER PRIMARY KEY,
-    female_id INTEGER REFERENCES inbreds(id),
-    male_id INTEGER REFERENCES inbreds(id),
-    hybrid_id INTEGER REFERENCES hybrids(id),
-    env_key TEXT,
-    env_name TEXT,
-    trait TEXT,
-    predicted_value REAL,
-    unit TEXT,
-    confidence REAL,
-    method TEXT,
-    as_of TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_pred_env ON predictions(env_key);
-CREATE INDEX IF NOT EXISTS idx_pred_parents ON predictions(female_id, male_id);
-
 CREATE TABLE IF NOT EXISTS g2f_plots (
     id INTEGER PRIMARY KEY,
     year INTEGER,

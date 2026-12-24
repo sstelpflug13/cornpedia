@@ -842,107 +842,6 @@ def seed_maturity_traits(conn: sqlite3.Connection, src: int) -> int:
     return n
 
 
-def seed_demo_predictions(conn: sqlite3.Connection) -> None:
-    """Illustrative G×E layer so the map and recommender have numbers.
-
-    Predictions are synthetic, seeded from pedigree complementarity + RM,
-    and labeled as such. They are not official recommendations.
-    """
-    import random
-
-    from cornpedia.viz.map import belt_counties
-
-    counties = belt_counties()
-    if not counties:
-        return
-    # Prefer real pairs that already have historical hybrids
-    pairs = conn.execute(
-        """
-        SELECT c.inbred_id, c.partner_id, c.historical_hybrids,
-               a.display_name an, b.display_name bn,
-               a.maturity_rm arm, b.maturity_rm brm
-        FROM complementarity c
-        JOIN inbreds a ON a.id = c.inbred_id
-        JOIN inbreds b ON b.id = c.partner_id
-        WHERE c.method='historical_hybrids' AND c.historical_hybrids >= 2
-          AND IFNULL(a.g2f_context, 0)=0 AND IFNULL(b.g2f_context, 0)=0
-        ORDER BY c.historical_hybrids DESC
-        LIMIT 12
-        """
-    ).fetchall()
-    if not pairs:
-        return
-    as_of = AS_OF.isoformat()
-    conn.execute("DELETE FROM predictions")
-    for p in pairs:
-        base = 185 + 4 * math.log1p(p["historical_hybrids"])
-        rm = None
-        if p["arm"] and p["brm"]:
-            rm = 0.5 * (p["arm"] + p["brm"])
-        for fips, name in counties:
-            # crude lat-band via FIPS state
-            st = fips[:2]
-            adj = {"19": 10, "17": 8, "18": 5, "31": 4, "27": 1, "55": -1,
-                   "29": 3, "39": 2, "46": -3, "20": 2, "38": -8, "26": -2}.get(st, 0)
-            if rm:
-                if st in {"27", "55", "46", "38", "26"}:
-                    adj += max(0, (105 - rm) * 0.18)
-                if st in {"20", "29", "31"}:
-                    adj += max(0, (rm - 108) * 0.14)
-            # stable county texture so the belt reads like a surface, not speckles
-            crng = random.Random(int(fips) + 73)
-            noise = crng.uniform(-9, 9)
-            yld = round(base + adj + noise, 1)
-            conn.execute(
-                """
-                INSERT INTO predictions (
-                    female_id, male_id, env_key, env_name, trait, predicted_value,
-                    unit, confidence, method, as_of
-                ) VALUES (?,?,?,?,?,?,?,?,?,?)
-                """,
-                (
-                    p["inbred_id"], p["partner_id"], fips, name, "yield",
-                    yld, "bu/ac", 0.35, "illustrative_gxe_v0", as_of,
-                ),
-            )
-
-
-def seed_phg_demo(conn: sqlite3.Connection) -> None:
-    """PHG-style complementarity scores for lines that already have partners."""
-    import random
-
-    rng = random.Random(17)
-    rows = conn.execute(
-        """
-        SELECT c.inbred_id, c.partner_id, c.historical_hybrids, c.score,
-               a.heterotic_primary ha, b.heterotic_primary hb
-        FROM complementarity c
-        JOIN inbreds a ON a.id=c.inbred_id
-        JOIN inbreds b ON b.id=c.partner_id
-        WHERE c.method='historical_hybrids'
-        """
-    ).fetchall()
-    for r in rows:
-        het_div = 1.0 if r["ha"] and r["hb"] and r["ha"] != r["hb"] else 0.35
-        geno = min(0.95, 0.45 + 0.08 * math.log1p(r["historical_hybrids"]) + 0.25 * het_div + rng.uniform(-0.05, 0.05))
-        exp_het = round(geno * 0.92, 3)
-        dom = round(geno * het_div, 3)
-        pred = 180 + 25 * geno + 3 * math.log1p(r["historical_hybrids"])
-        score = 0.45 * geno + 0.25 * (1 if r["historical_hybrids"] else 0) + 0.30 * (pred / 250.0)
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO complementarity (
-                inbred_id, partner_id, historical_hybrids, genomic_complement,
-                expected_het, dominance_potential, predicted_yield, score, method
-            ) VALUES (?,?,?,?,?,?,?,?, 'phg_demo')
-            """,
-            (
-                r["inbred_id"], r["partner_id"], r["historical_hybrids"],
-                round(geno, 3), exp_het, dom, round(pred, 1), round(score, 4),
-            ),
-        )
-
-
 def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> Path:
     db_path = Path(db_path or DB_PATH)
     seed_path = Path(seed_path or SEED_XLSX)
@@ -1076,11 +975,6 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
     n_pat = ingest_cached_patent_traits(conn, src_pat)
     print("  maturity traits", n_rm, "patent-extracted traits", n_pat)
 
-    print("Seeding illustrative G×E + PHG demo layers…")
-    seed_demo_predictions(conn)
-    seed_phg_demo(conn)
-    conn.commit()
-
     rebuild_fts(conn)
     set_meta(conn, "as_of", AS_OF.isoformat())
     set_meta(conn, "built_at", now)
@@ -1094,7 +988,7 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
         (
             "0.1.0", now, table_count(conn, "inbreds"), table_count(conn, "hybrids"),
             table_count(conn, "traits"),
-            "Seed workbook + AMS field-corn PVP + patent trait cache + illustrative GxE.",
+            "Seed workbook + AMS field-corn PVP + patent trait cache.",
         ),
     )
     conn.commit()
@@ -1105,7 +999,6 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
         "links=", table_count(conn, "hybrid_links"),
         "edges=", table_count(conn, "pedigree_edges"),
         "traits=", table_count(conn, "traits"),
-        "predictions=", table_count(conn, "predictions"),
     )
     conn.close()
     return db_path

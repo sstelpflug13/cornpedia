@@ -541,34 +541,6 @@ def rank_partners(conn: sqlite3.Connection, inbred_id: int, limit: int = 8) -> p
     return pd.DataFrame(rows).head(limit)
 
 
-def adaptation_zones(
-    conn: sqlite3.Connection, female_id: int, male_id: int, top_n: int = 3
-) -> List[Dict]:
-    rows = conn.execute(
-        """
-        SELECT env_name, env_key, predicted_value, confidence
-        FROM predictions
-        WHERE female_id=? AND male_id=? AND trait='yield'
-        ORDER BY predicted_value DESC
-        LIMIT ?
-        """,
-        (female_id, male_id, top_n),
-    ).fetchall()
-    if not rows:
-        # try swapped
-        rows = conn.execute(
-            """
-            SELECT env_name, env_key, predicted_value, confidence
-            FROM predictions
-            WHERE female_id=? AND male_id=? AND trait='yield'
-            ORDER BY predicted_value DESC
-            LIMIT ?
-            """,
-            (male_id, female_id, top_n),
-        ).fetchall()
-    return [dict(r) for r in rows]
-
-
 def breeding_cards(conn: sqlite3.Connection, inbred_id: int, n_partners: int = 5) -> List[Dict]:
     graph = _load_graph(conn)
     src = graph["lines"].get(int(inbred_id))
@@ -585,7 +557,6 @@ def breeding_cards(conn: sqlite3.Connection, inbred_id: int, n_partners: int = 5
         rec = dict(rec)
         rec["male"] = rec["partner"]
         rec["female"] = rec["focal"]
-        rec["zones"] = adaptation_zones(conn, rec["focal_id"], rec["partner_id"], top_n=3)
         rec["rationale"] = _card_rationale(rec)
         cards.append(rec)
     return cards

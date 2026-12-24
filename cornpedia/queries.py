@@ -444,22 +444,6 @@ def founder_share(
     return df
 
 
-def recommendations(conn: sqlite3.Connection, inbred_id: int, limit: int = 15) -> pd.DataFrame:
-    return pd.read_sql_query(
-        """
-        SELECT i.display_name AS partner, i.slug, i.heterotic_primary, i.protection_status,
-               i.usage, c.historical_hybrids, c.genomic_complement, c.expected_het,
-               c.dominance_potential, c.predicted_yield, c.score, c.method
-        FROM complementarity c
-        JOIN inbreds i ON i.id = c.partner_id
-        WHERE c.inbred_id=? AND c.method IN ('phg_demo','historical_hybrids')
-        ORDER BY CASE c.method WHEN 'phg_demo' THEN 0 ELSE 1 END, c.score DESC
-        LIMIT ?
-        """,
-        conn, params=(inbred_id, limit),
-    )
-
-
 def pedigree_neighborhood(conn: sqlite3.Connection, inbred_id: int, depth: int = 2) -> pd.DataFrame:
     return pd.read_sql_query(
         """
@@ -526,31 +510,6 @@ def distinct_values(conn: sqlite3.Connection, column: str) -> List[str]:
     return [r[0] for r in rows]
 
 
-def map_predictions(conn: sqlite3.Connection, female_id: int, male_id: int) -> pd.DataFrame:
-    return pd.read_sql_query(
-        """
-        SELECT env_key, env_name, predicted_value, unit, confidence, method
-        FROM predictions
-        WHERE female_id=? AND male_id=? AND trait='yield'
-        """,
-        conn, params=(female_id, male_id),
-    )
-
-
-def pred_pairs(conn: sqlite3.Connection) -> pd.DataFrame:
-    return pd.read_sql_query(
-        """
-        SELECT DISTINCT p.female_id, p.male_id, a.display_name AS female, b.display_name AS male,
-               a.slug AS female_slug, b.slug AS male_slug
-        FROM predictions p
-        JOIN inbreds a ON a.id=p.female_id
-        JOIN inbreds b ON b.id=p.male_id
-        ORDER BY female, male
-        """,
-        conn,
-    )
-
-
 def g2f_plots_for(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
     return pd.read_sql_query(
         """
@@ -580,25 +539,6 @@ def g2f_summary(conn: sqlite3.Connection, inbred_id: int) -> dict:
         (inbred_id, inbred_id),
     ).fetchone()
     return dict(row) if row else {}
-
-
-def gs_training_ids(conn: sqlite3.Connection) -> List[int]:
-    """All G2F-typed lines, including experimental ones used as kinship context."""
-    return [
-        int(r["id"])
-        for r in conn.execute("SELECT id FROM inbreds WHERE g2f_typed=1")
-    ]
-
-
-def gs_focal_ids(conn: sqlite3.Connection) -> List[int]:
-    """Ex-PVP / off-patent breeding lines — the commercial GS targets."""
-    return [
-        int(r["id"])
-        for r in conn.execute(
-            "SELECT id FROM inbreds WHERE is_stub=0 "
-            "AND protection_status IN ('ex-pvp', 'off-patent')"
-        )
-    ]
 
 
 CATALOG_TRAIT_CODES = (
@@ -777,7 +717,7 @@ def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
 def db_stats(conn: sqlite3.Connection) -> dict:
     keys = (
         "inbreds", "hybrids", "protection", "hybrid_links", "pedigree_edges",
-        "traits", "predictions", "complementarity",
+        "traits", "complementarity",
     )
     out = {k: conn.execute("SELECT COUNT(*) n FROM {}".format(k)).fetchone()["n"] for k in keys}
     out["as_of"] = None

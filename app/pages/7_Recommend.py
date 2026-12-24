@@ -72,17 +72,9 @@ other = [c for c in cards if not c.get("proven") and not c.get("speculative")]
 
 def _pair_actions(card, key_prefix):
     st.markdown(theme.pair_card_html(card), unsafe_allow_html=True)
-    a, c = st.columns(2)
     pslug = card.get("partner_slug")
-    if pslug and a.button("Open {}".format(card.get("partner")), key=key_prefix + "_p"):
+    if pslug and st.button("Open {}".format(card.get("partner")), key=key_prefix + "_p"):
         theme.open_inbred(pslug)
-    if focal_slug and pslug and c.button("Map this pair", key=key_prefix + "_m"):
-        st.query_params["slug"] = focal_slug
-        st.query_params["partner"] = pslug
-        try:
-            st.switch_page("pages/8_Adaptation_Map.py")
-        except Exception:
-            st.rerun()
 
 
 if focal_slug and st.button("Open {}".format(choice), key="open_focal"):
