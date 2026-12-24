@@ -31,6 +31,7 @@ NAMED_PARENT_ONLY = len(STATUSES)
 CORE_TRAITS = ("plant_height", "ear_height", "ear_length", "kernel_rows", "kernel_weight_100")
 _COMMERCIAL_HYBRID = re.compile(r"P\d{4}")
 FEWEST_LINES = 15  # a trait needs this many lines to be worth a colour
+RING_YEARS = (1985, 2000, 2015)
 FIRST_YEAR = 1960  # older lines sit in the middle
 
 
@@ -117,6 +118,11 @@ class _Spiral:
             out[i] = (r * 0.93 * math.cos(theta), r * math.sin(theta))
         return out
 
+    def rings(self) -> List[Tuple[int, float]]:
+        """The radius each marked year falls at."""
+        known = sorted(self.years[i] or 1990 for i in self.ids)
+        return [(year, round(self._reach(year, known), 3)) for year in RING_YEARS]
+
     @staticmethod
     def _walk(root, down) -> List[int]:
         order, queue = [], [root]
@@ -145,9 +151,13 @@ class _Spiral:
         if not year:
             dated = [self.years[p] for p in self.parents[i] if self.years.get(p)]
             year = dated[0] + 5 if dated else self.rng.choice(known)
+        return max(0.05, self._reach(year, known) + self.rng.gauss(0, 0.022))
+
+    @staticmethod
+    def _reach(year, known) -> float:
         rank = (bisect.bisect_left(known, year) + bisect.bisect_right(known, year)) / 2 / len(known)
         spread = 0.65 * rank ** 0.5 + 0.35 * (year - FIRST_YEAR) / (known[-1] - FIRST_YEAR or 1)
-        return max(0.05, 0.1 + 0.9 * spread + self.rng.gauss(0, 0.022))
+        return 0.1 + 0.9 * spread
 
 
 def _estimated_years(filed: Dict[int, int], kids) -> Dict[int, int]:
@@ -239,11 +249,12 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
 
     years = _estimated_years(filed, kids)
     years = {i: max(FIRST_YEAR, years[i]) if years.get(i) else 0 for i in nodes}
-    rng, at = random.Random(4), {}
+    rng, at, rings = random.Random(4), {}, []
     for s, turn, start, centre in ((0, -2.1, 0.0, -0.98), (1, 2.1, math.pi * 1.05, 0.98)):
         ids = [i for i in nodes if side(i) == s]
         if ids:
             spiral = _Spiral(ids, parents, kids, years, group, weight, turn, start, rng)
+            rings += [[s, *ring] for ring in spiral.rings()]
             for i, (x, y) in spiral.place().items():
                 at[i] = (round(centre + x, 4), round(y, 4))
 
@@ -296,6 +307,7 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
             [h[0], index.get(h[1], h[3] or ""), index.get(h[2], h[4] or ""), int((h[5] or "0")[:4]), h[6] or ""]
             for h in hybrids if h[1] in index or h[2] in index
         ],
+        "rings": rings,
         "x": [[a, b, n] for (a, b), n in across.items()],
         "f": [[lines[f]["display_name"],
                GROUPS.get(lines[f]["heterotic_primary"], 0 if lines[f]["pool"] == "SS" else 3)] for f in founders],

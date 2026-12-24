@@ -117,8 +117,8 @@ if view == "hybrid":
     st.stop()
 
 st.caption(
-    "Click any card to open that line’s tree. A dashed line is a curated link that the "
-    "published pedigree does not state; hover over the card to read why. An orange tag is the "
+    "Click any name to open that line’s tree. A dashed line is a curated link that the "
+    "published pedigree does not state; hover over the name to read why. A yellow percentage is the "
     "expected share from Pioneer commercial hybrids. "
     "PXXXX Selection = female of that Pioneer hybrid as a direct parent "
     "(exceptions: P3737 = ½ PHG29 + ½ PHG47, P3751 = ½ PHP02 + ½ PHG47)."
@@ -198,7 +198,7 @@ if rec.get("pedigree_raw"):
 def _draw(tree, height, descend=False):
     mark_hybrid_shares(tree, origins.share)
     render_zoomable_tree(
-        tree, query_key="slug", page=PAGE, height=height, descend=descend, trail_key=TRAIL
+        tree, query_key="slug", height=height, descend=descend, trail_key=TRAIL
     )
 
 

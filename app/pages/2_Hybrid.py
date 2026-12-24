@@ -69,6 +69,6 @@ for col, slug, title in (
         parent = get_inbred(conn, slug) if slug else None
         if parent:
             tree = build_ancestor_tree(conn, parent, max_depth=depth)
-            render_zoomable_tree(tree, query_key="slug", page="0_Dossier", height=520)
+            render_zoomable_tree(tree, query_key="slug", height=520)
         else:
             st.info("No linked inbred for this parent.")

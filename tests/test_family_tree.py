@@ -46,3 +46,13 @@ def test_every_tree_draws(conn):
         line = get_inbred(conn, slug)
         assert "<svg" in tree_svg(build_ancestor_tree(conn, line, 5))
         assert "<svg" in tree_svg(build_descendant_tree(conn, line, 2), descend=True)
+
+
+def test_branch_shares_follow_the_crosses(conn):
+    tree = build_ancestor_tree(conn, get_inbred(conn, "90djd28"), 4)
+    svg = tree_svg(tree)
+    share = {n.name: n.share for n in tree_nodes(tree)}
+    assert share["FBLL"] == share["PHW52"] == 0.5
+    # 5B2C-A is a quarter of the line and is itself 75% B73.
+    assert share["B73"] == pytest.approx(0.25 * 0.75)
+    assert 'data-name="B73"' in svg

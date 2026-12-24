@@ -47,7 +47,7 @@ To add parents read from a patent, append the line to `data/curated/published_pe
 - Searchable catalog with protection, heterotic group, RM, assignee/origin, progeny and hybrid counts
 - Inbred dossier: pedigree network, patent/PVP timeline, progeny list, hybrid partners, extracted traits, breeding cards
 - Compare 2–4 lines (shared founders, trait panels, pair score)
-- Pedigree explorer: ancestor and descendant trees, and which lines trace to a Pioneer commercial hybrid
+- Pedigree explorer: ancestor and descendant trees drawn as branches as wide as the expected share, and which lines trace to a Pioneer commercial hybrid
 - Founder contribution + genetic-bottleneck view (B73, Mo17, …)
 - Heterotic pairing heatmap + ranked complementary partners
 - Home: Stiff Stalk and Non-Stiff Stalk lines as two joined spirals; click a line for its pedigree tree, hybrids, core data and patent totals

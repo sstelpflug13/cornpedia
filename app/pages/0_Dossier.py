@@ -155,7 +155,7 @@ if panel == "Pedigree":
     if shown in offered:
         t = offered[shown]
         key = paint_trait(tree, t["name"], t["unit"], t["values"], t["steps"], t["whole"])
-    render_zoomable_tree(tree, query_key="slug", page="0_Dossier", height=640, key=key)
+    render_zoomable_tree(tree, query_key="slug", height=640, key=key)
     st.markdown("**Hybrid partners from the other side**")
     crosses = commercial_crosses(conn, rec["id"])
     st.markdown(

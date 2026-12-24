@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Family tree</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Young+Serif&display=swap");
+html,body{margin:0;background:transparent;overflow:hidden;font-family:Figtree,system-ui,sans-serif;color:#f5efe3}
+.stage{position:relative;height:/*STAGE*/px;box-sizing:border-box;border-radius:14px;border:1px solid #322e38;background:#0e0c12;overflow:hidden}
+.bar{position:absolute;top:10px;right:10px;z-index:5;display:flex;gap:6px}
+.bar button{font:500 15px Figtree,sans-serif;color:#f5efe3;background:#15131a;border:1px solid #57505f;border-radius:10px;height:36px;min-width:38px;padding:0 12px;cursor:pointer}
+.bar button:hover{background:#2a2631}
+:focus-visible{outline:3px solid #5b9ee6;outline-offset:2px;border-radius:6px}
+.foot{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:8px 18px 11px;font-size:14px;line-height:1.5;color:#b4aca0;display:flex;flex-wrap:wrap;gap:0 16px;background:#0e0c12;pointer-events:none}
+.foot i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.foot b{flex-basis:100%;color:#f5efe3;font-weight:600}
+.foot .how{margin-left:auto}
+#say{color:#f5efe3;margin-left:auto}#say:empty{display:none}#say:not(:empty)~.how,.said .how{display:none}
+#vp{width:100%;height:100%;overflow:hidden;cursor:grab;touch-action:none}#vp.drag{cursor:grabbing}
+#world{transform-origin:0 0;will-change:transform}
+svg{display:block;font-family:Figtree,system-ui,sans-serif}
+.ft-name{font-size:15px;font-weight:600;fill:#f5efe3}
+.ft-meta{font-size:13px;fill:#b4aca0}.ft-hyb{font-size:13px;font-weight:600;fill:#f0c23c}
+.ft-gen{font-size:13px;fill:#b4aca0}.ft-more{font-size:14px;fill:#b4aca0}
+.ft-focus .ft-name{font:400 25px "Young Serif",Georgia,serif;font-variant-numeric:lining-nums}
+a.ft-card{cursor:pointer;text-decoration:none}a.ft-card:hover .ft-name{text-decoration:underline}
+[data-b],[data-n]{transition:opacity .18s ease-out}
+svg.on [data-b]:not(.lit){opacity:.1}svg.on [data-n]:not(.lit){opacity:.32}
+@keyframes grow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+svg{animation:grow .7s cubic-bezier(.2,.7,.2,1)}
+@media(max-width:700px){.foot .how{margin-left:0}#say{margin-left:0;flex-basis:100%}.bar{top:auto;bottom:86px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div class="stage">
+<div class="bar"><button data-act="out" aria-label="Zoom out">−</button><button data-act="in" aria-label="Zoom in">+</button><button data-act="fit">Fit</button></div>
+<div id="vp"><div id="world"><!--TREE--></div></div>
+<div class="foot"><!--KEY--><span id="say" role="status"></span></div>
+</div>
+<script>
+{
+const D=/*DATA*/,$=i=>document.getElementById(i),vp=$('vp'),svg=document.querySelector('svg');
+const READABLE=.86,TOP=8,foot=()=>document.querySelector('.foot').offsetHeight;
+let k=1,x=0,y=0;
+const put=()=>{$('world').style.transform=`translate(${x}px,${y}px) scale(${k})`};
+// Middle of the free height, or as close to the focus as a tall tree allows.
+function settle(){const free=vp.clientHeight-TOP-foot()-D.h*k;y=free>=0?TOP+free/2:Math.min(TOP,Math.max(TOP+free,(vp.clientHeight-foot())/2-D.y*k))}
+function fit(least){k=Math.max(least,Math.min(1.2,(vp.clientWidth-16)/D.w,(vp.clientHeight-TOP-foot())/D.h));x=Math.max(0,(vp.clientWidth-D.w*k)/2);settle();put()}
+function zoom(f,X=vp.clientWidth/2,Y=vp.clientHeight/2){const n=Math.min(2.4,Math.max(.12,k*f));x=X-(X-x)*n/k;y=Y-(Y-y)*n/k;k=n;put()}
+document.querySelector('.bar').onclick=e=>{const a=e.target.dataset.act;if(a=='in')zoom(1.25);else if(a=='out')zoom(.8);else if(a)fit(.12)};
+vp.addEventListener('wheel',e=>{e.preventDefault();const r=vp.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0016),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+// One finger or the mouse moves the tree; two fingers zoom it. A press that moves is not a click.
+const P=new Map();let moved=0,gap=0;
+vp.onpointerdown=e=>{P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size==1)moved=0;gap=0};
+addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;P.set(e.pointerId,[e.clientX,e.clientY]);
+ if(P.size==2){const[a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]),r=vp.getBoundingClientRect();if(gap)zoom(g/gap,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);gap=g;moved=99;return}
+ x+=e.clientX-o[0];y+=e.clientY-o[1];moved+=Math.abs(e.clientX-o[0])+Math.abs(e.clientY-o[1]);if(moved>5)vp.classList.add('drag');put()});
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{P.delete(e.pointerId);gap=0;vp.classList.remove('drag')});
+svg.addEventListener('dragstart',e=>e.preventDefault());
+// Pointing at a line lights every route between it and the line the tree is about.
+const up=new Map(JSON.parse(svg.dataset.links)),N=[...svg.querySelectorAll('[data-n]')],B=[...svg.querySelectorAll('[data-b]')],root=N.find(n=>n.dataset.n=='0');
+function light(n){const on=n&&n!=root&&n.dataset.id!='-1',lit=new Set();let share=0,routes=0;
+ if(on)for(const m of N)if(m.dataset.id==n.dataset.id){share+=+m.dataset.s;routes++;for(let i=+m.dataset.n;i!=null;i=up.get(i))lit.add(i)}
+ svg.classList.toggle('on',!!on);for(const m of N)m.classList.toggle('lit',lit.has(+m.dataset.n));for(const b of B)b.classList.toggle('lit',lit.has(+b.dataset.b));
+ document.querySelector('.foot').classList.toggle('said',!!on);
+ const pair=on?[n.dataset.name,root.dataset.name]:[];if(D.descend)pair.reverse();
+ $('say').textContent=on?`${pair[0]} is expected to make up ${+(share*100).toFixed(1)}% of ${pair[1]}${routes>1?`, by ${routes} routes in this tree`:''}`:''}
+svg.addEventListener('pointerover',e=>light(e.target.closest('[data-n]')));svg.addEventListener('pointerleave',()=>light(null));
+svg.addEventListener('focusin',e=>light(e.target.closest('[data-n]')));svg.addEventListener('focusout',()=>light(null));
+svg.addEventListener('click',e=>{const a=e.target.closest('a.ft-card');if(!a)return;e.preventDefault();if(moved>5)return;const href=a.getAttribute('href');
+ try{const to=new URL(parent.location.href),q=to.searchParams;
+  if(D.trail&&q.get('slug')){const t=(q.get(D.trail)||'').split(',').filter(Boolean);t.push(q.get('slug'));q.set(D.trail,t.slice(-20).join(','));q.delete('cross')}
+  new URLSearchParams(href.slice(1)).forEach((v,n)=>q.set(n,v));
+  // The frame may not navigate the page around it, so a link that belongs to that page does.
+  const l=parent.document.createElement('a');l.href=to.toString();parent.document.body.append(l);l.click();l.remove()}catch{top.location.search=href}});
+// Open with everything in view, or at a readable size starting from the line itself.
+fit(READABLE);if(D.w*k>vp.clientWidth)x=0;put();document.fonts?.ready.then(()=>{fit(READABLE);if(D.w*k>vp.clientWidth)x=0;put()});
+}
+</script></body></html>

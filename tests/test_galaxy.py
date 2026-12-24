@@ -82,3 +82,9 @@ def test_every_colour_layer_has_rising_steps_and_real_lines(data):
 def test_a_rating_is_coloured_on_fixed_steps_so_the_same_colour_means_the_same_score(data):
     ratings = [x for x in data["layers"] if x["unit"] == "of 9"]
     assert ratings and all(x["steps"] == [3, 5, 7, 9] for x in ratings)
+
+
+def test_year_rings_run_outward(data):
+    for side in (0, 1):
+        reach = [r for s, _, r in data["rings"] if s == side]
+        assert len(reach) == 3 and reach == sorted(reach) and 0 < reach[0] and reach[-1] <= 1

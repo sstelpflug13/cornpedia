@@ -1,35 +1,32 @@
-"""Generational family-tree layout and SVG (Family Tree app)."""
+"""Family tree of a line, drawn as branches, with the viewer it sits in."""
 
 from __future__ import annotations
 
 import html
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 from cornpedia.queries import is_curated_edge, unique_children, unique_parents
 from cornpedia.viz.scale import NOT_RECORDED, colour_of, step_colours, step_labels
 
-CARD_W = 208
-CARD_H = 82
-ROW_H = 124
-H_GAP = 22
-LABEL_W = 78
-PAD_X = 18
-PAD_Y = 16
+VIEWER = Path(__file__).with_name("family_tree.html")
+TRUNK = 46.0  # width of the whole focus line, in pixels
+THINNEST = 1.8
+COL_W = 236
+FLAT_W = 158  # level part of a branch, where the name sits
+ROW_GAP = 9
+LABEL_H = 25
+FOCUS_LABEL_H = 38
+HEAD_H = 34
+PAD_X = 20
 
 GEN_LABEL = {
-    0: "this",
-    1: "parents",
-    2: "GPs",
-    3: "great",
-    4: "2×g",
-    5: "3×g",
-    6: "4×g",
-    7: "5×g",
+    1: "Parents", 2: "Grandparents", 3: "Great-grandparents",
 }
-
-GEN_LABEL_DOWN = {0: "this", 1: "children", 2: "grandch.", 3: "great", 4: "2×g"}
+GEN_LABEL_DOWN = {1: "Children", 2: "Grandchildren", 3: "Great-grandchildren"}
+GROUP_COLOUR = {"ft-ss": "#e0a51c", "ft-iodent": "#ec6486", "ft-nss": "#5b9ee6", "": "#968d82"}
 
 ROLE_SHORT = {
     "female": "♀",
@@ -41,7 +38,6 @@ ROLE_SHORT = {
     "constituent": "3w",
 }
 
-LINK_COLOR = "#7d7488"
 STATUS_TEXT = {
     "on-patent": "patent in force", "on-pvp": "certificate in force",
     "off-patent": "patent ended", "ex-pvp": "certificate ended",
@@ -69,8 +65,9 @@ class FTNode:
     pedigree_raw: Optional[str] = None
     role: str = "unknown"
     contrib: Optional[float] = None
-    x: float = 0.0
-    y: float = 0.0
+    px: float = 0.0
+    py: float = 0.0
+    share: float = 1.0  # expected share of the focus through this branch
     # Next generation away from the focus: parents in an ancestor tree,
     # children in a descendant tree.
     parents: List["FTNode"] = field(default_factory=list)
@@ -129,7 +126,6 @@ def build_ancestor_tree(conn, focus: dict, max_depth: int = 7) -> FTNode:
         node.parents = kids
 
     walk(root, 0, set())
-    _pack_leaves(root, [0.0])
     return root
 
 
@@ -160,7 +156,6 @@ def build_descendant_tree(
             )
 
     walk(root, 0, set())
-    _pack_leaves(root, [0.0])
     return root
 
 
@@ -197,21 +192,9 @@ def _key(items: List[Tuple[str, str]], title: str = "") -> str:
 
 
 GROUP_KEY = _key([
-    ("#e0a51c", "Stiff Stalk"), ("#ec6486", "Iodent"), ("#5b9ee6", "Other Non-Stiff Stalk"),
-    ("#968d82", "Not placed"),
+    (GROUP_COLOUR["ft-ss"], "Stiff Stalk"), (GROUP_COLOUR["ft-iodent"], "Iodent"),
+    (GROUP_COLOUR["ft-nss"], "Other Non-Stiff Stalk"), (GROUP_COLOUR[""], "Not placed"),
 ])
-
-
-def _pack_leaves(node: FTNode, counter: List[float], depth: int = 0) -> None:
-    """Give every founder its own column so cards do not sit on top of each other."""
-    node.y = float(depth)
-    if not node.parents:
-        node.x = counter[0]
-        counter[0] += 1.0
-        return
-    for p in node.parents:
-        _pack_leaves(p, counter, depth + 1)
-    node.x = sum(p.x for p in node.parents) / len(node.parents)
 
 
 def _collect(node: FTNode, acc: List[FTNode]) -> None:
@@ -220,376 +203,205 @@ def _collect(node: FTNode, acc: List[FTNode]) -> None:
         _collect(p, acc)
 
 
-def _max_depth(node: FTNode) -> int:
-    if not node.parents:
-        return 0
-    return 1 + max(_max_depth(p) for p in node.parents)
-
-
-def _canvas_size(root: FTNode) -> Tuple[int, int, List[FTNode], int]:
-    nodes: List[FTNode] = []
-    _collect(root, nodes)
-    depth = _max_depth(root)
-    n_leaves = max(1, sum(1 for n in nodes if not n.parents))
-    width = int(max(880, n_leaves * (CARD_W + H_GAP) + LABEL_W + 48))
-    height = int((depth + 1) * ROW_H + PAD_Y * 2 + 8)
-    return width, height, nodes, depth
-
-
 def tree_nodes(root: FTNode) -> List[FTNode]:
     acc: List[FTNode] = []
     _collect(root, acc)
     return acc
 
 
-def _x_scale(root: FTNode, width: int) -> Callable[[FTNode], float]:
-    """Card centre in pixels. Half a card is kept clear at both ends."""
-    xs = [n.x for n in tree_nodes(root)]
-    lo, span = min(xs), max(xs) - min(xs)
-    left = LABEL_W + PAD_X + CARD_W / 2.0
-    right = width - PAD_X - CARD_W / 2.0
-    if span <= 0:
-        return lambda n: (left + right) / 2.0
-    return lambda n: left + (n.x - lo) / span * (right - left)
+def _set_shares(node: FTNode) -> None:
+    """Expected share of the focus through each branch, from the share of each cross."""
+    real = [p for p in node.parents if p.role != "more"]
+    known = [p.contrib for p in real if p.contrib is not None]
+    rest = max(0.0, 1.0 - sum(known)) / max(1, len(real) - len(known))
+    for p in real:
+        p.share = node.share * float(p.contrib if p.contrib is not None else rest or 0.5)
+        _set_shares(p)
 
 
-def tree_svg(
-    root: FTNode,
-    query_key: str = "slug",
-    page: str = "0_Dossier",
-    wrap: bool = True,
-    descend: bool = False,
-) -> str:
-    """SVG family tree; older lines are always above younger ones. Cards are links.
+def _width(node: FTNode) -> float:
+    return 0.0 if node.role == "more" else max(THINNEST, TRUNK * min(1.0, node.share))
 
-    ``descend`` puts the focus at the top with its descendants below it.
-    """
-    width, height, nodes, depth = _canvas_size(root)
-    px = _x_scale(root, width)
 
-    def py(n: FTNode) -> float:
-        return PAD_Y + (n.y if descend else depth - n.y) * ROW_H
+def _layout(root: FTNode) -> Tuple[int, int, List[FTNode], int]:
+    """Set each node's place in pixels: one column per generation, one row per branch end."""
+    _set_shares(root)
+    nodes = tree_nodes(root)
+    foot = HEAD_H
 
-    parts = [
-        '<svg class="ft-svg" viewBox="0 0 {} {}" width="{}" height="{}" '
-        'xmlns="http://www.w3.org/2000/svg" role="img">'.format(
-            int(width), int(height), int(width), int(height)
-        )
-    ]
-    for g in range(depth + 1):
-        yy = PAD_Y + (g if descend else depth - g) * ROW_H
-        parts.append(
-            '<rect x="0" y="{:.1f}" width="{}" height="{}" fill="{}" />'.format(
-                yy, width, ROW_H,
-                "rgba(245,239,227,0.03)" if g % 2 == 0 else "none",
-            )
-        )
-        parts.append(
-            '<text x="10" y="{:.1f}" fill="#b4aca0" font-family="Figtree,sans-serif" '
-            'font-size="13">{}</text>'.format(
-                yy + CARD_H / 2.0 + 4, html.escape((GEN_LABEL_DOWN if descend else GEN_LABEL).get(g, "g{}".format(g)))
-            )
-        )
-    for n in nodes:
-        for p in n.parents:
-            older, younger = (n, p) if descend else (p, n)
-            x0, y0 = px(older), py(older)
-            x1, y1 = px(younger), py(younger)
-            mid = (y0 + CARD_H + y1) / 2.0
-            parts.append(
-                '<path d="M {x0:.1f} {y0:.1f} C {x0:.1f} {m:.1f}, {x1:.1f} {m:.1f}, {x1:.1f} {y1:.1f}" '
-                'fill="none" stroke="{c}" stroke-width="1.8"{dash}/>'.format(
-                    dash=' stroke-dasharray="7 6"' if p.curated else "",
-                    x0=x0, y0=y0 + CARD_H, x1=x1, y1=y1, m=mid, c=LINK_COLOR
-                )
-            )
-    page = (page or "0_Dossier").lstrip("/")
-    for n in nodes:
-        cx, cy = px(n) - CARD_W / 2.0, py(n)
-        focus = n.role == "focus"
-        pool = n.pool or ""
-        klass = "ft-card"
-        if focus:
-            klass += " ft-focus"
-        if n.role == "more":
-            klass += " ft-more"
-        klass += " " + (
-            group_class(pool, n.het) if not n.tint
-            else "ft-trait ft-blank" if n.tint == NOT_RECORDED else "ft-trait")
-        if n.slug and not focus:
-            # Relative query keeps us on the current Streamlit page
-            # (iframe target=_top still works if the zoom view is embedded).
-            href = "?{}={}".format(query_key, html.escape(n.slug, quote=True))
+    def place(node: FTNode, depth: int) -> None:
+        nonlocal foot
+        node.px = PAD_X + depth * COL_W
+        if node.parents:
+            for p in node.parents:
+                place(p, depth + 1)
+            node.py = (node.parents[0].py + node.parents[-1].py) / 2.0
         else:
-            href = "#"
-        meta = " · ".join(
-            filter(
-                None,
-                [
-                    pool or None,
-                    n.het,
-                    "RM {:.0f}".format(n.rm) if n.rm is not None else None,
-                ],
-            )
+            node.py = foot + LABEL_H + _width(node) / 2.0
+            foot = node.py + _width(node) / 2.0 + ROW_GAP
+
+    place(root, 0)
+    # The focus has the tallest label, so a tree of one or two rows needs more room above it.
+    lift = HEAD_H + FOCUS_LABEL_H + _width(root) / 2.0 - root.py
+    if lift > 0:
+        for n in nodes:
+            n.py += lift
+        foot += lift
+    foot = max(foot, root.py + _width(root) / 2.0 + ROW_GAP)
+    depth = max(round((n.px - PAD_X) / COL_W) for n in nodes)
+    return int(PAD_X * 2 + depth * COL_W + FLAT_W + 90), int(foot + 6), nodes, depth
+
+
+def _colour(node: FTNode) -> str:
+    return node.tint or GROUP_COLOUR[group_class(node.pool, node.het)]
+
+
+def _strength(width: float) -> float:
+    """Thin branches need more colour than thick ones to look equally strong."""
+    return 0.4 if width > 16 else 0.5 if width > 8 else 0.66 if width > 4 else 0.85
+
+
+def _branch(node: FTNode, up: FTNode, y0: float, w0: float, k: int, fades: Dict[str, str]) -> str:
+    """The branch from ``up``, the node nearer the focus, out to ``node``."""
+    x0, x1, y1, w1 = up.px + FLAT_W, node.px, node.py, _width(node)
+    mid = (x0 + x1) / 2.0
+    if node.role == "more" or node.curated:
+        return (
+            '<path data-b="{}" d="M{:.1f} {:.1f}C{m:.1f} {:.1f} {m:.1f} {:.1f} {:.1f} {:.1f}" fill="none" '
+            'stroke="{}" stroke-width="{:.1f}" opacity="{:.2f}" stroke-dasharray="{}"/>'.format(
+                k, x0, y0, y0, y1, x1, y1, "#968d82" if node.role == "more" else _colour(node),
+                max(1.5, w1), _strength(w1), "2 5" if node.role == "more" else "9 5", m=mid)
         )
-        role = ""
-        if n.role not in {"focus", "unknown", "more"}:
-            short = ROLE_SHORT.get(n.role, n.role)
-            if n.contrib is not None and abs(float(n.contrib) - 0.5) > 0.02:
-                role = "{} {:.0%}".format(short, float(n.contrib))
-            else:
-                role = short
-        hybrid = ""
-        if n.hybrid_share > 0:
-            hybrid = '<span class="ft-hyb">hybrid {:.0%}</span>'.format(n.hybrid_share)
+    ends = "".join('<stop{} stop-color="{}" stop-opacity="{:.2f}"/>'.format(
+        at, _colour(n), _strength(_width(n))) for at, n in (("", up), (' offset="1"', node)))
+    fade = fades.setdefault(ends, "f{}".format(len(fades)))
+    a, b = w0 / 2.0, w1 / 2.0
+    return (
+        '<path data-b="{}" d="M{x0:.1f} {:.1f}C{m:.1f} {:.1f} {m:.1f} {:.1f} {x1:.1f} {:.1f}V{:.1f}'
+        'C{m:.1f} {:.1f} {m:.1f} {:.1f} {x0:.1f} {:.1f}Z" fill="url(#{})"/>'.format(
+            k, y0 - a, y0 - a, y1 - b, y1 - b, y1 + b, y1 + b, y0 + a, y0 + a, fade, x0=x0, x1=x1, m=mid)
+    )
+
+
+def _label(node: FTNode) -> str:
+    """The name and one or two facts, sitting on the branch."""
+    y = node.py - _width(node) / 2.0 - 7
+    if node.role == "more":
+        return '<text class="ft-more" x="{:.1f}" y="{:.1f}">{}</text>'.format(
+            node.px + 4, node.py + 5, html.escape(node.name))
+    name = node.name if len(node.name) <= 17 else node.name[:16] + "…"
+    # The key already explains the colour of a line with nothing recorded.
+    facts = ["" if node.tint == NOT_RECORDED else node.reading or ("RM {:.0f}".format(node.rm) if node.rm is not None else "")]
+    if node.role in ROLE_SHORT:
+        facts.append(ROLE_SHORT[node.role])
+    if node.contrib is not None and abs(float(node.contrib) - 0.5) > 0.02 and node.role != "focus":
+        facts.append("{:.0%}".format(float(node.contrib)))
+    short = " ".join(f for f in facts if f)
+    if len(name) + len(short) > 25:
+        short = " ".join(f for f in facts[1:] if f)
+    hybrid = ""
+    if node.hybrid_share > 0 and node.role != "focus":
+        hybrid = '<tspan class="ft-hyb" dx="8">{:.0%} hybrid</tspan>'.format(node.hybrid_share)
+    return '<text x="{:.1f}" y="{:.1f}"><tspan class="ft-name">{}</tspan><tspan class="ft-meta" dx="8">{}</tspan>{}</text>'.format(
+        node.px + (0 if node.role == "focus" else 1), y, html.escape(name), html.escape(short), hybrid)
+
+
+def tree_svg(root: FTNode, query_key: str = "slug", descend: bool = False) -> str:
+    """The family tree as branches running right from the focus.
+
+    A branch is as wide as the share of the focus expected through it, or, with
+    ``descend``, as the share of each descendant expected from the focus.
+    """
+    width, height, nodes, depth = _layout(root)
+    order = {id(n): k for k, n in enumerate(nodes)}
+    fades: Dict[str, str] = {}
+    branches, flats, labels = [], [], []
+    for g in range(1, depth + 1):
+        labels.append('<text class="ft-gen" x="{:.1f}" y="20">{}</text>'.format(
+            PAD_X + g * COL_W + 1, (GEN_LABEL_DOWN if descend else GEN_LABEL).get(g, "{} generations".format(g))))
+    for n in nodes:
+        k, w, colour = order[id(n)], _width(n), _colour(n)
+        total = sum(_width(p) for p in n.parents)
+        y, scale = n.py - w / 2.0, w / total if total else 0.0
+        for p in n.parents:
+            w0 = _width(p) * scale
+            branches.append(_branch(p, n, y + w0 / 2.0 if w0 else n.py, max(w0, 1.2), order[id(p)], fades))
+            y += w0
         tip = n.pedigree_raw or n.name
         if n.status in STATUS_TEXT:
             tip += "\n" + STATUS_TEXT[n.status].capitalize()
         if n.curated:
             tip += "\nCurated link, not in the published pedigree: " + n.note
-        inner = (
-            '<a class="{klass}"{tint} href="{href}" target="_top" title="{title}">'
-            '<span class="ft-name">{name}</span>'
-            '{meta}{role}</a>'
-        ).format(
-            klass=klass,
-            tint=' style="--g:{}"'.format(n.tint) if n.tint else "",
-            href=href,
-            title=html.escape(tip),
-            name=html.escape(n.name),
-            meta="" if n.role == "more" else (
-                '<span class="ft-meta">{}</span>'.format(html.escape(n.reading or meta))),
-            role='<span class="ft-role">{}{}</span>'.format(html.escape(role), hybrid)
-            if role or hybrid else "",
-        )
-        parts.append(
-            '<foreignObject x="{x:.1f}" y="{y:.1f}" width="{w}" height="{h}">'
-            '<div xmlns="http://www.w3.org/2000/xhtml" class="ft-fo">{inner}</div>'
-            "</foreignObject>".format(x=cx, y=cy, w=CARD_W, h=CARD_H, inner=inner)
-        )
-    parts.append("</svg>")
-    svg = "".join(parts)
-    if wrap:
-        return '<div class="ft-wrap">{}</div>'.format(svg)
-    return svg
+        if n.role != "more":
+            flats.append(
+                '<g data-b="{}"><rect x="{:.1f}" y="{:.1f}" width="{}" height="{:.1f}" fill="{}" opacity="{:.2f}"{}/>'
+                '<rect x="{:.1f}" y="{:.1f}" width="4" height="{:.1f}" rx="2" fill="{}"/></g>'.format(
+                    k, n.px, n.py - w / 2.0, FLAT_W, w, colour, _strength(w),
+                    "" if n.parents else ' mask="url(#out)"',
+                    n.px - 2, n.py - max(w, 9) / 2.0, max(w, 9), colour))
+        inner = '<title>{}</title><rect x="{:.1f}" y="{:.1f}" width="{}" height="{:.1f}" fill="transparent"/>{}'.format(
+            html.escape(tip), n.px - 4, n.py - w / 2.0 - LABEL_H, FLAT_W + 4, w + LABEL_H + 4, _label(n))
+        data = 'data-n="{}" data-id="{}" data-s="{:.5f}" data-name="{}"'.format(
+            k, n.id, n.share, html.escape(n.name, quote=True))
+        if n.slug and n is not root:
+            labels.append('<a class="ft-card" {} href="?{}={}">{}</a>'.format(
+                data, query_key, html.escape(n.slug, quote=True), inner))
+        else:
+            labels.append('<g class="{}" {}>{}</g>'.format("ft-focus" if n is root else "ft-end", data, inner))
+    links = [[order[id(p)], order[id(n)]] for n in nodes for p in n.parents]
+    defs = "".join(
+        '<linearGradient id="{}">{}</linearGradient>'.format(name, ends) for ends, name in fades.items())
+    # A branch with nothing beyond it fades out.
+    defs += ('<linearGradient id="fadeout"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#fff" '
+             'stop-opacity="0"/></linearGradient><mask id="out" maskContentUnits="objectBoundingBox">'
+             '<rect width="1" height="1" fill="url(#fadeout)"/></mask>')
+    return (
+        '<svg class="ft-svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" xmlns="http://www.w3.org/2000/svg" '
+        'role="group" aria-label="Family tree of {}" data-links="{}"><defs>{}</defs>{}</svg>'.format(
+            html.escape(root.name, quote=True), json.dumps(links, separators=(",", ":")), defs,
+            "".join(branches + flats + labels), w=width, h=height)
+    )
 
 
 def _viewer_html(
-    svg: str,
-    canvas_w: int,
-    canvas_h: int,
-    stage_h: int,
-    focus_x: float = 0.0,
-    focus_y: float = 0.0,
-    reach: float = CARD_W / 2.0,
-    trail_key: Optional[str] = None,
-    key: str = GROUP_KEY,
+    svg: str, size: Tuple[int, int], stage_h: int, focus_y: float, descend: bool,
+    trail_key: Optional[str] = None, key: str = GROUP_KEY,
 ) -> str:
-    """Self-contained pan/zoom stage. Card links rewrite onto the parent page URL."""
-    return """<!DOCTYPE html>
-<html><head><meta charset="utf-8"/>
-<style>
-  @import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap");
-  html, body {{ margin: 0; padding: 0; background: transparent; overflow: hidden;
-    font-family: Figtree, system-ui, sans-serif; color: #f5efe3; }}
-  .stage {{ position: relative; height: {sh}px; box-sizing: border-box; border-radius: 14px;
-    border: 1px solid #322e38; background: #100e14; overflow: hidden; }}
-  .toolbar {{ position: absolute; top: 12px; right: 12px; z-index: 5; display: flex; gap: 6px;
-    align-items: center; }}
-  .toolbar button {{ font: 500 15px Figtree, sans-serif; color: #f5efe3; background: #15131a;
-    border: 1px solid #57505f; border-radius: 99px; height: 36px; min-width: 40px; padding: 0 13px;
-    cursor: pointer; }}
-  .toolbar button:hover {{ background: #2a2631; border-color: #f5efe3; }}
-  .toolbar button:focus-visible, a.ft-card:focus-visible {{ outline: 3px solid #5b9ee6; outline-offset: 2px; }}
-  .toolbar .readout {{ font-size: 14px; color: #b4aca0; min-width: 40px; text-align: center; }}
-  .hint {{ position: absolute; left: 14px; bottom: 12px; z-index: 5; font-size: 14px; color: #b4aca0;
-    pointer-events: none; display: flex; flex-wrap: wrap; gap: 2px 16px; background: #100e14; }}
-  .hint i {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }}
-  .hint b {{ flex-basis: 100%; color: #f5efe3; font-weight: 600; }}
-  .vp {{ width: 100%; height: 100%; overflow: hidden; cursor: grab; touch-action: none; }}
-  .vp.drag {{ cursor: grabbing; }}
-  .world {{ transform-origin: 0 0; will-change: transform; }}
-  svg.ft-svg {{ display: block; width: {cw}px; height: {ch}px; }}
-  .ft-fo {{ width: 100%; height: 100%; }}
-  a.ft-card {{ --g: #968d82; display: flex; flex-direction: column; justify-content: center;
-    height: 100%; box-sizing: border-box; padding: 6px 11px; border-radius: 10px;
-    text-decoration: none; background: #1b1820; border: 1px solid #3d3845; color: #f5efe3; }}
-  a.ft-card:hover {{ border-color: #f5efe3; background: #2a2631; }}
-  a.ft-ss {{ --g: #e0a51c; }}
-  a.ft-nss {{ --g: #5b9ee6; }}
-  a.ft-iodent {{ --g: #ec6486; }}
-  a.ft-focus {{ border: 2px solid var(--g); background: #2a2631; }}
-  .ft-name {{ font-size: 16px; font-weight: 600; line-height: 1.2; white-space: nowrap; }}
-  .ft-name::before {{ content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
-    background: var(--g); margin-right: 7px; }}
-  .ft-more .ft-name::before {{ display: none; }}
-  .ft-meta {{ font-size: 13px; color: #b4aca0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-  .ft-role {{ font-size: 13px; color: #b4aca0; display: flex; gap: 8px; align-items: center; }}
-  .ft-hyb {{ color: #17141c; background: #f0c23c; border-radius: 99px; padding: 0 8px; }}
-  a.ft-trait {{ border-color: var(--g); background: color-mix(in srgb, var(--g) 34%, #15131a); }}
-  a.ft-trait .ft-name::before {{ display: none; }}
-  a.ft-trait .ft-meta {{ color: #f5efe3; font-weight: 600; }}
-  a.ft-blank {{ border-color: #3d3845; background: #1b1820; }}
-  a.ft-blank .ft-meta {{ color: #b4aca0; font-weight: 400; }}
-  a.ft-more {{ border-style: dashed; pointer-events: none; }}
-</style></head><body>
-<div class="stage">
-  <div class="toolbar">
-    <button type="button" data-act="out" title="Zoom out">−</button>
-    <span class="readout" id="readout">100%</span>
-    <button type="button" data-act="in" title="Zoom in">+</button>
-    <button type="button" data-act="fit" title="Fit tree in view">Fit</button>
-    <button type="button" data-act="reset" title="Actual size">1:1</button>
-  </div>
-  <div class="hint">{key}</div>
-  <div class="vp" id="vp"><div class="world" id="world">{svg}</div></div>
-</div>
-<script>
-(function() {{
-  const vp = document.getElementById("vp");
-  const world = document.getElementById("world");
-  const readout = document.getElementById("readout");
-  const cw = {cw}, ch = {ch};
-  let scale = 1, tx = 18, ty = 16;
-  const MIN = 0.12, MAX = 2.4;
-  const READABLE = 0.8;  // below this the names are small
-  const LEGIBLE = 0.5;   // never open below this, even if a parent is off to the side
-  const focus = {{ x: {fx}, y: {fy}, reach: {reach} }};
-  const trailKey = {trail};
-  function apply() {{
-    world.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
-    readout.textContent = Math.round(scale * 100) + "%";
-  }}
-  const TOP = 56, FOOT = document.querySelector(".hint").offsetHeight + 16;  // kept clear for the buttons and the hint
-  // Middle of the free height, or as close to the focus as a tall tree allows.
-  function placeY(h) {{
-    const free = h - TOP - FOOT - ch * scale;
-    if (free >= 0) return TOP + free / 2;
-    return Math.min(TOP, Math.max(TOP + free, h / 2 - focus.y * scale));
-  }}
-  function fit() {{
-    const r = vp.getBoundingClientRect();
-    const s = Math.min((r.width - 36) / cw, (r.height - TOP - FOOT) / ch, 1.15);
-    scale = Math.max(MIN, s);
-    tx = Math.max(12, (r.width - cw * scale) / 2);
-    ty = placeY(r.height);
-    apply();
-  }}
-  // Open with the whole tree in view. When that is too small to read, centre on
-  // the focus, zoomed so that its closest relatives still show.
-  function start() {{
-    fit();
-    if (scale >= READABLE) return;
-    const r = vp.getBoundingClientRect();
-    scale = Math.max(scale, LEGIBLE, Math.min(READABLE, (r.width / 2 - 12) / focus.reach));
-    tx = r.width / 2 - focus.x * scale;
-    ty = placeY(r.height);
-    apply();
-  }}
-  function zoomAt(cx, cy, factor) {{
-    const next = Math.min(MAX, Math.max(MIN, scale * factor));
-    const r = vp.getBoundingClientRect();
-    const x = cx - r.left, y = cy - r.top;
-    tx = x - (x - tx) * (next / scale);
-    ty = y - (y - ty) * (next / scale);
-    scale = next;
-    apply();
-  }}
-  document.querySelectorAll("[data-act]").forEach(btn => {{
-    btn.addEventListener("click", (e) => {{
-      e.stopPropagation();
-      const act = btn.getAttribute("data-act");
-      if (act === "in") zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1.18);
-      else if (act === "out") zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1 / 1.18);
-      else if (act === "fit") fit();
-      else if (act === "reset") {{ scale = 1; tx = 18; ty = 16; apply(); }}
-    }});
-  }});
-  vp.addEventListener("wheel", (e) => {{
-    e.preventDefault();
-    zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 1 / 1.12);
-  }}, {{ passive: false }});
-  let drag = null;
-  vp.addEventListener("pointerdown", (e) => {{
-    if (e.target.closest("a.ft-card")) return;
-    drag = {{ x: e.clientX, y: e.clientY, tx, ty }};
-    vp.classList.add("drag");
-    vp.setPointerCapture(e.pointerId);
-  }});
-  vp.addEventListener("pointermove", (e) => {{
-    if (!drag) return;
-    tx = drag.tx + (e.clientX - drag.x);
-    ty = drag.ty + (e.clientY - drag.y);
-    apply();
-  }});
-  const end = () => {{ drag = null; vp.classList.remove("drag"); }};
-  vp.addEventListener("pointerup", end);
-  vp.addEventListener("pointercancel", end);
-  document.querySelectorAll("a.ft-card").forEach(a => {{
-    a.addEventListener("click", (ev) => {{
-      const href = a.getAttribute("href") || "";
-      if (!href.startsWith("?")) return;
-      ev.preventDefault();
-      try {{
-        const parent = new URL(window.parent.location.href);
-        const q = new URLSearchParams(href.slice(1));
-        if (trailKey && parent.searchParams.get("slug")) {{
-          const trail = (parent.searchParams.get(trailKey) || "").split(",").filter(Boolean);
-          trail.push(parent.searchParams.get("slug"));
-          parent.searchParams.set(trailKey, trail.slice(-20).join(","));
-          parent.searchParams.delete("cross");
-        }}
-        q.forEach((v, k) => parent.searchParams.set(k, v));
-        // The iframe sandbox forbids navigating the page from in here, so let a
-        // link that belongs to the page do it.
-        const link = window.parent.document.createElement("a");
-        link.href = parent.toString();
-        window.parent.document.body.appendChild(link);
-        link.click();
-        link.remove();
-      }} catch (err) {{
-        window.top.location.search = href;
-      }}
-    }});
-  }});
-  start();
-}})();
-</script>
-</body></html>""".format(
-        svg=svg, cw=int(canvas_w), ch=int(canvas_h), sh=int(stage_h),
-        fx=round(focus_x, 1), fy=round(focus_y, 1), reach=round(reach, 1), trail=json.dumps(trail_key), key=key,
-    )
+    """Self-contained pan and zoom stage. Links open on the page around it."""
+    page = VIEWER.read_text(encoding="utf-8")
+    for mark, value in {
+        "/*DATA*/": json.dumps({"w": size[0], "h": size[1], "y": round(focus_y, 1),
+                                "trail": trail_key, "descend": descend}).replace("<", "\\u003c"),
+        "/*STAGE*/": str(int(stage_h)), "<!--KEY-->": key, "<!--TREE-->": svg,
+    }.items():
+        page = page.replace(mark, value)
+    return page
 
 
 def render_zoomable_tree(
     root: FTNode,
     query_key: str = "slug",
-    page: str = "0_Dossier",
     height: Optional[int] = None,
     descend: bool = False,
     trail_key: Optional[str] = None,
     key: str = GROUP_KEY,
 ) -> None:
-    """Full-stage family tree with wheel zoom, drag pan, and clickable cards.
+    """Family tree with wheel zoom, drag pan and names that open their own tree.
 
-    With ``trail_key``, clicking a card also records the line it left in that
+    With ``trail_key``, clicking a name also records the line it left in that
     query parameter, so the page can offer a way back.
     """
     import streamlit as st
 
-    canvas_w, canvas_h, _nodes, depth = _canvas_size(root)
-    px = _x_scale(root, canvas_w)
-    svg = tree_svg(root, query_key=query_key, page=page, wrap=False, descend=descend)
+    svg = tree_svg(root, query_key=query_key, descend=descend)
+    canvas_w, canvas_h, _nodes, _depth = _layout(root)
     # A shallow tree does not need the full stage.
-    stage_h = min(int(height) if height else 780, canvas_h + 96)
+    stage_h = min(int(height) if height else 780, canvas_h + 84)
+    if root.parents:
+        key += '<span class="how">The wider the branch, the larger the share expected {}</span>'.format(
+            "from " + html.escape(root.name) if descend else "in " + html.escape(root.name))
     page_html = _viewer_html(
-        svg, canvas_w, canvas_h, stage_h,
-        focus_x=px(root),
-        focus_y=PAD_Y + (0 if descend else depth) * ROW_H + CARD_H / 2.0,
-        reach=CARD_W / 2.0 + max((abs(px(n) - px(root)) for n in root.parents), default=0.0),
-        trail_key=trail_key,
-        key=key,
-    )
+        svg, (canvas_w, canvas_h), stage_h, root.py, descend, trail_key, key)
     if hasattr(st, "iframe"):
         st.iframe(page_html, height=stage_h)
     else:  # Streamlit before st.iframe
