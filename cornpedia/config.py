@@ -19,7 +19,6 @@ PATENT_CACHE = PUBLIC / "patents"
 PATENT_PDF_CACHE = PUBLIC / "patent_pdfs"
 PVP_EXHIBIT_CACHE = PUBLIC / "pvp_exhibit_c"
 G2F_DIR = PUBLIC / "g2f"
-CPIS_IMPORT = DATA / "imports" / "cpis"
 
 # Evaluation date for on/off-patent and ex-PVP status.
 AS_OF = date(2026, 12, 24)

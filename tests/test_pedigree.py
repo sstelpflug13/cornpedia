@@ -1,3 +1,5 @@
+import pytest
+
 from cornpedia.ingest.captures import (
     pioneer_hybrid_code,
     resolve_pioneer_selection,
@@ -51,7 +53,7 @@ def test_star2_is_bc1():
     assert pretty_pedigree("01INL1>2>M3ZN-1") == "01INL1*2 / M3ZN-1"
 
 
-def test_backcross_cpis():
+def test_backcross_doses():
     p = parse_pedigree("Mt42<4<B14")
     assert p.ok and p.kind == "backcross"
     rec = [x for x in p.parents if x.role == "recurrent"][0]
@@ -200,3 +202,14 @@ def test_opposite_admixture():
     assert opposite_admixture("SS", ss_frac=0.90, nss_frac=0.0) == 0.0
     # unknown pool: minority side
     assert opposite_admixture(None, ss_frac=0.80, nss_frac=0.10) == 0.10
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("(PH1CN>2>PH3EK) / PH7C6", {"PH1CN": 0.375, "PH3EK": 0.125, "PH7C6": 0.5}),
+    ("(FF7013*2 / GX8067) / LH132", {"FF7013": 0.375, "GX8067": 0.125, "LH132": 0.5}),
+    ("(WF9 / OH40B) / (38-11>2>L317)", {"WF9": 0.25, "OH40B": 0.25, "38-11": 0.375, "L317": 0.125}),
+    ("((A1 / B2) uncoded selection) / C3", {"A1": 0.25, "B2": 0.25, "C3": 0.5}),
+])
+def test_brackets_hold_a_backcross_together(raw, expected):
+    got = {p.name: p.contribution for p in parse_pedigree(raw).parents}
+    assert got == expected

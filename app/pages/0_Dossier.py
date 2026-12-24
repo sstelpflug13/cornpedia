@@ -100,6 +100,8 @@ head.markdown(
     ),
     unsafe_allow_html=True,
 )
+if (rec.get("notes") or "").startswith("Source not verified"):
+    head.caption(rec["notes"] + ". No public record on file confirms this yet.")
 if photo:
     photo.markdown(theme.ear_photo(seed), unsafe_allow_html=True)
 

@@ -21,7 +21,6 @@ from cornpedia.config import (
 )
 from cornpedia.db import connect, init_schema, rebuild_fts, set_meta, table_count, upsert_source
 from cornpedia.ingest.captures import apply_captures
-from cornpedia.ingest.cpis_import import ingest_cpis_exports
 from cornpedia.ingest.founders import FOUNDERS
 from cornpedia.ingest.g2f import ingest_g2f
 from cornpedia.ingest.pool import assign_pools, impute_from_kinship
@@ -561,7 +560,7 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
             stack.extend(children.get(n, ()))
         return seen
 
-    # hybrid counts — commercial / CPIS / patents only. G2F tester crosses are not commercial.
+    # Hybrid counts cover commercial and patented hybrids only. G2F tester crosses are not commercial.
     g2f_src = conn.execute("SELECT id FROM sources WHERE code='g2f'").fetchone()
     g2f_id = int(g2f_src["id"]) if g2f_src else -1
     hy_counts = defaultdict(set)
@@ -856,7 +855,7 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
     init_schema(conn)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     src_sheet = upsert_source(
-        conn, "seed_sheet", "User Maize_PF workbook (CPIS-style field corn extract)",
+        conn, "seed_sheet", "Field corn workbook (Maize_PF.xlsx)",
         retrieved_at=now,
         notes="Primary seed: Combined PVP-Patent Inbreds + Patent Hybrids + Patent Synthetics.",
     )
@@ -876,23 +875,15 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
         retrieved_at=now,
         notes="Quantitative traits parsed from inbred/hybrid utility patents.",
     )
-    src_cpis = upsert_source(
-        conn, "cpis_export", "CPIS user export (data/imports/cpis)",
-        url="https://cornpatentinfo.com/",
-        retrieved_at=now,
-        notes="Optional. Drop CPIS CSV/XLSX exports here. Logged-in Chrome is not automated unless macOS grants control.",
+    upsert_source(
+        conn, "unverified", "Source not verified",
+        notes="Lines, names and labels kept without a public record that confirms them yet.",
     )
     src_g2f = upsert_source(
         conn, "g2f", "Genomes to Fields public phenotype + PHG genotype key",
         url="https://www.genomes2fields.org/resources/",
         retrieved_at=now,
         notes="Phenotype CSVs 2014/2018/2020/2021/2023. Typed flag from key_inbreds_G2F_2014-2023. 437k VCF not vendored.",
-    )
-    upsert_source(
-        conn, "cpis_public", "CPIS public pages (definitions / what's new)",
-        url="https://cornpatentinfo.com/",
-        retrieved_at=now,
-        notes="Public pages only unless a user export or granted Chrome automation is available.",
     )
     upsert_source(
         conn, "grin", "USDA GRIN-Global / NPGS (when available)",
@@ -924,11 +915,6 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
     print("Ensuring public founders…")
     ingest_founders(cat, src_found)
     conn.commit()
-
-    print("Importing CPIS exports if present…")
-    n_cpis = ingest_cpis_exports(cat, src_cpis)
-    conn.commit()
-    print("  CPIS export rows", n_cpis)
 
     print("Ingesting G2F phenotypes + genotyped-inbred key…")
     g2f_stats = ingest_g2f(cat, src_g2f)
