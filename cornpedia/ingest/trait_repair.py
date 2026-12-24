@@ -14,6 +14,7 @@ from collections import Counter
 from typing import Optional
 
 from cornpedia.config import DB_PATH
+from cornpedia.ingest.form_order import undo_form_slip
 
 IN_HYBRIDS = "test hybrids"
 
@@ -106,17 +107,17 @@ def _repair(row: sqlite3.Row, value_first: set) -> dict:
 
 def repair_traits(conn: sqlite3.Connection) -> Counter:
     """Apply every rule once. Returns how many rows each kind of fix touched."""
-    conn.row_factory = sqlite3.Row
+    done = undo_form_slip(conn)
     rows = conn.execute(
         """SELECT t.*, i.germplasm_origin FROM traits t JOIN inbreds i ON i.id = t.inbred_id
            WHERE t.source_kind='utility_patent'"""
     ).fetchall()
-    # Holden's patents print each rating before its disease; everyone else prints it after.
+    # Holden's patents print each rating before its disease. Pioneer's do too, where they copy
+    # USDA's form: undo_form_slip has already dealt with those.
     value_first = {
         r["source_ref"] for r in rows
         if r["germplasm_origin"] == "Holden" or _VALUE_FIRST.search(r["excerpt"] or "")
     }
-    done = Counter()
     for row in rows:
         change = _repair(row, value_first)
         reason = change.pop("delete", None)
