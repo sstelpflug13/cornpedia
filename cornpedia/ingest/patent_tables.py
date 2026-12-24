@@ -55,6 +55,7 @@ _ANYWHERE = [(re.compile(p, re.I), code, times, low, high) for p, code, times, l
     (r"shank length", "shank_length", 1, 1, 30),
     (r"(?<!r )\bear length", "ear_length", 1, 7, 26),
     (r"ear diameter(?: at mid-?point)?", "ear_diameter", 0.1, 25, 65),
+    (r"ear diameter(?: at mid-?point)?", "ear_diameter", 1, 2.5, 6.5),
     (r"ear weight", "ear_weight", 1, 30, 280),
     (r"number of kernel rows|# rows of kernels", "kernel_rows", 1, 8, 26),
     (r"kernels per row", "kernels_per_row", 1, 8, 50),
@@ -63,13 +64,14 @@ _ANYWHERE = [(re.compile(p, re.I), code, times, low, high) for p, code, times, l
     (r"kernel thickness", "kernel_thickness", 1, 3, 9),
     (r"(?:weight ?(?:/|per) ?100 kernels|100[- ]kernel weight)", "kernel_weight_100", 1, 12, 50),
     (r"cob diameter(?: at mid-?point)?", "cob_diameter", 0.1, 14, 42),
+    (r"cob diameter(?: at mid-?point)?", "cob_diameter", 1, 1.4, 4.2),
     (r"relative mat\w+ ?\(CRM\)", "relative_maturity", 1, 70, 130),
 )]
 _IN_SECTION = {
     "LEAF": [(r"length", "leaf_length", 1, 40, 115), (r"width", "leaf_width", 1, 5, 14)],
     "TASSEL": [(r"length", "tassel_length", 1, 15, 75), (r"branch number", "tassel_branches", 1, 0, 30)],
     "EAR": [(r"number per stalk", "ears_per_stalk", 1, 1, 3), (r"length", "ear_length", 1, 7, 26),
-            (r"diameter", "ear_diameter", 0.1, 25, 65)],
+            (r"diameter", "ear_diameter", 0.1, 25, 65), (r"diameter", "ear_diameter", 1, 2.5, 6.5)],
     "KERNEL": [(r"row number", "kernel_rows", 1, 8, 26), (r"number per row", "kernels_per_row", 1, 8, 50),
                (r"length", "kernel_length", 1, 6, 16), (r"width", "kernel_width", 1, 4, 13),
                (r"thickness", "kernel_thickness", 1, 3, 9)],
