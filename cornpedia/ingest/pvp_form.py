@@ -52,7 +52,7 @@ _BOXED = {
     "internode_length": (r"cm\W* ?length of top ear", 2, "cm", 6, 30),
     "leaf_width": (r"cm\W* ?widest point", 2, "cm", 4, 15),
     "leaf_length": (r"cm\W* ?ear node leaf", 3, "cm", 35, 120),
-    "tassel_branches": (r"number of lateral br", 2, "count", 0, 40),
+    "tassel_branches": (r"number of lateral br", 2, "count", 1, 40),
     "tassel_peduncle_length": (r"cm\W* ?from top leaf to basal", 2, "cm", 1, 40),
     "ear_length": (r"cm\W* ?length(?! of)", 2, "cm", 6, 28),
     "ear_diameter": (r"mm\W* ?mid-? ?point", 2, "mm", 22, 65),
@@ -273,13 +273,44 @@ def _short_of(digits: str, value: float) -> bool:
     return 0 < len(digits) < len(spelled) and all(d in rest for d in digits)
 
 
+def _spelled(value: float) -> str:
+    return f"{value:g}".replace(".", "")
+
+
+def _doubted(value: float, seen: Iterable[str]) -> bool:
+    """Whether the page readings speak against this value.
+
+    ``seen`` holds the digits each whole-page reading has before the label, plausible or not. A
+    faint first digit is the usual loss (211.5 cut out as 11.5), so a longer reading that contains
+    the value always counts against it; any other reading does when none gives the value itself.
+    """
+    others = [d for d in seen if d and not _same(value, d)]
+    if any(_short_of(_spelled(value), float(d) if d.strip("0") else 0.0) for d in others):
+        return True
+    alone = len(others) == len([d for d in seen if d])
+    return alone and any(not _short_of(d, value) for d in others)
+
+
+def _seen(text: str, table: dict) -> Dict[str, str]:
+    """The digits standing before each label, whatever number they make."""
+    out: Dict[str, str] = {}
+    for line in text.splitlines():
+        for code, (label, *_rest) in table.items():
+            m = re.search(label, line, re.I) if code not in out else None
+            before = re.sub(r"\W*\b(?:cm|om|em|mmm?|mn|m|gm|gn|g|qm)\b\W*$", "", line[:m.start()], flags=re.I) if m else ""
+            m = re.search(r"\d(?:[\d .,_|·-]{0,12}\d)?\W*$", before)
+            if m:
+                out[code] = _digits(m.group(0)).lstrip("0")
+    return out
+
+
 def _placed(digits: str, dotted: str, low: float, high: float) -> Optional[float]:
     """Cut-out digits as a number, when only one place for the decimal point is plausible."""
     if dotted.count(".") == 1 and not dotted.endswith("."):
         value = float(dotted)
         return value if low <= value <= high else None
-    fits = [v for v in (float(digits), int(digits) / 10) if low <= v <= high]
-    return fits[0] if len(fits) == 1 else None
+    fits = [v for v in (float(digits), int(digits) / 10, int(digits) / 100) if low <= v <= high]
+    return fits[0] if len(fits) == 1 and fits[0] != int(digits) / 100 else None
 
 
 def _limits(code: str, table: dict) -> Tuple[str, float, float]:
@@ -433,11 +464,21 @@ def read_certificate(texts: Dict[int, str], forms: Dict[int, Dict[str, str]], la
             got = [_boxed(t) for t in readings[page].values()]
             cut = _boxed_cuts(rows)
             settled = _settle_boxes(got, cut)
+            table = _BOXED
             offered |= {c for c in cut if c in _BOXED or c == "gdu_silk"}
         else:
             got = [_value_first(t) for t in readings[page].values()]
             settled = _settle(got, _typed_cuts(rows), _AFTER)
+            table = _AFTER
         offered |= {c for r in got for c in r}
+        seen = [_seen(t, table) for t in readings[page].values()]
         for code, value in settled.items():
+            votes = {r[code][0] for r in got if code in r}
+            if code.startswith("days_to_") or code in _RATED or code == "gdu_silk" or code == "gdu_pollen":
+                doubt = bool(votes) and votes != {value[0]}  # a single digit read two ways, or days read two ways
+            else:
+                doubt = _doubted(value[0], [r.get(code, "") for r in seen])
+            if doubt:
+                continue
             values.setdefault(code, (*value, page))
     return {"layout": kind, "values": values, "unsettled": sorted(offered - set(values)), "pages": pages}

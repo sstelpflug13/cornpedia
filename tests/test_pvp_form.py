@@ -90,3 +90,15 @@ def test_loading_twice_changes_nothing_and_corrections_replace():
     assert load(conn, [row])["added"] == 0
     assert load(conn, [{**row, "value": "80"}]) == {"added": 1, "removed": 1, "unchanged": 0, "line not on file": 0}
     assert others == conn.execute("SELECT COUNT(*) FROM traits WHERE source_kind != ?", (KIND,)).fetchone()
+
+
+def test_a_lost_first_digit_is_not_believed():
+    from cornpedia.ingest.pvp_form import _doubted, _placed, _seen, _AFTER
+    seen = _seen("211.5 cm Plant Height (to tassel tip)\n6-87 cm Ear Height (to base)\n16 9 cm Length of Top Ear", _AFTER)
+    assert seen == {"plant_height": "2115", "ear_height": "687", "internode_length": "169"}
+    assert _doubted(115.0, [seen["plant_height"], ""])
+    assert _doubted(87.0, [seen["ear_height"], "87"])
+    assert _doubted(6.9, [seen["internode_length"], "69"])
+    assert not _doubted(211.5, [seen["plant_height"], "115", "215"])
+    assert _doubted(158.4, ["1984", "4984"])  # no page reading has it
+    assert _placed("260", "2 60", 0, 40) is None  # 26.0 or 2.60
