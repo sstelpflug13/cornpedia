@@ -1,8 +1,9 @@
-"""Shared Streamlit connection to the Cornpedia SQLite file."""
+"""Streamlit connections to the Cornpedia SQLite file."""
 
 from __future__ import annotations
 
 import sys
+import threading
 from pathlib import Path
 
 import streamlit as st
@@ -15,18 +16,21 @@ from cornpedia.config import DB_PATH
 from cornpedia.db import connect, ensure_columns
 
 
-@st.cache_resource
+_local = threading.local()
+
+
 def get_conn():
+    """This thread's connection, opened on first use; None before the first build.
+
+    Each page run has its own thread. One connection shared by all of them fails
+    with "bad parameter or other API misuse" when two people load a page at once.
+    """
     if not DB_PATH.exists():
         return None
-    conn = connect(DB_PATH)
-    ensure_columns(conn)
-    return conn
-
-
-def _clear_stale_conn():
-    """Drop a cached connection created before check_same_thread=False."""
-    get_conn.clear()
+    if getattr(_local, "conn", None) is None:
+        _local.conn = connect(DB_PATH)
+        ensure_columns(_local.conn)
+    return _local.conn
 
 
 def require_conn():
@@ -37,7 +41,6 @@ def require_conn():
             "`python -m cornpedia.ingest.build` then reload."
         )
         st.stop()
-    ensure_columns(conn)
     return conn
 
 

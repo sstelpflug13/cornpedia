@@ -4,7 +4,6 @@ import html
 import sys
 from pathlib import Path
 
-import pandas as pd
 import plotly.express as px
 import streamlit as st
 
@@ -114,12 +113,12 @@ if rec.get("admixture") is not None:
         rec.get("pool"), rec.get("admixture"), rec.get("ss_frac"), rec.get("nss_frac")
     )
 st.markdown(
-    "<h1>{}  {}</h1>".format(rec["display_name"], badges),
+    "<h1>{}  {}</h1>".format(html.escape(rec["display_name"]), badges),
     unsafe_allow_html=True,
 )
 st.caption(" · ".join(filter(None, [
     rec.get("heterotic_group"), rec.get("germplasm_origin"), rec.get("usage"),
-    "RM {}".format(rec["maturity_rm"]) if rec.get("maturity_rm") else None,
+    "RM {:g}".format(rec["maturity_rm"]) if rec.get("maturity_rm") else None,
     rec.get("pedigree_raw"),
 ])))
 
@@ -180,13 +179,13 @@ if panel == "Pedigree":
             if par.get("contribution") is not None:
                 extra = "{} {:.0%}".format(extra, float(par["contribution"]))
             with bar[2 + i]:
-                if slug and st.button(label, key="par_{}_{}".format(rec["id"], slug), help=extra, use_container_width=True):
+                if slug and st.button(label, key="par_{}_{}".format(rec["id"], slug), help=extra, width="stretch"):
                     st.query_params["slug"] = slug
                     st.rerun()
                 elif not slug:
                     st.caption(label)
     tree = build_ancestor_tree(conn, rec, max_depth=depth)
-    render_zoomable_tree(tree, query_key="slug", page="0_Dossier", height=820)
+    render_zoomable_tree(tree, query_key="slug", page="0_Dossier", height=640)
     jump = [n for n in tree_nodes(tree) if n.slug and n.slug != rec["slug"]]
     if jump:
         picks = ["— jump to a relative —"] + sorted({n.name + "  ·  " + n.slug for n in jump})
@@ -213,51 +212,49 @@ if panel == "Pedigree":
     )
     kids = children_of(conn, rec["id"])
     if not kids.empty:
-        st.markdown("**Inbred progeny**")
-        st.dataframe(kids, use_container_width=True, hide_index=True)
+        st.markdown("**Inbred progeny ({:,})**".format(len(kids)))
+        theme.table(kids)
 
 elif panel == "Protection":
     prot = protection_for(conn, rec["id"])
-    st.plotly_chart(protection_timeline(prot), use_container_width=True)
-    st.dataframe(prot.drop(columns=["id", "inbred_id", "hybrid_id"], errors="ignore"),
-                 use_container_width=True, hide_index=True)
+    if prot.empty:
+        st.info("No patent or PVP is on file here. For a company line, that is not proof that it is free to use.")
+    else:
+        theme.chart(protection_timeline(prot))
+        theme.table(prot.drop(columns=["source_id", "source_row", "is_active", "abandoned"], errors="ignore"))
 
 elif panel == "Progeny":
     prog = patented_progeny(conn, rec["id"])
     st.caption("{} patented direct progeny".format(len(prog)))
-    st.dataframe(prog, use_container_width=True, hide_index=True)
+    theme.table(prog)
     st.download_button("Export progeny CSV", prog.to_csv(index=False), "{}_progeny.csv".format(rec["slug"]))
 
 elif panel == "Hybrids":
     hy = hybrid_partners(conn, rec["id"])
-    st.caption("{} disclosed hybrid rows".format(len(hy)))
-    st.dataframe(hy, use_container_width=True, hide_index=True)
+    st.caption("{} hybrids on file".format(len(hy)))
+    theme.table(hy)
     if not hy.empty and hy["partner"].notna().any():
         top_p = hy["partner"].value_counts().head(12).reset_index()
         top_p.columns = ["partner", "n"]
         fig = px.bar(top_p, x="n", y="partner", orientation="h", title="Most frequent other parents",
                      color_discrete_sequence=["#3EE0C5"])
-        fig.update_layout(height=360)
-        st.plotly_chart(fig, use_container_width=True)
+        fig.update_layout(height=360, yaxis=dict(title="", categoryorder="total ascending"), xaxis_title="hybrids")
+        theme.chart(fig)
     st.download_button("Export hybrids CSV", hy.to_csv(index=False), "{}_hybrids.csv".format(rec["slug"]))
 
 elif panel == "Traits":
     tr = traits_for(conn, rec["id"])
     if tr.empty:
-        st.info("No extracted quantitative traits yet. Fetch patents (`python scripts/fetch_patents.py`) and rebuild.")
+        st.info("No trait values are on file for this line.")
     else:
-        st.dataframe(tr, use_container_width=True, hide_index=True)
-        num = tr.dropna(subset=["value_num"])
-        if not num.empty:
-            fig = px.bar(num, x="trait_name", y="value_num", color="category", title="Extracted measurements")
-            fig.update_layout(xaxis_title="", yaxis_title="")
-            st.plotly_chart(fig, use_container_width=True)
+        theme.table(tr)
+        st.caption("Each trait keeps its own unit, so the values are listed and not drawn on one axis.")
 
 elif panel == "G2F":
     summ = g2f_summary(conn, rec["id"])
     if not summ or not summ.get("n_plots"):
         st.info("No G2F hybrid plots linked to this line. Typed flag: {}.".format(
-            "yes" if rec.get("g2f_typed") else "no (H-matrix will use pedigree A only)"))
+            "yes" if rec.get("g2f_typed") else "no"))
     else:
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("G2F plots", int(summ["n_plots"] or 0))
@@ -269,9 +266,9 @@ elif panel == "G2F":
             fig = px.box(plots.dropna(subset=["yield_bu"]), x="year", y="yield_bu",
                          title="G2F grain yield by year", color_discrete_sequence=["#C6F54A"])
             fig.update_layout(height=340)
-            st.plotly_chart(fig, use_container_width=True)
-        st.dataframe(plots, use_container_width=True, hide_index=True, height=360)
-        st.caption("Public G2F Maize G×E phenotypes. Predictions for ungenotyped partners use pedigree H = A.")
+            theme.chart(fig)
+        theme.table(plots, height=360)
+        st.caption("Public G2F Maize G×E phenotypes.")
 
 elif panel == "Recommend":
     st.caption(
@@ -290,26 +287,16 @@ elif panel == "Founders":
     if fs.empty and fs_deep_tab.empty:
         st.info("No founder path reconstructed (missing pedigree links).")
     else:
-        if not fs.empty:
-            fig = px.bar(
-                fs, x="contribution", y="founder", orientation="h",
-                title="Near founders (stops at PHP02, PHG47, PHW52, …)",
-                color="founder", color_discrete_map=theme.FOUNDER_COLORS,
-            )
-            fig.update_layout(showlegend=False)
-            st.plotly_chart(fig, use_container_width=True)
-            st.dataframe(fs, use_container_width=True, hide_index=True)
-        if not fs_deep_tab.empty:
-            st.caption(
-                "Deep public walk continues through industry founders so residual "
-                "B14 / Mo17 / Oh43 blood inside PHP02 etc. is visible."
-            )
-            figd = px.bar(
-                fs_deep_tab, x="contribution", y="founder", orientation="h",
-                title="Deep public founders (walks through PHP02 / PHG47)",
-                color_discrete_sequence=["#3EE0C5"],
-            )
-            st.plotly_chart(figd, use_container_width=True)
-            st.dataframe(fs_deep_tab, use_container_width=True, hide_index=True)
+        for shares, title, note in (
+            (fs, "Near founders", "Stops at industry founders such as PHP02, PHG47 and PHW52."),
+            (fs_deep_tab, "Public founders",
+             "Walks on through the industry founders, so B14, Mo17 or Oh43 inside PHP02 shows up."),
+        ):
+            if shares.empty:
+                continue
+            st.markdown("**{}**".format(title))
+            st.caption(note)
+            st.markdown(theme.founder_bar(shares.to_dict("records")), unsafe_allow_html=True)
+            theme.table(shares)
 
 theme.disclaimer()

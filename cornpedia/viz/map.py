@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
-from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import List, Tuple
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -22,16 +21,10 @@ STATE_ABBR = {
     "29": "MO", "31": "NE", "38": "ND", "39": "OH", "46": "SD", "55": "WI",
 }
 
-# Cream → green → orange → red, matching the Pioneer GIF look.
-PIONEER_SCALE = [
-    [0.00, "#F7F2C4"],
-    [0.18, "#DCE58A"],
-    [0.34, "#8FBF4A"],
-    [0.48, "#4E9A2E"],
-    [0.62, "#F0A030"],
-    [0.78, "#D32F2F"],
-    [1.00, "#7F1010"],
-]
+# Dark to bright: a better maturity match is brighter. Red is not used, because
+# readers take it as a warning.
+BACKGROUND = "#080C10"
+FIT_SCALE = [[0.0, "#10201A"], [0.35, "#24583A"], [0.7, "#7DB53C"], [1.0, "#E4FF8F"]]
 
 
 @lru_cache(maxsize=1)
@@ -62,7 +55,7 @@ def belt_counties() -> List[Tuple[str, str]]:
     return out
 
 
-def county_choropleth(df: pd.DataFrame, title: str = "Predicted yield") -> go.Figure:
+def county_choropleth(df: pd.DataFrame, title: str = "RM-zone fitness") -> go.Figure:
     gj = belt_geojson()
     if not gj["features"]:
         fig = go.Figure()
@@ -86,18 +79,18 @@ def county_choropleth(df: pd.DataFrame, title: str = "Predicted yield") -> go.Fi
             locations=merged["fips"],
             z=merged["predicted_value"],
             text=merged["env_name"],
-            hovertemplate="%{text}<br>%{z:.1f} bu/ac<extra></extra>",
-            colorscale=PIONEER_SCALE,
+            hovertemplate="%{text}<br>fit %{z:.0f} of 100<extra></extra>",
+            colorscale=FIT_SCALE,
+            zmin=0,
+            zmax=100,
             marker_line_width=0.45,
-            marker_line_color="#1A1A1A",
+            marker_line_color="#05070A",
             colorbar=dict(
-                title=dict(text="bu/ac", font=dict(color="#222", size=11)),
+                title=dict(text="fit (0–100)", font=dict(size=11)),
                 thickness=12,
                 len=0.72,
-                tickfont=dict(color="#222", size=10),
-                bgcolor="rgba(255,255,255,0.9)",
+                tickfont=dict(size=10),
             ),
-            zmid=None,
         )
     )
     fig.update_geos(
@@ -107,9 +100,9 @@ def county_choropleth(df: pd.DataFrame, title: str = "Predicted yield") -> go.Fi
         center=dict(lat=42.6, lon=-92.4),
         lonaxis_range=[-104.4, -80.3],
         lataxis_range=[36.7, 49.5],
-        bgcolor="#FFFFFF",
+        bgcolor=BACKGROUND,
         showlakes=True,
-        lakecolor="#FFFFFF",
+        lakecolor=BACKGROUND,
         showland=False,
         showocean=False,
         showcountries=False,
@@ -118,11 +111,11 @@ def county_choropleth(df: pd.DataFrame, title: str = "Predicted yield") -> go.Fi
         fitbounds="locations",
     )
     fig.update_layout(
-        title=dict(text=title, font=dict(color="#1A1A1A", size=16), x=0.02, xanchor="left"),
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
+        title=dict(text=title, font=dict(size=16), x=0.02, xanchor="left"),
+        paper_bgcolor=BACKGROUND,
+        plot_bgcolor=BACKGROUND,
         margin=dict(l=4, r=4, t=44, b=4),
         height=620,
-        font=dict(color="#1A1A1A"),
+        font=dict(color="#E7F0E8"),
     )
     return fig

@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,10 +46,9 @@ edges = conn.execute(
     LEFT JOIN inbreds p ON p.id = e.parent_id
     """
 ).fetchall()
-import pandas as pd
 edf = pd.DataFrame([dict(r) for r in edges])
 st.download_button("Pedigree edges CSV", edf.to_csv(index=False), "cornpedia_pedigree_edges.csv", "text/csv")
 
-st.markdown("**Snapshot**")
+st.markdown("**First build (patents and corrections were added later)**")
 snaps = conn.execute("SELECT * FROM snapshots ORDER BY id DESC").fetchall()
-st.dataframe(pd.DataFrame([dict(s) for s in snaps]), use_container_width=True, hide_index=True)
+theme.table(pd.DataFrame([dict(s) for s in snaps]))

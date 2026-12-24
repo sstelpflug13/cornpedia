@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Iterable, Optional, Sequence
+from typing import Optional, Sequence
 
 import networkx as nx
 import pandas as pd
@@ -65,7 +65,7 @@ def build_figure(
         xs.append(x)
         ys.append(y)
         name = data.get("display_name") or str(nid)
-        status = data.get("protection_status") or "never-protected"
+        status = data.get("protection_status") or "no-record"
         het = data.get("heterotic_primary") or "—"
         nh = data.get("n_commercial_hybrids") or 0
         texts.append(

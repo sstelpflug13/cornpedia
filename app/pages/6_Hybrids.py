@@ -15,22 +15,21 @@ from cornpedia.queries import hybrid_catalog
 
 theme.apply("Hybrids · Cornpedia")
 conn = require_conn()
-theme.kicker("hybrids  ·  patented combinations")
-st.title("Patented hybrids")
+theme.kicker("hybrids  ·  patented and disclosed")
+st.title("Commercial hybrids")
 st.caption("G2F tester crosses are excluded from this commercial list. Click a row, then open the hybrid or a parent.")
 
 q = st.text_input("Search hybrid, parent, pedigree")
 df = hybrid_catalog(conn, q=q)
-st.caption("{:,} hybrids".format(len(df)))
+n_pat = int((df["patent_no"].fillna("") != "").sum()) if not df.empty else 0
+st.caption("{:,} hybrids, {:,} with a patent number".format(len(df), n_pat))
 if df.empty:
     st.info("No hybrids match.")
     st.stop()
 
 show = df.reset_index(drop=True)
-event = st.dataframe(
+event = theme.table(
     show,
-    use_container_width=True,
-    hide_index=True,
     height=560,
     on_select="rerun",
     selection_mode="single-row",

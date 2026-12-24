@@ -73,7 +73,7 @@ def _line_table(rows, extra):
     st.dataframe(
         pd.DataFrame(data),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         column_config={
             "Hybrid share": st.column_config.NumberColumn(format="%.1f%%"),
             "Tree": st.column_config.LinkColumn(display_text="open"),
@@ -187,7 +187,7 @@ with top[2]:
 
 focus_slug = rec["slug"]
 
-badges = theme.badge(rec.get("protection_status") or "never-protected")
+badges = theme.badge(rec.get("protection_status") or "no-record")
 if rec.get("pool"):
     badges += " " + theme.badge(rec["pool"])
 st.markdown("<h2>{}  {}</h2>".format(rec["display_name"], badges), unsafe_allow_html=True)
@@ -260,7 +260,7 @@ st.markdown(
 if qp_cross:
     partner = get_inbred(conn, qp_cross)
     if partner:
-        pb = theme.badge(partner.get("protection_status") or "never-protected")
+        pb = theme.badge(partner.get("protection_status") or "no-record")
         if partner.get("pool"):
             pb += " " + theme.badge(partner["pool"])
         st.markdown(

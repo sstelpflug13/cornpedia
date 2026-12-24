@@ -23,7 +23,7 @@ G2F_DIR = PUBLIC / "g2f"
 CPIS_IMPORT = DATA / "imports" / "cpis"
 
 # Evaluation date for on/off-patent and ex-PVP status.
-AS_OF = date(2026, 8, 15)
+AS_OF = date(2026, 12, 24)
 
 # Field corn only. Sweet corn and popcorn are out of scope.
 FIELD_CORN_COMMON_NAMES = frozenset(

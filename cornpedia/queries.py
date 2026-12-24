@@ -22,6 +22,7 @@ def inbred_catalog(
     sql = """
         SELECT id, display_name, slug, other_id, heterotic_group, heterotic_primary,
                germplasm_origin, pedigree_raw, maturity_raw, maturity_rm, usage,
+               (SELECT GROUP_CONCAT(a.alias, ' ') FROM aliases a WHERE a.inbred_id=inbreds.id) AS aliases,
                pool, g2f_typed, g2f_context, ss_frac, nss_frac, admixture,
                protection_status, patent_status, pvp_status,
                n_patented_progeny, n_patented_descendants, n_commercial_hybrids,
@@ -37,8 +38,9 @@ def inbred_catalog(
         sql += """ AND (
             display_name LIKE ? OR canonical_name LIKE ? OR IFNULL(other_id,'') LIKE ?
             OR IFNULL(pedigree_raw,'') LIKE ? OR slug LIKE ?
+            OR id IN (SELECT inbred_id FROM aliases WHERE alias LIKE ?)
         )"""
-        params.extend([like, like, like, like, like])
+        params.extend([like] * 6)
     if statuses:
         sql += " AND protection_status IN ({})".format(",".join("?" * len(statuses)))
         params.extend(list(statuses))
@@ -196,10 +198,9 @@ def coverage_stats(conn: sqlite3.Connection) -> dict:
         (sid,),
     ).fetchone()[0])
     out["note"] = (
-        "Patented-progeny counts use the seed workbook (~2019) plus "
-        "{}/{} recent grants that have a parsed pedigree. "
-        "Newer Monsanto/Syngenta parents are still missing."
-    ).format(out["recent_with_ped"], out["recent_inbreds"] or 0)
+        "Patented-progeny counts are complete to mid-2019. Of {:,} inbreds patented since, "
+        "{:,} have published parents on file, so recent parents are undercounted."
+    ).format(out["recent_inbreds"], out["recent_with_ped"])
     return out
 
 
@@ -224,17 +225,15 @@ def parents_of(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
 
 
 def children_of(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
-    return pd.read_sql_query(
-        """
-        SELECT i.id, i.slug, i.display_name, i.protection_status, i.heterotic_primary,
-               i.n_commercial_hybrids, e.role, e.contribution, i.pedigree_raw
-        FROM pedigree_edges e
-        JOIN inbreds i ON i.id = e.child_id
-        WHERE e.parent_id=? AND e.role IN ('female','male','recurrent','donor','derived','capture')
-        ORDER BY i.n_commercial_hybrids DESC, i.display_name
-        """,
-        conn, params=(inbred_id,),
-    )
+    """Lines bred directly from this one. A backcross is stored as two edges but
+    is one child, so rows come from ``unique_children``."""
+    cols = [
+        "id", "slug", "display_name", "pedigree_raw", "protection_status",
+        "heterotic_primary", "n_commercial_hybrids", "role", "contribution",
+    ]
+    rows = [r for r in unique_children(conn, inbred_id) if not r["is_stub"]]
+    df = pd.DataFrame(rows, columns=cols) if not rows else pd.DataFrame(rows)[cols]
+    return df.sort_values(["n_commercial_hybrids", "display_name"], ascending=[False, True])
 
 
 def patented_progeny(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
@@ -662,6 +661,11 @@ def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
         out["hybrid_year_min"] = out["hybrid_year_max"] = None
         out["n_patented_hybrids"] = 0
 
+    if "germplasm_origin" not in out.columns:
+        origin = dict(conn.execute(
+            "SELECT id, germplasm_origin FROM inbreds WHERE id IN ({})".format(q), ids
+        ).fetchall())
+        out["germplasm_origin"] = out["id"].map(origin)
     out["company"] = out["germplasm_origin"].map(company_fold)
 
     tr = pd.read_sql_query(

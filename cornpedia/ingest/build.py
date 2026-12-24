@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 import sqlite3
 from collections import defaultdict
@@ -15,6 +14,7 @@ import pandas as pd
 from cornpedia.config import (
     AMS_PVP_FIELD_CSV,
     AS_OF,
+    CORE_FOUNDERS,
     DB_PATH,
     PATENT_CACHE,
     SEED_XLSX,
@@ -31,14 +31,21 @@ from cornpedia.names import (
     display_name,
     heterotic_primary,
     is_missing,
+    is_public_origin,
     name_key,
     parse_maturity_rm,
     slugify,
-    strip_xofn,
 )
 from cornpedia.pedigree import founder_contributions, opposite_admixture, parse_pedigree
-from cornpedia.status import abandoned_flag, classify_protection, iso, parse_date
-from cornpedia.traits import extract_claims, extract_traits_from_text, html_to_text
+from cornpedia.status import (
+    abandoned_flag,
+    classify_protection,
+    iso,
+    parse_date,
+    patent_expiry,
+    pvp_is_pending,
+)
+from cornpedia.traits import extract_claims, extract_traits_from_html, html_to_text
 
 
 def _na(value: object) -> Optional[str]:
@@ -512,12 +519,19 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
 
     ensure_columns(conn)
     prot = conn.execute(
-        "SELECT inbred_id, kind, expiration_date, abandoned, number FROM protection WHERE inbred_id IS NOT NULL"
+        "SELECT inbred_id, kind, expiration_date, abandoned, number, application_date, "
+        "IFNULL(certification_date, issue_date) AS certified "
+        "FROM protection WHERE inbred_id IS NOT NULL"
     ).fetchall()
     by = defaultdict(lambda: {"patent": [], "pvp": [], "pending": False})
     for r in prot:
         exp = parse_date(r["expiration_date"])
         abd = bool(r["abandoned"])
+        if r["kind"] == "patent":
+            exp = patent_expiry(exp, r["number"], parse_date(r["application_date"]))
+        elif pvp_is_pending(exp, r["certified"], abd):
+            by[r["inbred_id"]]["pending"] = True
+            continue
         by[r["inbred_id"]][r["kind"]].append((exp, abd))
 
     # patented set
@@ -563,7 +577,10 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
         elif r["other_parent_name"]:
             partner_counts[r["inbred_id"]].add(name_key(r["other_parent_name"]))
 
-    for row in conn.execute("SELECT id FROM inbreds"):
+    founder_keys = {name_key(n) for n in CORE_FOUNDERS}
+    for row in conn.execute(
+        "SELECT id, canonical_name, germplasm_origin FROM inbreds"
+    ).fetchall():
         iid = row["id"]
         rec = by.get(iid, {"patent": [], "pvp": []})
         status, pstat, vstat = classify_protection(
@@ -572,6 +589,11 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
             as_of=AS_OF,
             has_patent_record=bool(rec.get("patent")),
             has_pvp_record=bool(rec.get("pvp")),
+            pvp_pending=bool(rec.get("pending")),
+            known_public=(
+                is_public_origin(row["germplasm_origin"])
+                or row["canonical_name"] in founder_keys
+            ),
         )
         kids = children.get(iid, set())
         n_prog = sum(1 for c in kids if c in patented)
@@ -602,7 +624,7 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
         """
         UPDATE inbreds SET g2f_context = CASE
             WHEN g2f_typed=1
-             AND protection_status NOT IN ('ex-pvp', 'off-patent')
+             AND protection_status IN ('never-protected', 'no-record')
              AND n_commercial_hybrids=0
              AND n_patented_progeny=0
              AND n_patented_descendants=0
@@ -771,9 +793,8 @@ def ingest_cached_patent_traits(conn: sqlite3.Connection, src: int) -> int:
         if rec["inbred_id"]:
             row = conn.execute("SELECT display_name FROM inbreds WHERE id=?", (rec["inbred_id"],)).fetchone()
             subject = row["display_name"] if row else None
-        from cornpedia.traits import extract_traits_from_html
         traits = extract_traits_from_html(html, subject)
-        for claim in extract_claims(text):
+        for claim in extract_claims(html_to_text(html)):
             conn.execute(
                 """
                 INSERT INTO claims (inbred_id, hybrid_id, text, kind)
@@ -829,7 +850,6 @@ def seed_demo_predictions(conn: sqlite3.Connection) -> None:
     """
     import random
 
-    rng = random.Random(73)
     from cornpedia.viz.map import belt_counties
 
     counties = belt_counties()

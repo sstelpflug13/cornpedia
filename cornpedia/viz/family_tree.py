@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import json
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 from cornpedia.queries import is_curated_edge, unique_children, unique_parents
 
@@ -56,6 +56,7 @@ STATUS_DOT = {
     "off-patent": "#86EFAC",
     "ex-pvp": "#5EEAD4",
     "never-protected": "#8B978C",
+    "no-record": "#8A7A5A",
     "pending-pvp": "#A78BFA",
 }
 
@@ -467,19 +468,27 @@ def _viewer_html(
   const cw = {cw}, ch = {ch};
   let scale = 1, tx = 18, ty = 16;
   const MIN = 0.12, MAX = 2.4;
-  const READABLE = 0.8;  // below this the names are too small to read
+  const READABLE = 0.8;  // below this the names are small
+  const LEGIBLE = 0.5;   // never open below this, even if a parent is off to the side
   const focus = {{ x: {fx}, y: {fy}, reach: {reach} }};
   const trailKey = {trail};
   function apply() {{
     world.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
     readout.textContent = Math.round(scale * 100) + "%";
   }}
+  const TOP = 56, FOOT = 36;  // kept clear for the buttons and the hint
+  // Middle of the free height, or as close to the focus as a tall tree allows.
+  function placeY(h) {{
+    const free = h - TOP - FOOT - ch * scale;
+    if (free >= 0) return TOP + free / 2;
+    return Math.min(TOP, Math.max(TOP + free, h / 2 - focus.y * scale));
+  }}
   function fit() {{
     const r = vp.getBoundingClientRect();
-    const s = Math.min((r.width - 36) / cw, (r.height - 36) / ch, 1.15);
+    const s = Math.min((r.width - 36) / cw, (r.height - TOP - FOOT) / ch, 1.15);
     scale = Math.max(MIN, s);
     tx = Math.max(12, (r.width - cw * scale) / 2);
-    ty = Math.max(12, (r.height - ch * scale) / 2);
+    ty = placeY(r.height);
     apply();
   }}
   // Open with the whole tree in view. When that is too small to read, centre on
@@ -488,9 +497,9 @@ def _viewer_html(
     fit();
     if (scale >= READABLE) return;
     const r = vp.getBoundingClientRect();
-    scale = Math.max(scale, Math.min(READABLE, (r.width / 2 - 12) / focus.reach));
+    scale = Math.max(scale, LEGIBLE, Math.min(READABLE, (r.width / 2 - 12) / focus.reach));
     tx = r.width / 2 - focus.x * scale;
-    ty = Math.min(12, Math.max(r.height - 36 - ch * scale, r.height / 2 - focus.y * scale));
+    ty = placeY(r.height);
     apply();
   }}
   function zoomAt(cx, cy, factor) {{
@@ -587,7 +596,7 @@ def render_zoomable_tree(
     px = _x_scale(root, canvas_w)
     svg = tree_svg(root, query_key=query_key, page=page, wrap=False, descend=descend)
     # A shallow tree does not need the full stage.
-    stage_h = min(int(height) if height else 780, canvas_h + 60)
+    stage_h = min(int(height) if height else 780, canvas_h + 96)
     page_html = _viewer_html(
         svg, canvas_w, canvas_h, stage_h,
         focus_x=px(root),

@@ -29,6 +29,7 @@ FTO_SCORE = {
     "ex-pvp": 1.0,
     "off-patent": 1.0,
     "never-protected": 0.82,
+    "no-record": 0.35,
     "pending-pvp": 0.40,
     "on-pvp": 0.22,
     "on-patent": 0.12,
@@ -230,13 +231,13 @@ def _pool_founder_term(src, partner, src_vec, p_vec, founder_names) -> Tuple[flo
 
 
 def _fto_term(src, partner) -> Tuple[float, str]:
-    st = partner.get("protection_status") or "never-protected"
+    st = partner.get("protection_status") or "no-record"
     score = FTO_SCORE.get(st, 0.35)
     bits = ["partner {}".format(st)]
     src_st = src.get("protection_status")
     if src_st in {"ex-pvp", "off-patent", "never-protected"} and st in {"ex-pvp", "off-patent"}:
         score = min(1.0, score + 0.08)
-        bits.append("both usable")
+        bits.append("protection ended on both")
     su = (src.get("usage") or "").upper()
     pu = (partner.get("usage") or "").upper()
     if src.get("pool") == "SS" and (pu.startswith("MALE") or partner.get("pool") == "NSS"):
@@ -300,6 +301,12 @@ def _trait_fit(graph, fid: int, pid: int) -> Tuple[float, str]:
     tb = graph.get("traits", {}).get(pid, {})
     if not ta and not tb:
         return 0.55, "no quantitative traits on file"
+    vetoes = ("root_lodging", "stalk_lodging", "plant_height", "test_weight")
+    snap = ("brittle_snap", "green_snap")
+    if not any(c in ta and c in tb for c in vetoes) and not (
+        any(c in ta for c in snap) and any(c in tb for c in snap)
+    ):
+        return 0.55, "no trait measured on both lines"
     hits = []
     score = 1.0
 

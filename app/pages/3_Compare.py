@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import sys
 from pathlib import Path
 
@@ -14,6 +15,7 @@ if str(ROOT) not in sys.path:
 from app import theme
 from app.dbconn import require_conn
 from app.dbconn import cached_catalog
+from cornpedia.analysis.recommend import score_pair
 from cornpedia.queries import founder_share, get_inbred, inbred_catalog, traits_for
 
 theme.apply("Compare · Cornpedia")
@@ -25,42 +27,59 @@ cat = cached_catalog(hide_stubs=True, hide_g2f_context=True)
 if cat is None or cat.empty:
     cat = inbred_catalog(conn, hide_stubs=True, hide_g2f_context=True)
 options = cat["display_name"].tolist()
-picks = st.multiselect("Select 2–4 inbreds", options, default=[n for n in ("B73", "Mo17") if n in options][:2])
+picks = st.multiselect("Select 2–4 inbreds", options, max_selections=4, default=[n for n in ("B73", "Mo17") if n in options][:2])
 if len(picks) < 2:
     st.info("Pick at least two lines.")
     st.stop()
-if len(picks) > 4:
-    picks = picks[:4]
-    st.warning("Capped at 4.")
 
+LINE_COLORS = ["#C6F54A", "#3EE0C5", "#F5C14A", "#A78BFA"]
 recs = []
 for name in picks:
     slug = cat.loc[cat["display_name"] == name, "slug"].iloc[0]
     recs.append(get_inbred(conn, slug))
 
-cols = st.columns(len(recs))
 keys = [
-    ("protection_status", "status"),
-    ("heterotic_group", "heterotic"),
+    ("pool", "pool"),
+    ("heterotic_group", "heterotic group"),
     ("germplasm_origin", "origin"),
     ("pedigree_raw", "pedigree"),
     ("maturity_rm", "RM"),
     ("usage", "usage"),
     ("n_patented_progeny", "patented progeny"),
     ("n_patented_descendants", "patented descendants"),
-    ("n_commercial_hybrids", "hybrids"),
-    ("n_hybrid_partners", "partners"),
-    ("completeness", "data density"),
+    ("n_commercial_hybrids", "commercial hybrids"),
+    ("n_hybrid_partners", "hybrid partners"),
 ]
-for col, rec in zip(cols, recs):
-    with col:
-        st.markdown("<h3>{}</h3>{}".format(rec["display_name"], theme.badge(rec["protection_status"])),
-                    unsafe_allow_html=True)
-        for k, label in keys:
-            val = rec.get(k)
-            if k == "completeness" and val is not None:
-                val = "{:.0%}".format(val)
-            st.markdown("**{}**  \n{}".format(label, val if val not in (None, "") else "—"))
+
+
+def _cell(value):
+    if value in (None, ""):
+        return "—"
+    if isinstance(value, float):
+        return "{:g}".format(value)
+    return html.escape(str(value))
+
+
+head = "".join(
+    '<th><a href="/Dossier?slug={}" target="_self">{}</a></th>'.format(
+        html.escape(r["slug"], quote=True), html.escape(r["display_name"])
+    )
+    for r in recs
+)
+body = "<tr><th>protection</th>{}</tr>".format(
+    "".join("<td>{}</td>".format(theme.badge(r["protection_status"])) for r in recs)
+)
+body += "".join(
+    "<tr><th>{}</th>{}</tr>".format(
+        label, "".join("<td>{}</td>".format(_cell(r.get(k))) for r in recs)
+    )
+    for k, label in keys
+)
+st.markdown(
+    '<div class="cmp-wrap"><table class="cmp"><thead><tr><th></th>{}</tr></thead>'
+    "<tbody>{}</tbody></table></div>".format(head, body),
+    unsafe_allow_html=True,
+)
 
 # shared ancestry via founders
 st.subheader("Shared founder ancestry")
@@ -74,13 +93,23 @@ for rec in recs:
     frames.append(tmp)
 if frames:
     long = pd.concat(frames, ignore_index=True)
-    fig = px.bar(long, x="founder", y="contribution", color="inbred", barmode="group",
-                 title="Founder contribution overlap")
-    st.plotly_chart(fig, use_container_width=True)
+    fig = px.bar(
+        long, y="founder", x="contribution", color="inbred", barmode="group", orientation="h",
+        color_discrete_sequence=LINE_COLORS, title="Expected share of each founder",
+    )
+    fig.update_layout(
+        height=150 + (14 + 14 * len(recs)) * long["founder"].nunique(), legend_title="",
+        xaxis=dict(title="", tickformat=".0%"),
+        yaxis=dict(title="", categoryorder="total ascending", dtick=1),
+    )
+    theme.chart(fig)
+    missing = [r["display_name"] for r in recs if r["display_name"] not in set(long["inbred"])]
+    if missing:
+        st.caption("No founder path on file for {}.".format(", ".join(missing)))
 else:
     st.caption("No reconstructed founder paths for this set.")
 
-st.subheader("Trait overlay")
+st.subheader("Traits")
 tframes = []
 for rec in recs:
     tr = traits_for(conn, rec["id"])
@@ -91,36 +120,46 @@ for rec in recs:
     tframes.append(tr)
 if tframes:
     tlong = pd.concat(tframes, ignore_index=True)
-    num = tlong.dropna(subset=["value_num"])
-    if not num.empty:
-        fig = px.bar(num, x="trait_name", y="value_num", color="inbred", barmode="group")
-        fig.update_layout(xaxis_title="", yaxis_title="")
-        st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(tlong[["inbred", "trait_name", "value_num", "unit", "source_kind", "source_ref"]],
-                 use_container_width=True, hide_index=True)
+    num = (
+        tlong.dropna(subset=["value_num"])
+        .groupby(["trait_name", "unit", "inbred"], dropna=False)["value_num"].mean().reset_index()
+    )
+    num["trait"] = [
+        "{} ({})".format(t, u) if u else t
+        for t, u in zip(num["trait_name"], num["unit"].fillna(""))
+    ]
+    # Traits have different units, so each gets its own scale, and only traits
+    # known for two or more of the lines can be compared.
+    both = num.groupby("trait")["inbred"].transform("nunique") >= 2
+    comparable = num[both]
+    if comparable.empty:
+        st.caption("No trait was measured on two or more of these lines.")
+    else:
+        n_traits = comparable["trait"].nunique()
+        rows = -(-n_traits // 4)
+        fig = px.bar(
+            comparable, x="inbred", y="value_num", color="inbred", facet_col="trait",
+            facet_col_wrap=4, color_discrete_sequence=LINE_COLORS,
+            category_orders={"inbred": [r["display_name"] for r in recs]},
+            facet_row_spacing=min(0.12, 0.45 / rows), facet_col_spacing=0.05,
+        )
+        fig.update_yaxes(matches=None, showticklabels=True, title="")
+        fig.update_xaxes(showticklabels=False, title="")
+        fig.for_each_annotation(lambda n: n.update(text=n.text.split("=", 1)[-1]))
+        fig.update_layout(height=90 + 190 * rows, legend_title="")
+        theme.chart(fig)
+        st.caption("Values come from different patents and trials, so small gaps mean little.")
+    theme.table(
+        tlong, columns=["inbred", "trait_name", "value_num", "unit", "source_kind", "source_ref"]
+    )
 else:
     st.caption("No extracted traits for this set yet.")
 
-# haplotype proxy: complementary if different heterotic + low shared founders
-st.subheader("Complementarity proxy")
 if len(recs) == 2:
-    a, b = recs
-    same_het = (a.get("heterotic_primary") or "") == (b.get("heterotic_primary") or "") and a.get("heterotic_primary")
-    fa = set(founder_share(conn, a["id"])["founder"]) if not founder_share(conn, a["id"]).empty else set()
-    fb = set(founder_share(conn, b["id"])["founder"]) if not founder_share(conn, b["id"]).empty else set()
-    shared = fa & fb
-    score = 0.7 if not same_het else 0.3
-    if shared:
-        score -= 0.08 * len(shared)
-    score = max(0.1, min(0.95, score))
-    level = "high" if score >= 0.6 else "medium" if score >= 0.4 else "low"
-    st.markdown(
-        "Heterotic split: **{} × {}**. Shared founders: {}. Proxy score **{:.2f}** {}".format(
-            a.get("heterotic_primary") or "—", b.get("heterotic_primary") or "—",
-            ", ".join(sorted(shared)) or "none reconstructed",
-            score, theme.conf_badge(level),
-        ),
-        unsafe_allow_html=True,
-    )
+    st.subheader("As a hybrid")
+    card = score_pair(conn, recs[0]["id"], recs[1]["id"])
+    if card:
+        st.caption("The same score as on the Recommend page.")
+        st.markdown(theme.pair_card_html(card), unsafe_allow_html=True)
 
 theme.disclaimer()

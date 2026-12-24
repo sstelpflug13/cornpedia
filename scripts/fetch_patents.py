@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from cornpedia.config import PATENT_CACHE, SEED_XLSX  # noqa: E402
-from cornpedia.names import is_missing  # noqa: E402
 
 UA = (
     "Cornpedia/0.1 (open-source maize pedigree project; "

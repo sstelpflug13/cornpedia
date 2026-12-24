@@ -1,8 +1,6 @@
-"""Interactive heterotic 'brain': force layout with SS/NSS columns."""
+"""Which parents are used together: the busiest SS lines against the busiest NSS lines."""
 
 from __future__ import annotations
-
-from collections import defaultdict
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -17,222 +15,151 @@ HET_COLOR = {
     "W153R": "#FF6E40",
     "Reid": "#F4A261",
     "Tropical": "#FF8A00",
-    "Unrelated": "#90A4AE",
-    "Unknown": "#607080",
+    "Other": "#90A4AE",
 }
 
-MUST_LABEL = {
-    "B73", "Mo17", "PHG29", "PHP02", "PHG47", "PHW52", "PHG39", "PHR03", "PHZ51",
-    "LH132", "LH82", "3IIH6", "CV995128", "I294213", "PH1W4R", "PH207",
-    "LH195", "LH244", "LH123", "Oh43", "PZ7012", "PA2121",
-}
+PER_SIDE = 24
 
 
 def _het_key(rec) -> str:
-    h = rec.get("heterotic_primary") or "Unknown"
+    h = rec.get("heterotic_primary") or ""
     if h in HET_COLOR:
         return h
     u = str(h).upper()
-    if "BSSS" in u or "STIFF" in u:
-        return "BSSS"
-    if "IODENT" in u:
-        return "Iodent"
-    if "TROP" in u or "SUWAN" in u or "AMARILLO" in u or "ARGENTINE" in u:
-        return "Tropical"
-    if "LANC" in u or "OH43" in u:
-        return "Lancaster"
-    if "MIDLAND" in u or "OH7" in u:
-        return "Midland"
-    if "W153" in u:
-        return "W153R"
-    return "Unknown"
+    if u.startswith("NON"):
+        return "Other"
+    for token, group in (
+        ("BSSS", "BSSS"), ("STIFF", "BSSS"), ("IODENT", "Iodent"),
+        ("TROP", "Tropical"), ("SUWAN", "Tropical"), ("LANC", "Lancaster"),
+        ("OH43", "Lancaster"), ("MIDLAND", "Midland"), ("OH7", "Midland"), ("W153", "W153R"),
+    ):
+        if token in u:
+            return group
+    return "Other"
 
 
-def _impact(rec) -> float:
-    return float(rec.get("n_commercial_hybrids") or 0) + 2.0 * float(
-        rec.get("n_patented_progeny") or 0
+def _pair_counts(edges: pd.DataFrame, pool: dict) -> dict:
+    """{(ss_id, nss_id): shared hybrids}, ignoring same-pool pairs."""
+    pairs = {}
+    for rec in edges.to_dict("records"):
+        a, b = int(rec["source"]), int(rec["target"])
+        if pool.get(a) == "NSS" and pool.get(b) == "SS":
+            a, b = b, a
+        if pool.get(a) == "SS" and pool.get(b) == "NSS":
+            pairs[(a, b)] = pairs.get((a, b), 0) + int(rec.get("n") or 0)
+    return pairs
+
+
+def _choose(pairs: dict, per_side: int) -> tuple:
+    """Busiest lines on each side, dropping any with no partner left on the chart."""
+    ss, nss = {}, {}
+    for (a, b), n in pairs.items():
+        ss[a] = ss.get(a, 0) + n
+        nss[b] = nss.get(b, 0) + n
+    left = sorted(ss, key=lambda i: (-ss[i], i))[:per_side]
+    right = sorted(nss, key=lambda i: (-nss[i], i))[:per_side]
+    kept = {k: n for k, n in pairs.items() if k[0] in left and k[1] in right}
+    return (
+        [i for i in left if any(k[0] == i for k in kept)],
+        [i for i in right if any(k[1] == i for k in kept)],
+        kept,
     )
 
 
-def _layout(picked):
-    """Spring layout with a hard SS-left / NSS-right bias."""
-    try:
-        import networkx as nx
-    except ImportError:
-        return _grid_layout(picked)
+def _untangle(left: list, right: list, pairs: dict) -> tuple:
+    """Order both columns by the average position of their partners (fewer crossings)."""
+    for _ in range(12):
+        for near, far, side in ((left, right, 0), (right, left, 1)):
+            rank = {i: k for k, i in enumerate(far)}
 
-    graph = nx.Graph()
-    for rec in picked:
-        graph.add_node(int(rec["id"]), pool=rec.get("pool"), het=rec["_het"])
-    for rec in picked:
-        for nb in rec.get("_neighbors") or ():
-            if graph.has_node(nb) and nb != rec["id"]:
-                graph.add_edge(int(rec["id"]), int(nb))
+            def centre(i, rank=rank, side=side):
+                hits = [(rank[k[1 - side]], n) for k, n in pairs.items() if k[side] == i]
+                return sum(r * n for r, n in hits) / sum(n for _, n in hits)
 
-    seed = {}
-    het_y = {
-        "BSSS": 0.78, "Iodent": 0.52, "Lancaster": 0.32,
-        "Tropical": 0.22, "Midland": 0.16, "W153R": 0.10, "Reid": 0.64, "Unknown": 0.05,
-    }
-    for rec in picked:
-        nid = int(rec["id"])
-        x0 = -0.85 if rec.get("pool") == "SS" else 0.85
-        y0 = het_y.get(rec["_het"], 0.4)
-        seed[nid] = (x0, y0)
-
-    if graph.number_of_nodes() == 0:
-        return {}
-    raw = nx.spring_layout(
-        graph, pos=seed, seed=7, k=0.55, iterations=55, weight=None
-    )
-    pos = {}
-    for nid, (x, y) in raw.items():
-        pool = graph.nodes[nid].get("pool")
-        # Keep pools in their hemispheres so the graph stays a brain, not a pile.
-        if pool == "SS":
-            x = -0.55 + 0.38 * max(-1.0, min(1.0, x))
-        elif pool == "NSS":
-            x = 0.55 + 0.38 * max(-1.0, min(1.0, x))
-        pos[nid] = (float(x), float(y))
-    return pos
+            near.sort(key=lambda i: (centre(i), i))
+    return left, right
 
 
-def _grid_layout(picked):
-    cells = defaultdict(list)
-    for rec in picked:
-        cells[(rec.get("pool"), rec["_het"])].append(rec)
-    het_y = {
-        "BSSS": 0.80, "Iodent": 0.55, "Lancaster": 0.32,
-        "Tropical": 0.22, "Midland": 0.14, "W153R": 0.08, "Reid": 0.66, "Unknown": 0.04,
-    }
-    pos = {}
-    for (pool, het), rows in cells.items():
-        base_x = -0.7 if pool == "SS" else 0.7
-        base_y = het_y.get(het, 0.4)
-        n = len(rows)
-        for i, rec in enumerate(rows):
-            dx = (i - (n - 1) / 2.0) * 0.08
-            pos[int(rec["id"])] = (base_x + dx, base_y + ((i % 2) - 0.5) * 0.05)
-    return pos
-
-
-def constellation_figure(nodes: pd.DataFrame, edges: pd.DataFrame) -> go.Figure:
-    if nodes is None or nodes.empty:
-        fig = go.Figure()
-        fig.update_layout(title="No constellation nodes", paper_bgcolor=PAPER)
-        return fig
-
-    recs = []
-    for rec in nodes.to_dict("records"):
-        if rec.get("pool") not in {"SS", "NSS"}:
-            continue
-        rec = dict(rec)
-        rec["_het"] = _het_key(rec)
-        rec["_impact"] = _impact(rec)
-        recs.append(rec)
-    if not recs:
-        fig = go.Figure()
-        fig.update_layout(title="No SS/NSS nodes", paper_bgcolor=PAPER)
-        return fig
-
-    recs.sort(key=lambda r: (0 if r["display_name"] in MUST_LABEL else 1, -r["_impact"]))
-    picked = recs[:120]
-    keep = {int(r["id"]) for r in picked}
-
-    neighbors = defaultdict(set)
-    edge_rows = []
-    if edges is not None and not edges.empty:
-        for rec in edges.to_dict("records"):
-            a, b = int(rec["source"]), int(rec["target"])
-            if a not in keep or b not in keep:
-                continue
-            neighbors[a].add(b)
-            neighbors[b].add(a)
-            edge_rows.append(rec)
-    for rec in picked:
-        rec["_neighbors"] = neighbors.get(int(rec["id"]), set())
-
-    pos = _layout(picked)
-    by_id = {int(r["id"]): r for r in picked}
-
+def _empty(text: str) -> go.Figure:
     fig = go.Figure()
-    if edge_rows:
-        top = sorted(edge_rows, key=lambda r: -float(r.get("n") or 0))[:160]
-        ex, ey = [], []
-        for rec in top:
-            a, b = pos.get(int(rec["source"])), pos.get(int(rec["target"]))
-            if not a or not b:
+    fig.update_layout(title=text, height=220, xaxis_visible=False, yaxis_visible=False)
+    return fig
+
+
+def constellation_figure(
+    nodes: pd.DataFrame, edges: pd.DataFrame, per_side: int = PER_SIDE
+) -> go.Figure:
+    if nodes is None or nodes.empty or edges is None or edges.empty:
+        return _empty("No commercial hybrids between SS and NSS lines on file")
+    by_id = {int(r["id"]): r for r in nodes.to_dict("records")}
+    pairs = _pair_counts(edges, {i: r.get("pool") for i, r in by_id.items()})
+    left, right, pairs = _choose(pairs, per_side)
+    if not pairs:
+        return _empty("No commercial hybrids between SS and NSS lines on file")
+    left, right = _untangle(left, right, pairs)
+
+    def heights(ids):
+        n = len(ids)
+        return {i: 1.0 - (k + 0.5) / n for k, i in enumerate(ids)}
+
+    ly, ry = heights(left), heights(right)
+    fig = go.Figure()
+    # Three weights are enough to see the repeated crosses.
+    for low, high, width, alpha in ((1, 1, 1.0, 0.22), (2, 3, 1.8, 0.42), (4, 10**6, 3.2, 0.75)):
+        xs, ys = [], []
+        for (a, b), n in pairs.items():
+            if low <= n <= high:
+                xs += [0, 1, None]
+                ys += [ly[a], ry[b], None]
+        if xs:
+            fig.add_trace(go.Scatter(
+                x=xs, y=ys, mode="lines", hoverinfo="skip", showlegend=False,
+                line=dict(color="rgba(198,214,200,{})".format(alpha), width=width),
+            ))
+
+    seen = set()
+    for ids, pos, x, side in ((left, ly, 0, "middle left"), (right, ry, 1, "middle right")):
+        for het in HET_COLOR:
+            rows = [i for i in ids if _het_key(by_id[i]) == het]
+            if not rows:
                 continue
-            ex += [a[0], b[0], None]
-            ey += [a[1], b[1], None]
-        fig.add_trace(
-            go.Scatter(
-                x=ex, y=ey, mode="lines",
-                line=dict(color="rgba(231,240,232,0.16)", width=1.1),
-                hoverinfo="none", showlegend=False,
-            )
-        )
-
-    # One trace per het so the legend is useful and clicks stay on nodes.
-    by_het = defaultdict(list)
-    for rec in picked:
-        if int(rec["id"]) in pos:
-            by_het[rec["_het"]].append(rec)
-
-    for het in ("BSSS", "Iodent", "Lancaster", "Tropical", "Midland", "W153R", "Reid", "Unknown"):
-        rows = by_het.get(het) or []
-        if not rows:
-            continue
-        xs, ys, sizes, labels, hovers, custom = [], [], [], [], [], []
-        for rec in rows:
-            x, y = pos[int(rec["id"])]
-            xs.append(x)
-            ys.append(y)
-            hy = float(rec.get("n_commercial_hybrids") or 0)
-            sizes.append(14 + min(28, rec["_impact"] * 0.35 + hy * 0.2))
-            name = rec["display_name"]
-            labels.append(name if name in MUST_LABEL or rec["_impact"] >= 12 else "")
-            hovers.append(
-                "<b>{}</b><br>{} · {}<br>{} commercial hybrids"
-                "<br>{} patented progeny<br>admix {}<br>click → dossier".format(
-                    name, rec.get("pool"), het,
-                    int(hy), int(rec.get("n_patented_progeny") or 0),
-                    "{:.0%}".format(rec["admixture"]) if rec.get("admixture") is not None else "—",
-                )
-            )
-            custom.append(rec.get("slug") or "")
-        fig.add_trace(
-            go.Scatter(
-                x=xs, y=ys, mode="markers+text",
-                name=het,
+            recs = [by_id[i] for i in rows]
+            fig.add_trace(go.Scatter(
+                x=[x] * len(rows), y=[pos[i] for i in rows], mode="markers+text", name=het,
+                legendgroup=het, showlegend=het not in seen,
                 marker=dict(
-                    size=sizes, color=HET_COLOR.get(het, "#90A4AE"),
-                    line=dict(color="#05070A", width=1.2),
-                    opacity=0.95,
+                    size=[9 + min(17, 0.35 * float(r.get("n_commercial_hybrids") or 0)) for r in recs],
+                    color=HET_COLOR[het], line=dict(color="#05070A", width=1.2),
                 ),
-                text=labels, textposition="top center",
-                textfont=dict(size=11, color=TEXT, family="Space Grotesk, sans-serif"),
-                hovertext=hovers, hoverinfo="text",
-                customdata=custom,
-            )
-        )
+                text=["  {}  ".format(r["display_name"]) for r in recs],
+                textposition=side, cliponaxis=False,
+                textfont=dict(size=12, color=TEXT),
+                hovertext=[
+                    "<b>{}</b><br>{} · {}<br>{} commercial hybrids<br>{} patented progeny"
+                    "<br>click to open".format(
+                        r["display_name"], r.get("pool"), het,
+                        int(r.get("n_commercial_hybrids") or 0),
+                        int(r.get("n_patented_progeny") or 0),
+                    )
+                    for r in recs
+                ],
+                hoverinfo="text", customdata=[r.get("slug") or "" for r in recs],
+            ))
+            seen.add(het)
 
     fig.update_layout(
-        title="Heterotic brain — commercial hubs, SS left / NSS right",
-        xaxis=dict(visible=False, range=[-1.25, 1.25]),
-        yaxis=dict(visible=False, range=[-0.15, 1.15]),
+        xaxis=dict(visible=False, range=[-0.28, 1.28], fixedrange=True),
+        yaxis=dict(visible=False, range=[-0.01, 1.01], fixedrange=True),
         paper_bgcolor=PAPER, plot_bgcolor=PAPER,
-        height=720, margin=dict(l=16, r=16, t=56, b=16),
-        legend=dict(orientation="h", y=1.04, x=0.0, font=dict(size=11)),
+        height=140 + 25 * max(len(left), len(right)),
+        margin=dict(l=8, r=8, t=78, b=12),
+        legend=dict(orientation="h", x=0.5, xanchor="center", y=1.0, yanchor="bottom",
+                    font=dict(size=12), itemsizing="constant"),
         annotations=[
-            dict(x=-0.55, y=1.08, text="SS  ·  female", showarrow=False,
-                 font=dict(color="#FFD60A", size=13, family="IBM Plex Mono")),
-            dict(x=0.55, y=1.08, text="NSS  ·  male", showarrow=False,
-                 font=dict(color="#00F0FF", size=13, family="IBM Plex Mono")),
+            dict(x=x, y=1.0, yref="paper", yshift=38, text=text, showarrow=False,
+                 font=dict(color=TEXT, size=13))
+            for x, text in ((0, "Stiff Stalk (SS)"), (1, "Non-Stiff Stalk (NSS)"))
         ],
-        clickmode="event+select",
-        uirevision="brain",
+        clickmode="event+select", uirevision="hubs",
     )
-    # keep by_id referenced so a future hover extension can use it
-    fig._nodes_by_id = by_id
     return fig

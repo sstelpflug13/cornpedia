@@ -44,12 +44,11 @@ python -m cornpedia.ingest.build
 
 - Searchable catalog with protection, heterotic group, RM, assignee/origin, progeny and hybrid counts
 - Inbred dossier: pedigree network, patent/PVP timeline, progeny list, hybrid partners, extracted traits, breeding cards
-- Compare 2–4 lines (shared founders, trait overlay, complementarity proxy)
+- Compare 2–4 lines (shared founders, trait panels, pair score)
 - Pedigree explorer: ancestor and descendant trees, and which lines trace to a Pioneer commercial hybrid
 - Founder contribution + genetic-bottleneck view (B73, Mo17, …)
 - Heterotic pairing heatmap + ranked complementary partners
 - County adaptation choropleth (illustrative G×E)
-- Local GRM / H-matrix from an uploaded 0/1/2 genotype CSV
 - CSV + full SQLite export
 
 ## Architecture
@@ -60,7 +59,7 @@ cornpedia/
     ingest/build.py    # workbook + AMS PVP + founders + patent cache
     names.py           # aggressive identity
     pedigree.py        # CPIS notation, including <n< backcross
-    status.py          # on-patent / on-pvp / off-patent / ex-pvp
+    status.py          # on-patent / on-pvp / pending-pvp / off-patent / ex-pvp / no-record
     traits.py          # yield, moisture, lodging, snap, disease…
     analysis/          # A/G/H matrices, recommend cards
     viz/               # plotly pedigree, timeline, map

@@ -20,7 +20,7 @@ conn = require_conn()
 theme.kicker("rm zone  ·  i-35 trait gate")
 st.title("RM-zone fitness — not yield")
 st.caption(
-    "This is not a G2F yield map and not a GEBV. County color is how well the "
+    "This is not a yield map and not a genomic prediction. County color is how well the "
     "hybrid CRM matches a latitude RM map of the Pioneer 12-state belt. "
     "West of I-35 is discounted when greensnap / Goss's wilt is poor; long ears "
     "(flex proxy) help. Hybrid CRM is the average of the parents plus the RM "
@@ -68,12 +68,12 @@ if pred.empty:
 
 title = "{} × {} — RM-zone fitness (0–100)".format(focal_name, partner_name)
 fig = county_choropleth(pred, title=title)
-st.plotly_chart(fig, use_container_width=True)
+theme.chart(fig)
 
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Hybrid CRM", meta.get("hybrid_rm") or "—")
 span = meta.get("rm_span") or (None, None)
-m2.metric("Commercial RM span", "{}–{}".format(span[0], span[1]) if span[0] else "—")
+m2.metric("Commercial RM span", "{:.0f}–{:.0f}".format(*span) if span[0] else "—")
 m3.metric("West-of-I-35 penalty", "{:.0%}".format(meta.get("west_penalty") or 0))
 m4.metric("Belt states", meta.get("n_states") or "—")
 if meta.get("notes"):

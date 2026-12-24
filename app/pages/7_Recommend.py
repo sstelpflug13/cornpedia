@@ -31,11 +31,11 @@ hm = heterotic_matrix(conn)
 if not hm.empty:
     pivot = hm.pivot_table(index="female_group", columns="male_group", values="n_hybrids", fill_value=0)
     fig = px.imshow(
-        pivot, color_continuous_scale="YlGn", aspect="auto",
-        title="Patented hybrid counts by heterotic pairing",
+        pivot, color_continuous_scale=theme.SEQUENTIAL, aspect="auto", text_auto=True,
+        title="Hybrids on file by heterotic pairing",
     )
-    fig.update_layout(height=280)
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(height=340, xaxis_title="male group", yaxis_title="female group")
+    theme.chart(fig)
 
 cat = cached_catalog(hide_stubs=True, hide_g2f_context=True)
 if cat is None or cat.empty:
@@ -72,12 +72,10 @@ other = [c for c in cards if not c.get("proven") and not c.get("speculative")]
 
 def _pair_actions(card, key_prefix):
     st.markdown(theme.pair_card_html(card), unsafe_allow_html=True)
-    a, b, c = st.columns(3)
+    a, c = st.columns(2)
     pslug = card.get("partner_slug")
     if pslug and a.button("Open {}".format(card.get("partner")), key=key_prefix + "_p"):
         theme.open_inbred(pslug)
-    if focal_slug and b.button("Open focal", key=key_prefix + "_f"):
-        theme.open_inbred(focal_slug)
     if focal_slug and pslug and c.button("Map this pair", key=key_prefix + "_m"):
         st.query_params["slug"] = focal_slug
         st.query_params["partner"] = pslug
@@ -86,6 +84,9 @@ def _pair_actions(card, key_prefix):
         except Exception:
             st.rerun()
 
+
+if focal_slug and st.button("Open {}".format(choice), key="open_focal"):
+    theme.open_inbred(focal_slug)
 
 st.subheader("Proven — patented / disclosed hybrids")
 st.caption("These pairs exist in the commercial graph. Highest weight goes to exact hits and to progeny / half-sibs of those partners.")

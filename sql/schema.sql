@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS inbreds (
     maturity_raw TEXT,
     maturity_rm REAL,
     usage TEXT,
-    protection_status TEXT NOT NULL DEFAULT 'never-protected',
+    protection_status TEXT NOT NULL DEFAULT 'no-record',
     patent_status TEXT,
     pvp_status TEXT,
     n_patented_progeny INTEGER NOT NULL DEFAULT 0,

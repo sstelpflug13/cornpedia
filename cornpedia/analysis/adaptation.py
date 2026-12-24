@@ -16,7 +16,7 @@ import pandas as pd
 
 from cornpedia.config import GEO
 from cornpedia.names import parse_hybrid_rm
-from cornpedia.viz.map import PIONEER_BELT, STATE_ABBR, belt_counties, county_choropleth
+from cornpedia.viz.map import PIONEER_BELT, STATE_ABBR
 
 I35_LON = -93.6  # I-35 corridor (Des Moines)
 

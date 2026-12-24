@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from pathlib import Path
 
 import plotly.graph_objects as go
@@ -20,6 +21,9 @@ INK = "#05070A"
 SURFACE = "#0C1116"
 PAPER = "#080C10"
 TEXT = "#E7F0E8"
+# Dark to bright in one hue, so "more" always reads as brighter on this background.
+SEQUENTIAL = [[0.0, "#10201A"], [0.35, "#24583A"], [0.7, "#7DB53C"], [1.0, "#E4FF8F"]]
+POOL_COLORS = {"SS": "#C6F54A", "NSS": "#3EE0C5", "mixed": "#F5C14A", "unknown": "#8B978C"}
 
 CSS = """
 <style>
@@ -269,6 +273,8 @@ p, li, label, .stMarkdown { color: #C9D4CA; }
   position: relative;
   transition: border-color 0.18s, box-shadow 0.18s;
 }
+a.qcard, a.qcard:hover { display: block; text-decoration: none; }
+span[data-tag], span[data-tag] *, span[data-baseweb="tag"], span[data-baseweb="tag"] * { color: #0B120D !important; }
 .qcard:hover {
   border-color: rgba(198,245,74,0.35);
   box-shadow: 0 0 28px rgba(62,224,197,0.08);
@@ -292,6 +298,7 @@ p, li, label, .stMarkdown { color: #C9D4CA; }
 .badge-off-patent { color: #86EFAC; border-color: #22C55E44; background: #05210F; }
 .badge-ex-pvp { color: #5EEAD4; border-color: #14B8A644; background: #04201C; }
 .badge-never-protected { color: #A8B3A9; border-color: #64748B44; background: #141816; }
+.badge-no-record { color: #D6C6A8; border-color: #8A7A5A66; background: #1B1710; border-style: dashed; }
 .badge-pending-pvp { color: #C4B5FD; border-color: #8B5CF644; background: #160B2A; }
 .badge-high { color: #C6F54A; border-color: #C6F54A55; background: #14200A; }
 .badge-medium { color: #F5C14A; border-color: #F5C14A55; background: #231A08; }
@@ -391,6 +398,15 @@ a.ft-picked { border-color: #3EE0C5; box-shadow: 0 0 0 1px rgba(62,224,197,0.4);
 }
 div[data-testid="stHtml"] { margin-top: 0.15rem; margin-bottom: 0.85rem; }
 div[data-testid="stHtml"] iframe { border: 0; background: #070B09; }
+
+.cmp-wrap { overflow-x: auto; margin: 0.6rem 0 1.2rem; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+table.cmp th, table.cmp td {
+  text-align: left; padding: 0.5rem 0.8rem; border: 0;
+  border-bottom: 1px solid rgba(198,245,74,0.10); vertical-align: top;
+}
+table.cmp thead th { font-size: 1.15rem; }
+table.cmp tbody th { color: #9AA89B; font-weight: 400; white-space: nowrap; width: 11rem; }
 
 .labnote {
   background: linear-gradient(180deg, rgba(14,22,18,0.96), rgba(8,12,10,0.96));
@@ -523,6 +539,15 @@ button[kind="secondary"]:hover,
   color: #F4FFE8 !important;
 }
 
+.stButton>button:disabled,
+.stButton>button:disabled:hover {
+  background: #101513 !important;
+  border-color: #26302A !important;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.stButton>button:disabled p { color: #66726A !important; }
+
 button[data-baseweb="tab"] {
   font-family: "IBM Plex Mono", monospace !important;
   letter-spacing: 0.16em;
@@ -625,7 +650,7 @@ def apply(page_title: str = "Cornpedia", home_link: bool = True) -> None:
         page_title=page_title,
         page_icon=icon,
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="auto",
     )
     st.markdown(CSS, unsafe_allow_html=True)
     _plotly_template()
@@ -783,7 +808,7 @@ def lookup_box() -> None:
         extra = " · {}".format(rec["detail"]) if rec.get("detail") else ""
         labels.append("{} · {}{}".format(rec["kind"], rec["name"], extra))
     pick = st.selectbox("Matches", labels, key="cp_lookup_pick", label_visibility="collapsed")
-    if st.button("Open", key="cp_lookup_go", use_container_width=True):
+    if st.button("Open", key="cp_lookup_go", width="stretch"):
         rec = hits.iloc[labels.index(pick)]
         if rec["kind"] == "hybrid":
             open_hybrid(rec["slug"])
@@ -815,8 +840,87 @@ def _plotly_template() -> None:
     tmpl.layout.yaxis = dict(gridcolor="rgba(198,245,74,0.08)", zerolinecolor="rgba(198,245,74,0.12)", color="#9AA89B")
     tmpl.layout.legend = dict(bgcolor="rgba(0,0,0,0)", font=dict(color="#C9D4CA"))
     tmpl.layout.margin = dict(l=40, r=20, t=50, b=40)
+    tmpl.layout.xaxis.automargin = True
+    tmpl.layout.yaxis.automargin = True
+    tmpl.layout.colorscale = dict(sequential=SEQUENTIAL)
     pio.templates["cornpedia"] = tmpl
     pio.templates.default = "cornpedia"
+
+
+def chart(fig, **kwargs):
+    """Draw a Plotly figure with Cornpedia's own colours and fonts."""
+    kwargs.setdefault("width", "stretch")
+    return st.plotly_chart(fig, theme=None, **kwargs)
+
+
+# One plain-language header per database column, shared by every table.
+LABELS = {
+    "display_name": "inbred",
+    "name": "hybrid",
+    "hybrid_name": "hybrid",
+    "pedigree_raw": "pedigree",
+    "protection_status": "status",
+    "partner_status": "partner status",
+    "heterotic_primary": "group",
+    "partner_het": "partner group",
+    "germplasm_origin": "origin",
+    "maturity_raw": "maturity",
+    "maturity_rm": "RM",
+    "female_name": "female",
+    "male_name": "male",
+    "other_parent_name": "other parent",
+    "patent_no": "patent",
+    "application_no": "application",
+    "accession_no": "accession",
+    "application_date": "filed",
+    "issue_date": "issued",
+    "certification_date": "certified",
+    "expiration_date": "expires",
+    "term_expiration_date": "term ends",
+    "n_commercial_hybrids": "hybrids",
+    "n_hybrids": "hybrids",
+    "n_patented_progeny": "patented progeny",
+    "n_patented_hybrids": "patented hybrids",
+    "n_descendants": "lines",
+    "mean_contribution": "mean share",
+    "frac_still_protected": "still protected",
+    "contribution": "expected share",
+    "n_children": "progeny",
+    "n_unassigned_kids": "progeny with no founder path",
+    "trait_name": "trait",
+    "value_num": "value",
+    "value_text": "text",
+    "source_kind": "source",
+    "source_ref": "reference",
+    "female_group": "female group",
+    "male_group": "male group",
+    "female_pool": "female pool",
+    "male_pool": "male pool",
+    "yield_bu": "yield (bu/ac)",
+    "founder_pool": "pool",
+}
+_PERCENT = {"contribution", "mean_contribution", "frac_still_protected"}
+_HIDDEN = {"id", "inbred_id", "hybrid_id", "slug", "source_id", "source_row", "method"}
+
+
+def table(df, *, columns=None, **kwargs):
+    """Show a query result with readable headers, percentages and no internal ids."""
+    keep = [c for c in (columns or df.columns) if c in df.columns]
+    if columns is None:
+        keep = [
+            c for c in keep
+            if c not in _HIDDEN and not c.endswith("_slug") and df[c].notna().any()
+        ]
+    config = {}
+    for col in keep:
+        label = LABELS.get(col, col.replace("_", " "))
+        if col in _PERCENT:
+            config[col] = st.column_config.NumberColumn(label, format="percent")
+        else:
+            config[col] = st.column_config.Column(label)
+    kwargs.setdefault("width", "stretch")
+    kwargs.setdefault("hide_index", True)
+    return st.dataframe(df[keep], column_config=config, **kwargs)
 
 
 def kicker(text: str) -> None:
@@ -840,9 +944,24 @@ def hero(title_html: str, lede: str, kicker_text: str = "FIELD CORN  ·  PUBLIC 
         )
 
 
+STATUS_HELP = {
+    "on-patent": "At least one utility patent is in force on the clock date.",
+    "on-pvp": "A Plant Variety Protection certificate is in force.",
+    "pending-pvp": "A PVP application is on file with no certificate yet.",
+    "off-patent": "Every patent on file has ended, by term or unpaid fees.",
+    "ex-pvp": "The PVP certificate on file has ended.",
+    "never-protected": "A public line with no patent or PVP.",
+    "no-record": "No patent or PVP is on file here. That does not mean the line is free to use.",
+}
+
+
 def badge(status: str) -> str:
-    cls = "badge badge-{}".format((status or "never-protected").replace(" ", "-"))
-    return '<span class="{}">{}</span>'.format(cls, status or "unknown")
+    cls = "badge badge-{}".format((status or "no-record").replace(" ", "-"))
+    title = STATUS_HELP.get(status or "", "")
+    return '<span class="{}" title="{}">{}</span>'.format(
+        html.escape(cls, quote=True), html.escape(title, quote=True),
+        html.escape(status or "unknown"),
+    )
 
 
 def conf_badge(level: str) -> str:
@@ -908,7 +1027,8 @@ def admixture_chip(pool, admixture, ss_frac=None, nss_frac=None) -> str:
     except (TypeError, ValueError):
         return ""
     opp = "NSS" if pool == "SS" else "SS" if pool == "NSS" else "opp"
-    level = "high" if val >= 0.15 else "medium" if val >= 0.05 else "low"
+    # Badge colours: green for little opposite-pool ancestry, red for a lot.
+    level = "low" if val >= 0.15 else "medium" if val >= 0.05 else "high"
     title = "Expected nuclear fraction from the opposing heterotic pool"
     extra = ""
     if ss_frac is not None and nss_frac is not None:
@@ -939,11 +1059,11 @@ def pair_card_html(card: dict) -> str:
         '<p class="muted">{}</p><div class="terms">{}</div></div>'
     ).format(
         kind,
-        card.get("female") or card.get("focal"),
-        card.get("male") or card.get("partner"),
+        html.escape(str(card.get("female") or card.get("focal"))),
+        html.escape(str(card.get("male") or card.get("partner"))),
         conf_badge(level),
         float(card.get("score") or 0),
-        card.get("rationale") or "",
+        html.escape(card.get("rationale") or ""),
         term_html,
     )
 
@@ -973,12 +1093,12 @@ def founder_bar(shares, residual_label: str = "unassigned") -> str:
         pct = 100.0 * val
         segs.append(
             '<div class="seg" style="width:{:.2f}%;background:{}" title="{} {:.1%}"></div>'.format(
-                pct, color, name, val
+                pct, color, html.escape(name, quote=True), val
             )
         )
         legs.append(
             '<span class="leg"><span class="dot" style="background:{}"></span>{} {:.0%}</span>'.format(
-                color, name, val
+                color, html.escape(name), val
             )
         )
     if residual >= 0.02:

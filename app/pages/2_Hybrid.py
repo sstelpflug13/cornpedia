@@ -55,11 +55,11 @@ p2.metric("Male (NSS)", male)
 p3.metric("Patent", rec.get("patent_no") or "—")
 
 b1, b2, b3 = st.columns(3)
-if rec.get("female_slug") and b1.button("Open {}".format(fem), use_container_width=True):
+if rec.get("female_slug") and b1.button("Open {}".format(fem), width="stretch"):
     theme.open_inbred(rec["female_slug"])
-if rec.get("male_slug") and b2.button("Open {}".format(male), use_container_width=True):
+if rec.get("male_slug") and b2.button("Open {}".format(male), width="stretch"):
     theme.open_inbred(rec["male_slug"])
-if rec.get("female_slug") and rec.get("male_slug") and b3.button("Map this pair", use_container_width=True):
+if rec.get("female_slug") and rec.get("male_slug") and b3.button("Map this pair", width="stretch"):
     st.query_params["slug"] = rec["female_slug"]
     st.query_params["partner"] = rec["male_slug"]
     try:

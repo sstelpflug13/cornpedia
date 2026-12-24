@@ -31,17 +31,21 @@ if bn.empty:
     st.info("Founder paths not reconstructed yet. Rebuild the database after pedigree parse.")
     st.stop()
 
+used = bn[bn["n_descendants"] > 0].sort_values("n_descendants")
 fig = px.bar(
-    bn.sort_values("n_descendants"),
-    x="n_descendants", y="founder", orientation="h",
-    color="frac_still_protected",
-    color_continuous_scale="YlOrRd",
-    title="Inbreds with ≥5% expected founder contribution",
-    hover_data=["mean_contribution", "frac_still_protected"],
+    used, x="n_descendants", y="founder", orientation="h",
+    color="frac_still_protected", range_color=[0, 1],
+    color_continuous_scale=theme.SEQUENTIAL,
+    title="Lines expected to carry at least 5% of each founder",
+    hover_data={"mean_contribution": ":.0%", "frac_still_protected": ":.0%"},
+    labels=theme.LABELS,
 )
-fig.update_layout(height=480, coloraxis_colorbar_title="still protected")
-st.plotly_chart(fig, use_container_width=True)
-st.dataframe(bn, use_container_width=True, hide_index=True)
+fig.update_layout(
+    height=110 + 20 * len(used), yaxis=dict(title="", dtick=1), xaxis_title="lines",
+    coloraxis_colorbar=dict(title="still<br>protected", tickformat=".0%"),
+)
+theme.chart(fig)
+theme.table(bn)
 
 theme.kicker("inspect a modern line")
 cat = cached_catalog(hide_stubs=True, hide_g2f_context=True)
@@ -54,13 +58,14 @@ fs = founder_share(conn, rec["id"], method="pedigree_path")
 if fs.empty:
     st.caption("No founder path for this line.")
 else:
-    fig2 = px.pie(
-        fs, names="founder", values="contribution", hole=0.55,
-        title="{} founder mix".format(rec["display_name"]),
-        color="founder",
-        color_discrete_map=theme.FOUNDER_COLORS,
-    )
-    st.plotly_chart(fig2, use_container_width=True)
-    st.dataframe(fs, use_container_width=True, hide_index=True)
+    # The bar always spans the whole genome, so an unknown part stays visible.
+    st.markdown(theme.founder_bar(fs.to_dict("records")), unsafe_allow_html=True)
+    known = float(fs["contribution"].sum())
+    if known < 0.98:
+        st.caption(
+            "{:.0%} of {} traces to a listed founder. The rest runs into parents whose "
+            "own pedigree is not public.".format(known, rec["display_name"])
+        )
+    theme.table(fs)
 
 theme.disclaimer()

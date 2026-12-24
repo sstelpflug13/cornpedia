@@ -17,14 +17,12 @@ from cornpedia.queries import enrich_catalog
 
 theme.apply("Genomics · Cornpedia")
 conn = require_conn()
-theme.kicker("founder-block overlap  ·  not a PHG")
-st.title("Shared founder blocks")
+theme.kicker("expected founder shares  ·  from pedigrees, not markers")
+st.title("Shared founders")
 st.caption(
-    "This is not a Practical Haplotype Graph and there is no VCF in the repo. "
-    "A “block” here is a public founder with ≥5% expected nuclear contribution "
-    "on both lines — pedigree overlap, not a sequenced haplotype. "
-    "Only G2F-genotyped (public panel) lines are listed. "
-    "G2F plots are experimental context, not commercial hybrids."
+    "Two lines share a founder when each is expected, from its pedigree, to carry at least 5% "
+    "of it. No marker data is used, so this does not show which segments they share. "
+    "Only commercial lines that were genotyped by G2F are listed."
 )
 
 panel = public_geno_ids(conn)
@@ -33,7 +31,7 @@ if panel.empty:
     st.stop()
 
 enriched = enrich_catalog(conn, panel)
-st.caption("{:,} public-geno lines".format(len(enriched)))
+st.caption("{:,} genotyped lines".format(len(enriched)))
 
 foot = enriched.rename(columns={
     "display_name": "inbred",
@@ -50,47 +48,52 @@ cols = [c for c in (
     "inbred", "pedigree", "pool", "group", "hyb RM min", "hyb RM max",
     "1st hybrid yr", "last hybrid yr", "hybrids", "pat. progeny",
 ) if c in foot.columns]
-st.dataframe(foot[cols], use_container_width=True, hide_index=True, height=280)
+st.dataframe(foot[cols], width="stretch", hide_index=True, height=280)
 
 names = panel["display_name"].tolist()
 c1, c2 = st.columns(2)
 a = c1.selectbox("Line A", names, index=names.index("B73") if "B73" in names else 0)
 b = c2.selectbox("Line B", names, index=names.index("Mo17") if "Mo17" in names else min(1, len(names) - 1))
 
+if a == b:
+    st.info("Pick two different lines.")
+    st.stop()
+
 ids = panel["id"].tolist()
 blocks = founder_blocks(conn, ids)
 shared = shared_blocks(blocks, a, b)
-st.subheader("Shared founder blocks · {} × {}".format(a, b))
+st.subheader("Founders shared by {} and {}".format(a, b))
 if shared.empty:
     st.info("No shared founder ≥5% on both sides (or no founder path).")
 else:
-    st.dataframe(shared.rename(columns={
-        "founder": "block", "founder_pool": "pool",
-        "frac_a": a, "frac_b": b, "shared": "min share",
-    }), use_container_width=True, hide_index=True)
-    fig = px.bar(
-        shared, x="shared", y="founder", orientation="h",
-        title="Minimum shared founder fraction",
-        color="founder_pool",
-        color_discrete_map={"SS": "#C6F54A", "NSS": "#3EE0C5"},
+    long = shared.melt(
+        id_vars=["founder"], value_vars=["frac_a", "frac_b"], var_name="line", value_name="share"
     )
-    fig.update_layout(height=320, yaxis_title="")
-    st.plotly_chart(fig, use_container_width=True)
+    long["line"] = long["line"].map({"frac_a": a, "frac_b": b})
+    fig = px.bar(
+        long, x="share", y="founder", color="line", orientation="h", barmode="group",
+        title="Expected share of each founder", color_discrete_sequence=["#C6F54A", "#3EE0C5"],
+    )
+    fig.update_layout(
+        height=150 + 46 * len(shared), xaxis=dict(title="", tickformat=".0%", rangemode="tozero"),
+        yaxis=dict(title="", categoryorder="total ascending"), legend_title="",
+    )
+    theme.chart(fig)
 
-st.subheader("Founder-block matrix (top public-geno hubs)")
+st.subheader("Founder shares of the most-used genotyped lines")
 top_names = panel.head(18)["display_name"].tolist()
 sub = blocks[blocks["line"].isin(top_names)]
 mat = block_matrix(sub)
 if not mat.empty:
     fig = px.imshow(
-        mat, color_continuous_scale="YlGn", aspect="auto",
-        title="Practical haplotype table — founder contribution",
+        mat, color_continuous_scale=theme.SEQUENTIAL, aspect="auto", zmin=0,
+        labels=dict(x="founder", y="", color="share"),
     )
-    fig.update_layout(height=480)
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(height=130 + 24 * len(mat), yaxis=dict(dtick=1), xaxis=dict(dtick=1),
+                      coloraxis_colorbar_tickformat=".0%")
+    theme.chart(fig)
 
 st.caption(
-    "Years of commercial release = first and last disclosed hybrid issue/application year. "
-    "A 5+ year span means the line stayed in hybrid production."
+    "First and last hybrid year are the issue (or filing) years of the hybrids on file."
 )
 theme.disclaimer()

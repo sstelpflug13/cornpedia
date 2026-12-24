@@ -22,11 +22,15 @@ q = st.text_input("Query", placeholder="B73, PHZ51, pedigree token, alias…")
 c1, c2, c3, c4 = st.columns(4)
 statuses = c1.multiselect(
     "Protection",
-    ["on-patent", "on-pvp", "off-patent", "ex-pvp", "never-protected", "pending-pvp"],
+    ["on-patent", "on-pvp", "pending-pvp", "off-patent", "ex-pvp", "never-protected", "no-record"],
 )
 hets = c2.multiselect("Heterotic primary", distinct_values(conn, "heterotic_primary"))
 pools = c3.multiselect("Pool (SS female / NSS male)", ["SS", "NSS", "mixed", "unknown"])
-usable = c4.checkbox("Usable now", value=False, help="Off-patent, ex-PVP, or never-protected.")
+usable = c4.checkbox(
+    "Protection ended", value=False,
+    help="Off-patent, ex-PVP or never-protected, going by the records held here. "
+    "Lines with no record are left out. Not legal advice: check the patent itself before use.",
+)
 g2f_only = c4.checkbox("G2F genotyped only", value=False)
 hide = c4.checkbox("Hide pedigree stubs", value=True)
 hide_ctx = c4.checkbox("Hide G2F-only experimental", value=True)
@@ -41,13 +45,9 @@ if default_path:
         df = df.copy()
     if q:
         like = q.strip().lower()
-        ped = df["pedigree_raw"] if "pedigree_raw" in df.columns else None
-        mask = (
-            df["display_name"].fillna("").str.lower().str.contains(like, regex=False)
-            | df["slug"].fillna("").str.lower().str.contains(like, regex=False)
-        )
-        if ped is not None:
-            mask = mask | ped.fillna("").str.lower().str.contains(like, regex=False)
+        mask = False
+        for col in ("display_name", "slug", "other_id", "aliases", "pedigree_raw"):
+            mask = mask | df[col].fillna("").str.lower().str.contains(like, regex=False)
         df = df[mask]
     if statuses:
         df = df[df["protection_status"].isin(statuses)]
@@ -74,7 +74,7 @@ if usable and not df.empty:
 
 cov = coverage_stats(conn)
 st.caption(
-    "{:,} lines · click a row, then Open. {} G2F tester crosses are never commercial counts.".format(
+    "{:,} lines. Click a row, then Open. {} G2F tester crosses are never counted as commercial.".format(
         len(df), cov.get("note") or ""
     )
 )
@@ -134,11 +134,11 @@ rename = {
     "g2f_green_snap": "G2F snap",
 }
 preferred = [
-    "display_name", "pedigree_raw", "pool", "heterotic_primary", "company",
+    "display_name", "protection_status", "pedigree_raw", "pool", "heterotic_primary", "company",
     "maturity_rm", "hybrid_rm_min", "hybrid_rm_max",
     "n_patented_progeny", "n_patented_hybrids", "n_commercial_hybrids", "n_hybrid_partners",
     "hybrid_year_min", "hybrid_year_max",
-    "inventor", "protection_status",
+    "inventor",
     "t_yield", "t_moisture", "t_test_weight", "t_plant_height", "t_ear_height",
     "t_ear_length", "t_stalk_lodging", "t_root_lodging", "t_brittle_snap",
     "t_green_snap", "t_kernel_rows", "t_tassel_branches", "t_internode_length",
@@ -154,14 +154,22 @@ if df is None or df.empty:
     st.info("No lines match these filters.")
     st.stop()
 
-have = [c for c in preferred if c in df.columns]
+have = [c for c in preferred if c in df.columns and (c == "slug" or df[c].notna().any())]
 show = df[have].reset_index(drop=True)
 pretty = show.rename(columns={k: rename[k] for k in have if k in rename})
 event = st.dataframe(
     pretty,
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     height=540,
+    column_config={
+        "inbred": st.column_config.Column(pinned=True),
+        "slug": None,
+        **{c: st.column_config.NumberColumn(format="%d")
+           for c in ("RM", "hyb RM min", "hyb RM max", "1st hybrid yr", "last hybrid yr")},
+        **{c: st.column_config.NumberColumn(format="%.1f")
+           for c in pretty.columns if c.startswith("per se ")},
+    },
     on_select="rerun",
     selection_mode="single-row",
     key="catalog_table",
@@ -173,15 +181,10 @@ st.caption(
     "G2F plots are experimental context, not commercial hybrids."
 )
 
-sel_slug = None
-try:
-    rows = event.selection.rows if event is not None else []
-    if rows:
-        sel_slug = show.iloc[int(rows[0])]["slug"]
-        sel_name = show.iloc[int(rows[0])]["display_name"]
-        if st.button("Open dossier · {}".format(sel_name), type="primary"):
-            theme.open_inbred(sel_slug)
-except Exception:
-    sel_slug = None
+rows = event.selection.rows if event is not None else []
+if rows and int(rows[0]) < len(show):
+    picked = show.iloc[int(rows[0])]
+    if st.button("Open dossier · {}".format(picked["display_name"]), type="primary"):
+        theme.open_inbred(picked["slug"])
 
 st.download_button("Export this table (CSV)", pretty.to_csv(index=False), "cornpedia_catalog.csv", "text/csv")

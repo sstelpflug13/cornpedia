@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,7 +25,13 @@ with c_title:
     st.title("About Cornpedia")
 
 stats = db_stats(conn)
-st.write(stats)
+m = st.columns(4)
+for col, (label, key) in zip(m, (
+    ("Inbreds and parents", "inbreds"), ("Commercial hybrids", "hybrids"),
+    ("Patent and PVP records", "protection"), ("Trait values", "traits"),
+)):
+    col.metric(label, "{:,}".format(stats[key]))
+st.caption("Protection status is worked out for {}.".format(stats.get("as_of") or "an unknown date"))
 
 st.markdown("""
 ### What this is
@@ -42,27 +49,30 @@ Field corn only. Sweet corn and popcorn are excluded.
 | `uspto_fpo` | USPTO utility patents via FreePatentsOnline | Quantitative traits + claims parsed from full text |
 | `public_founders` | Public founder catalog | B73, Mo17, Oh43… with literature / GRIN PIs |
 | `cpis_public` | cornpatentinfo.com public pages | Definitions only — paywalled search is **not** scraped |
+| `uspto_recent` | Inbred patents granted since 2019 | Number, line, dates; parents only where published text gives them |
 | `grin` / `maizegdb` | Public germplasm DBs | Wired as sources; live fetch may be blocked |
 
 ### Protection clock
 Status is computed as of the `as_of` date in `meta`. **on-patent** beats **on-pvp**.
-Expired patents with no live PVP are **off-patent**. Expired PVP without a patent
-history is **ex-pvp**. Founders with neither are **never-protected**.
+A PVP application with no certificate yet is **pending-pvp**. Expired patents with no
+live PVP are **off-patent**. Expired PVP without a patent history is **ex-pvp**. Public
+lines with neither are **never-protected**. A company line with neither is **no-record**:
+nothing is on file here, which does not mean that the line is free to use.
+
+A patent above US 10,000,000 with no expiry on file counts as in force, because its
+20-year term cannot have ended. These statuses are not legal advice.
 
 ### Predictions
-G×E county surfaces and PHG-style complementarity are **illustrative**. They mix
-historical hybrid success, heterotic opposition, and a demo haplotype layer.
-They are not official recommendations.
+The county map and the pair scores are **illustrative**. They use pedigrees, maturity,
+patented hybrids and heterotic group, not marker data. They are not recommendations.
 
 ### Expand the graph
 1. Drop new rows into the seed workbook or AMS extract.
 2. `python scripts/fetch_patents.py --limit 400` then rebuild.
 3. `python -m cornpedia.ingest.build`
-4. Upload private genotypes on **Genomic tools** (data stays local).
 """)
 
 srcs = conn.execute("SELECT code, name, url, retrieved_at, notes FROM sources").fetchall()
 st.subheader("Source registry")
-import pandas as pd
-st.dataframe(pd.DataFrame([dict(r) for r in srcs]), use_container_width=True, hide_index=True)
+theme.table(pd.DataFrame([dict(r) for r in srcs]).rename(columns={"name": "source"}))
 theme.disclaimer()

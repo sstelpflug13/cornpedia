@@ -31,8 +31,6 @@ from cornpedia.analysis.insights import (
     company_blockbusters,
     company_sca,
     house_protected_inbreds,
-    constellation_edges,
-    constellation_nodes,
     expiry_window,
     founder_coverage,
     ss_nss_counts,
@@ -91,18 +89,18 @@ st.write("")
 q1, q2 = st.columns(2)
 with q1:
     st.markdown(
-        '<div class="qcard"><div class="idx">Q01  ·  PROGENY IMPACT</div>'
+        '<div><a class="qcard" href="/Catalog" target="_self"><div class="idx">Q01  ·  PROGENY IMPACT</div>'
         "<h3>How many patented progeny did this inbred create?</h3>"
         "<p>Walk the pedigree DAG. Count children and deeper descendants that carry "
-        "a utility patent. Sort the catalog by that signal.</p></div>",
+        "a utility patent. Sort the catalog by that signal.</p></a></div>",
         unsafe_allow_html=True,
     )
 with q2:
     st.markdown(
-        '<div class="qcard"><div class="idx">Q02  ·  HYBRID FOOTPRINT</div>'
+        '<div><a class="qcard" href="/Recommend" target="_self"><div class="idx">Q02  ·  HYBRID FOOTPRINT</div>'
         "<h3>How many commercial hybrids — and with whom?</h3>"
         "<p>Opposite-pool pair scorer: founder blood, ΔRM nick, relatives of winners, "
-        "FTO, kinship. G2F testers never count as commercial hybrids.</p></div>",
+        "FTO, kinship. G2F testers never count as commercial hybrids.</p></a></div>",
         unsafe_allow_html=True,
     )
 
@@ -118,16 +116,16 @@ home_view = st.radio(
 # Landscape
 # ---------------------------------------------------------------------------
 if home_view == "Landscape":
-    theme.kicker("heterotic constellation")
+    theme.kicker("who is crossed with whom")
     st.caption(
-        "SS left, NSS right. Force layout on the commercial hybrid graph (G2F omitted). "
-        "Node size = patented progeny + hybrids. Click a hub to open its dossier."
+        "The most-used parents in each pool. A line joins two parents of a commercial hybrid; "
+        "thicker means more hybrids from the same pair. A bigger dot is a parent of more hybrids. "
+        "Color is heterotic group. G2F testers are left out. Click a dot to open its dossier."
     )
     nodes, edges = _cached_home_graph()
     fig_brain = constellation_figure(nodes, edges)
-    event = st.plotly_chart(
+    event = theme.chart(
         fig_brain,
-        use_container_width=True,
         on_select="rerun",
         selection_mode="points",
         key="brain",
@@ -161,23 +159,23 @@ if home_view == "Landscape":
 
     n1, n2 = st.columns(2)
     with n1:
-        theme.kicker("what actually nicks")
+        theme.kicker("parent maturity match")
         dlt = commercial_rm_deltas(conn)
         if dlt.empty:
             st.info("No commercial pairs with both RMs.")
         else:
             fig = px.histogram(
                 dlt, x="delta_rm", nbins=20,
-                title="|ΔRM| on commercial pairs (female listed as FEMALE)",
+                title="Maturity gap between the two parents",
                 color_discrete_sequence=["#C6F54A"],
             )
-            fig.update_layout(height=320, xaxis_title="|female RM − male RM|", yaxis_title="pairs")
-            st.plotly_chart(fig, use_container_width=True)
+            fig.update_layout(height=320, xaxis_title="difference in relative maturity (days)", yaxis_title="hybrids")
+            theme.chart(fig)
             share = float((dlt["delta_rm"] <= 6).mean())
-            st.caption("{:.0%} of commercial pairs sit at ΔRM ≤ 6. ΔRM ≥ 12 is a red flag.".format(share))
+            st.caption("{:.0%} of commercial pairs have parents within 6 RM days of each other.".format(share))
 
     with n2:
-        theme.kicker("admixture as a heterosis tax")
+        theme.kicker("opposite-pool ancestry and hybrid use")
         adm = admixture_vs_hybrids(conn)
         if adm.empty:
             st.info("No admixture scores yet.")
@@ -188,31 +186,31 @@ if home_view == "Landscape":
             fig = px.scatter(
                 plot, x="admixture", y="n_commercial_hybrids", color="pool",
                 hover_name="display_name",
-                title="Opposite-pool admixture vs commercial hybrids",
+                title="Opposite-pool ancestry vs commercial hybrids",
                 color_discrete_map={"SS": "#C6F54A", "NSS": "#3EE0C5", "mixed": "#F5C14A"},
             )
-            fig.update_layout(height=320)
-            st.plotly_chart(fig, use_container_width=True)
+            fig.update_layout(
+                height=320, xaxis_title="expected share from the other pool",
+                xaxis_tickformat=".0%", yaxis_title="commercial hybrids", legend_title="",
+            )
+            theme.chart(fig)
             nss_tax = adm[(adm["pool"] == "NSS") & (adm["admixture"] >= 0.10)]
             st.caption(
                 "{} NSS lines with ≥10% SS blood (PHP02 is the ~9% B14 calibration). "
-                "High same-pool leak is a warning onto a BSSS female.".format(len(nss_tax))
+                "Expected shares from pedigrees, not markers.".format(len(nss_tax))
             )
 
     theme.kicker("capture / recycling detector")
-    st.caption("≥25% expected contribution from a Pioneer/Holden founder — clones of the same haplotype.")
+    st.caption("Lines expected to carry at least 25% of one industry or tropical founder, from their pedigrees.")
     cap = capture_panel(conn)
     if cap.empty:
         st.info("No capture paths at ≥25%.")
     else:
-        show = cap.head(40).rename(columns={
-            "display_name": "inbred", "protection_status": "status",
-            "pedigree_raw": "pedigree", "n_patented_progeny": "pat. progeny",
-            "n_commercial_hybrids": "hybrids",
-        })
-        st.dataframe(
-            show[["inbred", "pool", "status", "founder", "contribution", "pedigree", "pat. progeny"]],
-            use_container_width=True, hide_index=True, height=280,
+        theme.table(
+            cap.head(40),
+            columns=["display_name", "pool", "protection_status", "founder", "contribution",
+                     "pedigree_raw", "n_patented_progeny"],
+            height=280,
         )
 
     theme.kicker("founder gaps still open")
@@ -225,7 +223,7 @@ if home_view == "Landscape":
     if blockers.empty:
         st.caption("No remaining high-degree unassigned parents.")
     else:
-        st.dataframe(blockers, use_container_width=True, hide_index=True, height=240)
+        theme.table(blockers, height=240)
 
     theme.kicker("catalog pulse  ·  commercial only")
     df = inbred_catalog(conn, hide_stubs=True, hide_g2f_context=True)
@@ -237,10 +235,12 @@ if home_view == "Landscape":
         color_discrete_map={
             "on-patent": "#FF6B3D", "on-pvp": "#F5C14A", "off-patent": "#86EFAC",
             "ex-pvp": "#5EEAD4", "never-protected": "#64748B", "pending-pvp": "#A78BFA",
+            "no-record": "#8A7A5A",
         },
     )
-    fig.update_layout(height=420, yaxis_title="", xaxis_title="disclosed hybrids")
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(height=420, yaxis_title="", xaxis_title="disclosed hybrids", legend_title="")
+    fig.update_yaxes(categoryorder="total ascending")
+    theme.chart(fig)
 
 elif home_view == "Blockbusters":
     RM_ORDER = [
@@ -272,8 +272,8 @@ elif home_view == "Blockbusters":
         0 if house_bb.empty else int(house_bb["n_patented_progeny"].fillna(0).sum()),
     )
     m3.metric(
-        "patented hybrids (sum)",
-        0 if house_bb.empty else int(house_bb["n_patented_hybrids"].fillna(0).sum()),
+        "patented hybrids", 0 if house_sca.empty else int(house_sca["n_hybrids"].sum()),
+        help="Each hybrid is counted once, under the company its patent is assigned to.",
     )
 
     theme.kicker("key lines by RM band")
@@ -294,7 +294,7 @@ elif home_view == "Blockbusters":
                 "maturity_rm": "RM",
             })
             cols = ["inbred", "pool", "group", "RM", "pedigree", "pat. progeny", "pat. hybrids"]
-            st.dataframe(view[cols], use_container_width=True, hide_index=True, height=220)
+            st.dataframe(view[cols], width="stretch", hide_index=True, height=220)
 
         unbanded = house_bb[house_bb["rm_band"].isna()].head(10)
         if not unbanded.empty:
@@ -308,7 +308,7 @@ elif home_view == "Blockbusters":
             })
             st.dataframe(
                 view[["inbred", "pool", "group", "pedigree", "pat. progeny", "pat. hybrids"]],
-                use_container_width=True, hide_index=True, height=220,
+                width="stretch", hide_index=True, height=220,
             )
 
     theme.kicker("on-patent inbreds  ·  including no-progeny lines")
@@ -332,7 +332,7 @@ elif home_view == "Blockbusters":
             "patent_expires": "expires",
         })
         cols = ["inbred", "pool", "group", "RM", "status", "patent", "expires", "pedigree", "pat. progeny"]
-        st.dataframe(view[cols], use_container_width=True, hide_index=True, height=320)
+        st.dataframe(view[cols], width="stretch", hide_index=True, height=320)
         st.caption("{:,} protected inbreds folded to {}.".format(len(house_prot), house))
 
     theme.kicker("within-house combining pattern")
@@ -347,17 +347,14 @@ elif home_view == "Blockbusters":
             aggfunc="sum", fill_value=0,
         )
         fig = px.imshow(
-            pivot,
-            color_continuous_scale="YlGnBu",
+            pivot, text_auto=True,
+            color_continuous_scale=theme.SEQUENTIAL,
             title="{} patented hybrids · female group × male group".format(house),
             aspect="auto",
         )
         fig.update_layout(height=420, xaxis_title="male group", yaxis_title="female group")
-        st.plotly_chart(fig, use_container_width=True)
-        st.dataframe(
-            house_sca.sort_values("n_hybrids", ascending=False).head(24),
-            use_container_width=True, hide_index=True, height=260,
-        )
+        theme.chart(fig)
+        theme.table(house_sca.sort_values("n_hybrids", ascending=False).head(24), height=260)
 
 # ---------------------------------------------------------------------------
 # Expiry
@@ -403,7 +400,7 @@ elif home_view == "Expiry":
             st.caption("{:,} records · sorted by progeny + patented hybrids".format(len(expired)))
             st.dataframe(
                 _show_exp.head(40),
-                use_container_width=True, hide_index=True, height=420,
+                width="stretch", hide_index=True, height=420,
             )
     with ex2:
         st.markdown("**Expires in the next 12 months**")
@@ -413,7 +410,7 @@ elif home_view == "Expiry":
             st.caption("{:,} records · public-breeding watch list".format(len(upcoming)))
             st.dataframe(
                 _show_up.head(40),
-                use_container_width=True, hide_index=True, height=420,
+                width="stretch", hide_index=True, height=420,
             )
 
 theme.disclaimer()
