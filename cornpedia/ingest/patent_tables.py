@@ -65,7 +65,8 @@ _ANYWHERE = [(re.compile(p, re.I), code, times, low, high) for p, code, times, l
     (r"(?:weight ?(?:/|per) ?100 kernels|100[- ]kernel weight)", "kernel_weight_100", 1, 12, 50),
     (r"cob diameter(?: at mid-?point)?", "cob_diameter", 0.1, 14, 42),
     (r"cob diameter(?: at mid-?point)?", "cob_diameter", 1, 1.4, 4.2),
-    (r"relative mat\w+ ?\(CRM\)", "relative_maturity", 1, 70, 130),
+    (r"relative mat\w+ ?\(CRM\)", "relative_maturity", 1, 65, 130),
+    (r"comparative relative(?: mat\w+)?(?=\s{2,}\d)", "relative_maturity", 1, 65, 130),  # label broken over two lines
 )]
 _IN_SECTION = {
     "LEAF": [(r"length", "leaf_length", 1, 40, 115), (r"width", "leaf_width", 1, 5, 14)],
@@ -87,7 +88,7 @@ _MEASURED = re.compile(r"\((?:cm|mm|gm?)\.?\)|\b(?:cm|mm)\b|\d", re.I)
 
 def _value(rest: str) -> Tuple[Optional[float], str]:
     """First number after a label, passing over words and bracketed notes."""
-    if re.match(r"\W*(?:\d ?= ?)?(?:few|medium|many|short|long)\b", rest):
+    if re.match(r"\W*(?:\d ?= ?)?(?:absent or )?(?:very )?(?:few|medium|many|short|long)\b", rest):
         return None, ""
     rest = re.sub(r"\([^)]*\)", " ", rest)
     rest = re.sub(r"100 kernels|\bun-?sized sample\b", " ", rest, flags=re.I)
@@ -143,6 +144,8 @@ def _flowering(line: str) -> List[Tuple[str, float]]:
 def _joined(lines: List[str]) -> Iterable[str]:
     """Rows whose label is broken over several lines, put back together."""
     for i, line in enumerate(lines):
+        if not re.search(r"\s{2,}[\d—OQ]", line):
+            continue
         split = re.match(r"^\W*([A-Za-z#%/ .\-]*?(?:50%)?[A-Za-z ,.\-]*?)\s{2,}([\d—OQ].*)$", line)
         if not split or i + 1 >= len(lines):
             continue
@@ -156,8 +159,15 @@ def _joined(lines: List[str]) -> Iterable[str]:
             yield " ".join([split.group(1)] + more[:k]) + "   " + split.group(2)
 
 
+def _days_below(text: str) -> str:
+    """Bring "Days: 106" up beside the maturity label above it."""
+    return re.sub(r"(relative maturity \(CRM\)):?([^\n]*)\n(\W*)Days:\W*(\d{2,3})\b",
+                  r"\1   \4 \2\n\3", text, flags=re.I)
+
+
 def line_traits(text: str, name: str) -> Dict[str, Tuple[float, str]]:
     """The inbred's own measurements from its description table."""
+    text = _days_below(text)
     inside, section = False, ""
     kept: List[Tuple[str, str]] = []
     for raw in text.split("\n"):
@@ -218,6 +228,7 @@ def line_traits(text: str, name: str) -> Dict[str, Tuple[float, str]]:
 
 def candidates(text: str) -> Dict[str, set]:
     """Every number printed right after each trait's label, wherever it stands on the page."""
+    text = _days_below(text)
     seen: Dict[str, set] = defaultdict(set)
     lines = [line for line in text.split("\n") if re.search(r"\d|\bO\b", line) or len(line) < 160]
     for line in [*lines, *_joined(lines)]:
@@ -369,6 +380,8 @@ def paired_hybrid(text: str) -> Dict[str, Reading]:
                 if cell is None or not low <= cell <= high:
                     break
                 values.append(cell)
+            if len(values) > 2 and values[-1] % 5 == 0 and values[-1] <= 65:
+                values.pop()  # the line number in the margin
             if len(values) >= 2:
                 paired = "(bu" not in line and len(cells) >= 4 and None not in cells[:4]
                 if paired and abs(abs(values[0] - values[1]) - abs(cells[3])) <= 0.35:
@@ -418,12 +431,38 @@ def _trial_means(readings: Sequence[str]) -> List[Reading]:
             for k, code in enumerate(("yield", "moisture"))]
 
 
-def agreed(readings: Sequence[str], name: str) -> Tuple[List[Reading], Dict[str, list]]:
+def _follows(code: str, line: str) -> bool:
+    """Whether the number stands right behind the label, with no neighbouring text between."""
+    labels = [label for label, c, *_ in _LOOSE if c == code]
+    if code.startswith(("days_", "gdu_")):
+        labels = [_FLOWER]
+    return any(re.match(r"[\W\d.]*\d", re.sub(r"\([^)]*\)", " ", line[found.end():]))
+               for label in labels for found in label.finditer(line))
+
+
+def _both_ways(code: str, value: float, line: str, tables: list, printed: list, ways: Sequence[str]) -> bool:
+    """Whether whole pages and halves tell the same story, as far as both tell one."""
+    if len(set(ways)) < 2:
+        return True
+
+    def shows(way):
+        return any(value in seen[code] for seen, w in zip(printed, ways) if w == way)
+
+    if shows("halves"):
+        return shows("whole") or not any(code in t for t, w in zip(tables, ways) if w == "whole")
+    silent = not any(seen[code] for seen, w in zip(printed, ways) if w == "halves")
+    return silent and _follows(code, line)
+
+
+def agreed(readings: Sequence[str], name: str, ways: Sequence[str] = ()) -> Tuple[List[Reading], Dict[str, list]]:
     """Values that hold up across several independent readings of the same pages.
 
     A value is kept when a second reading prints it after the same label, or, for
     a combining ability, when the table's rows average to it. If two different
-    values pass, neither is kept. Also returns what was left out, for a look by eye.
+    values pass, neither is kept. ``ways`` says how each reading was made ("whole"
+    page or "halves"): whole pages run the two columns together the same way each
+    time, so a value the halves contradict is not kept, nor one only whole pages
+    show with other words before it. Also returns what was left out, for a look by eye.
     """
     out: List[Reading] = []
     open_: Dict[str, list] = {}
@@ -436,7 +475,8 @@ def agreed(readings: Sequence[str], name: str) -> Tuple[List[Reading], Dict[str,
                 votes[table[code][0]] += 1
         first = {t[code][0]: t[code][1] for t in reversed(tables) if code in t}
         ranked = sorted(votes, key=votes.get, reverse=True)
-        if ranked and (len(ranked) == 1 or votes[ranked[0]] >= 2 * votes[ranked[1]]):
+        if ranked and (len(ranked) == 1 or votes[ranked[0]] >= 2 * votes[ranked[1]]) and _both_ways(
+                code, ranked[0], first[ranked[0]], tables, printed, ways):
             out.append(Reading(code, ranked[0], excerpt=first[ranked[0]]))
         else:
             open_[code] = [t[code][0] if code in t else None for t in tables]

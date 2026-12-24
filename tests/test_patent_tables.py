@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-from cornpedia.ingest.patent_tables import COMBINING, agreed, combining_ability, hybrid_trials, number
+from cornpedia.ingest.patent_tables import COMBINING, agreed, combining_ability, hybrid_trials, line_traits, number
 from cornpedia.ingest.trait_repair import IN_HYBRIDS
 from scripts.ingest_patent_tables import CSV_PATH, TRAITS, load
 
@@ -74,15 +74,34 @@ Control Hybrid 3        270.9   189     111    553
     assert (kept[0].value, kept[0].environment, kept[0].comparator) == (212.4, IN_HYBRIDS, "check hybrids 208.6, 1 trial")
 
 
+def test_whole_pages_cannot_outvote_the_halves():
+    """Two whole-page readings run the columns together the same wrong way."""
+    halves = "TABLE 1\nEar Height (cm)     74.7"
+    whole = "TABLE 1\nthat function well in the      Ear Height (cm)     147"
+    ways = ["halves", "halves", "whole", "whole"]
+    assert not agreed([halves, halves.replace("74.7", "747"), whole, whole], "X", ways)[0]
+    assert agreed([halves, halves, whole, whole.replace("147", "74.7")], "X", ways)[0][0].value == 74.7
+
+
+def test_maturity_label_broken_over_two_lines():
+    text = "TABLE 1\nComparative Relative                  109\n10          Maturity (CRM)"
+    assert line_traits(text, "X")["relative_maturity"][0] == 109
+
+
+def test_absent_or_few_branches_is_no_number():
+    text = "TABLE 1\nNumber of Primary Lateral Branches    absent or very few     30 V"
+    assert "tassel_branches" not in line_traits(text, "X")
+
+
 @pytest.fixture()
 def empty(tmp_path):
     conn = sqlite3.connect(tmp_path / "t.sqlite")
     conn.executescript("""
-        CREATE TABLE inbreds (id INTEGER PRIMARY KEY, display_name, is_stub);
+        CREATE TABLE inbreds (id INTEGER PRIMARY KEY, display_name, is_stub, maturity_rm);
         CREATE TABLE sources (id INTEGER PRIMARY KEY, code);
         CREATE TABLE traits (id INTEGER PRIMARY KEY, inbred_id, trait_code, trait_name, value_num, unit, category,
             environment, comparator, source_kind, source_ref, excerpt, confidence, source_id);
-        INSERT INTO inbreds VALUES (1, 'IAF4219', 0);
+        INSERT INTO inbreds VALUES (1, 'IAF4219', 0, NULL);
     """)
     return conn
 
@@ -94,6 +113,19 @@ def test_loading_twice_changes_nothing_and_a_correction_replaces(empty):
     assert load(empty, [row])["unchanged"] == 1
     assert load(empty, [{**row, "value": "206.5"}])["replaced"] == 1
     assert empty.execute("SELECT COUNT(*), MAX(value_num) FROM traits").fetchone()[:] == (1, 206.5)
+
+
+def test_maturity_reaches_the_line_and_follows_a_correction(empty):
+    row = dict(patent="10383297", line="IAF4219", trait="relative_maturity", value="109",
+               environment="", comparator="", excerpt="Comparative Relative Maturity 109")
+    load(empty, [row])
+    load(empty, [{**row, "value": "106"}])
+    assert empty.execute("SELECT maturity_rm FROM inbreds").fetchone()[0] == 106
+
+
+def test_maturity_in_days_under_its_label():
+    text = "TABLE 1\nComparative relative maturity (CRM):\n{   Days: 106\nHeat units: 2320"
+    assert line_traits(text, "X")["relative_maturity"][0] == 106
 
 
 def test_the_list_is_clean():

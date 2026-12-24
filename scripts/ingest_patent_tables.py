@@ -86,6 +86,8 @@ def load(conn: sqlite3.Connection, rows) -> dict:
             count["unchanged"] += 1
         elif old:
             conn.execute("UPDATE traits SET value_num = ?, comparator = ?, excerpt = ? WHERE id = ?", (*new, old["id"]))
+            if row["trait"] == "relative_maturity":
+                conn.execute("UPDATE inbreds SET maturity_rm = NULL WHERE id = ? AND maturity_rm = ?", (iid, old["value_num"]))
             count["replaced"] += 1
         else:
             conn.execute(
@@ -95,6 +97,12 @@ def load(conn: sqlite3.Connection, rows) -> dict:
                 (iid, row["trait"], name, *new, unit, category, environment, KIND, ref, 0.9,
                  source["id"] if source else None))
             count["added"] += 1
+    # The line's page, the map and the filters read a line's maturity from its own record.
+    count["maturity filled in"] = conn.execute(
+        """UPDATE inbreds SET maturity_rm = (SELECT value_num FROM traits t WHERE t.inbred_id = inbreds.id
+               AND t.trait_code = 'relative_maturity' AND t.source_kind = ? ORDER BY t.id LIMIT 1)
+           WHERE maturity_rm IS NULL AND id IN (SELECT inbred_id FROM traits
+               WHERE trait_code = 'relative_maturity' AND source_kind = ?)""", (KIND, KIND)).rowcount
     conn.commit()
     return count
 

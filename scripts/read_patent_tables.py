@@ -26,18 +26,20 @@ from cornpedia.ingest.patent_tables import agreed  # noqa: E402
 from scripts.ingest_patent_tables import CSV_PATH, FIELDS  # noqa: E402
 
 
-def readings(folder: Path) -> list:
+def readings(folder: Path) -> tuple:
+    """The texts of one patent's readings, and how each was made."""
     texts = defaultdict(str)
     for path in sorted(folder.glob("*.txt")):
         way = "whole" if "W" in path.stem else "halves"
         texts[way, path.stem.endswith("2") and len(path.stem) == 4] += "\n" + path.read_text()
-    return [texts[key] for key in sorted(texts)]
+    keys = sorted(texts)
+    return [texts[key] for key in keys], [way for way, _ in keys]
 
 
 def read_one(job: tuple) -> tuple:
     folder, number, name = job
-    texts = readings(folder / number)
-    return (number, name, *(agreed(texts, name) if texts else ([], {})))
+    texts, ways = readings(folder / number)
+    return (number, name, *(agreed(texts, name, ways) if texts else ([], {})))
 
 
 def main() -> None:
