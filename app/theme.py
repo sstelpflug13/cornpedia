@@ -10,9 +10,9 @@ import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
+from cornpedia.viz.brand import logo_img
+
 STATIC = Path(__file__).resolve().parent / "static"
-LOGO_PATH = STATIC / "logo.png"
-MARK_PATH = STATIC / "mark.png"
 FAVICON_PATH = STATIC / "favicon.png"
 
 # The home page's colours: gold Stiff Stalk, red Iodent, blue Lancaster and other Non-Stiff Stalk.
@@ -161,7 +161,7 @@ table.cmp tbody th { color: var(--soft); font-weight: 400; white-space: nowrap; 
 .ms h3 { margin: 18px 0 4px; }
 .ms-row { display: grid; grid-template-columns: 200px 92px minmax(160px, 1fr) 230px 140px; gap: 4px 18px;
   align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
-.ms-plain { grid-template-columns: 260px 120px 1fr; }
+.ms-plain { grid-template-columns: 260px 120px 1fr auto; }
 .ms-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ms-note, .ms-src, .ms-src a { color: var(--soft); font-size: 14px; }
 .ms-track { position: relative; height: 16px; }
@@ -270,11 +270,6 @@ MORE = (
     ("Pedigree_Explorer", "Family trees"),
     ("About", "About"),
 )
-_LOGO = (
-    '<svg width="20" height="28" viewBox="0 0 20 28" aria-hidden="true">'
-    '<path d="M10 0c5 5 6 13 4 21H6C4 13 5 5 10 0Z" fill="#f0c23c"/>'
-    '<path d="M10 27C2 25 0 17 2 9c4 3 7 8 8 18Zm0 0c8-2 10-10 8-18-4 3-7 8-8 18Z" fill="#7da05a"/></svg>'
-)
 
 
 def top_bar(page_title: str) -> None:
@@ -296,8 +291,8 @@ def top_bar(page_title: str) -> None:
     )
     left, right = st.columns([3.4, 1], vertical_alignment="center")
     left.markdown(
-        '<div class="cp-bar"><a class="logo" href="/" target="_self">{}Cornpedia</a>'
-        "<nav>{}{}{}</nav></div>".format(_LOGO, links(NAV), links(MORE, "rest"), menu),
+        '<div class="cp-bar"><a class="logo" href="/" target="_self">{}</a>'
+        "<nav>{}{}{}</nav></div>".format(logo_img(), links(NAV), links(MORE, "rest"), menu),
         unsafe_allow_html=True,
     )
     with right:

@@ -11,6 +11,7 @@ from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
+from cornpedia.ingest.patent_tables import COMBINING
 from cornpedia.ingest.trait_repair import IN_HYBRIDS
 
 
@@ -60,6 +61,12 @@ HYBRID = {
     "slb": Trait("Southern leaf blight rating", "of 9", 1, 9),
     "head_smut": Trait("Plants free of head smut", "%", 50, 100),
 }
+ABILITY = {
+    "gca_yield": Trait("Yield", "bu/ac", -60, 60),
+    "gca_moisture": Trait("Moisture", "points", -8, 8),
+    "gca_test_weight": Trait("Test weight", "lb/bu", -8, 8),
+}
+PLACES = {IN_HYBRIDS: ("hybrid", HYBRID), COMBINING: ("ability", ABILITY)}
 GROUPS = (("Plant", PLANT), ("Ear and kernel", EAR), ("Disease and insect ratings", DISEASE))
 
 
@@ -80,15 +87,15 @@ class Measured:
     def __init__(self, rows):
         raw = defaultdict(list)
         source = {}
-        for iid, code, value, unit, environment, kind, ref in rows:
-            place = "hybrid" if environment == IN_HYBRIDS else "line"
-            table = HYBRID if place == "hybrid" else next((t for _, t in GROUPS if code in t), {})
+        for iid, code, value, unit, environment, kind, ref, against in rows:
+            place, table = PLACES.get(environment, ("line", {}))
+            table = table or next((t for _, t in GROUPS if code in t), {})
             trait = table.get(code)
-            if trait is None or unit in ("in", "%") and trait.unit not in ("%",):
+            if trait is None or unit in ("in", "%") and trait.unit not in ("%", "points"):
                 continue
             if trait.low <= value <= trait.high:
                 raw[place, code, iid].append((value, kind))
-                source.setdefault((place, code, iid, value), (kind, ref))
+                source.setdefault((place, code, iid, value), (kind, ref, against))
         self.values: Dict[Tuple[str, str], Dict[int, float]] = defaultdict(dict)
         self._source = {}
         for (place, code, iid), found in raw.items():
@@ -102,7 +109,7 @@ class Measured:
     def from_conn(cls, conn: sqlite3.Connection) -> "Measured":
         return cls(tuple(r) for r in conn.execute(
             """SELECT inbred_id, trait_code, value_num, unit, environment,
-                      CASE WHEN source_kind LIKE '%pvp%' THEN 'pvp' ELSE 'patent' END, source_ref
+                      CASE WHEN source_kind LIKE '%pvp%' THEN 'pvp' ELSE 'patent' END, source_ref, comparator
                FROM traits WHERE inbred_id IS NOT NULL AND value_num IS NOT NULL"""
         ))
 
@@ -115,12 +122,12 @@ class Measured:
             ranked = self._sorted[place, code]
             below = (bisect_left(ranked, value) + bisect_right(ranked, value)) / 2
             n = len(ranked)
-            kind, ref = self._source[place, code, iid]
+            kind, ref, against = self._source[place, code, iid]
             out.append({
                 "code": code, "name": trait.name, "unit": trait.unit, "value": value,
                 "p5": ranked[int(0.05 * (n - 1))], "median": ranked[n // 2],
                 "p95": ranked[int(0.95 * (n - 1))],
-                "percentile": below / n, "n_lines": n, "kind": kind, "ref": ref,
+                "percentile": below / n, "n_lines": n, "kind": kind, "ref": ref, "against": against,
             })
         return out
 
@@ -132,3 +139,7 @@ class Measured:
     def in_hybrids(self, iid: int) -> List[dict]:
         """Averages of test hybrids made with the line."""
         return self._records(iid, "hybrid", HYBRID)
+
+    def combining_ability(self, iid: int) -> List[dict]:
+        """What the line adds to its hybrids, as its own patent works it out."""
+        return self._records(iid, "ability", ABILITY)

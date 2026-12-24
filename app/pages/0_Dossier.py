@@ -209,7 +209,8 @@ elif panel == "Hybrids":
 elif panel == "Measured traits":
     measured = cached_measured()
     profile, in_hybrids = measured.profile(rec["id"]), measured.in_hybrids(rec["id"])
-    if not profile and not in_hybrids:
+    ability = measured.combining_ability(rec["id"])
+    if not (profile or in_hybrids or ability):
         st.info("No patent or certificate on file gives a usable measurement for this line.")
     if profile:
         st.markdown(measured_html(profile), unsafe_allow_html=True)
@@ -219,9 +220,17 @@ elif panel == "Measured traits":
             "so read small differences lightly."
         )
     if in_hybrids:
-        st.subheader("Averages of its test hybrids")
+        st.subheader("Its test hybrids")
         st.markdown(hybrids_html(in_hybrids), unsafe_allow_html=True)
         st.caption("Printed in its patent. Other patents used other trials, so these do not compare across lines.")
+    if ability:
+        st.subheader("General combining ability")
+        st.markdown(hybrids_html(ability, signed=True), unsafe_allow_html=True)
+        st.caption(
+            "How the line's hybrids did against the check hybrids in its own patent, averaged over tests. "
+            "The patents say a plus is an advantage for every trait, which for moisture suggests drier grain. "
+            "Each patent used its own checks, so do not rank lines by this."
+        )
     tr = traits_for(conn, rec["id"])
     if not tr.empty:
         with st.expander("Every number read from its documents ({:,})".format(len(tr))):
