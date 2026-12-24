@@ -6,8 +6,10 @@ Every number is counted from the database when the page is built.
 from __future__ import annotations
 
 import sqlite3
-from typing import Dict, List
+from statistics import median
+from typing import Dict, List, Optional
 
+from cornpedia.analysis.measured import Measured
 from cornpedia.hybrid_origins import HybridOrigins
 from cornpedia.queries import descendants
 
@@ -71,13 +73,37 @@ def _iodent(conn: sqlite3.Connection) -> dict:
     return {"title": "Iodent through the decades", "steps": steps}
 
 
-def stories(conn: sqlite3.Connection) -> List[dict]:
+def _tassels(conn: sqlite3.Connection, measured: Measured) -> dict:
+    """Pioneer only, so a change is not just another company filing more lines."""
+    branches = measured.values.get(("line", "tassel_branches"), {})
+    rows = conn.execute(
+        """SELECT i.id, i.pool,
+                  MIN(COALESCE(NULLIF(p.application_date,''), NULLIF(p.issue_date,''), NULLIF(p.certification_date,'')))
+           FROM inbreds i JOIN protection p ON p.inbred_id=i.id
+           WHERE i.pool IN ('SS','NSS') AND i.is_stub=0 AND i.germplasm_origin LIKE 'Pioneer%' GROUP BY i.id"""
+    ).fetchall()
+    steps = []
+    for decade in (2000, 2010, 2020):
+        found = {pool: [r[0] for r in rows if r[1] == pool and r[0] in branches and (r[2] or "")[:3] == str(decade)[:3]]
+                 for pool in ("SS", "NSS")}
+        if not all(found.values()):
+            continue
+        middle = {pool: median(branches[i] for i in ids) for pool, ids in found.items()}
+        steps.append(["{}s: the middle Pioneer Stiff Stalk line has {:.1f} tassel branches and the middle Non-Stiff "
+                      "Stalk line {:.1f}, from {} and {} lines with a count on file.".format(
+                          decade, middle["SS"], middle["NSS"], len(found["SS"]), len(found["NSS"])),
+                      found["SS"] + found["NSS"]])
+    return {"title": "Tassels, drifting apart", "steps": steps}
+
+
+def stories(conn: sqlite3.Connection, measured: Optional[Measured] = None) -> List[dict]:
     factory, conn.row_factory = conn.row_factory, sqlite3.Row
     try:
         ids = dict(conn.execute("SELECT display_name, id FROM inbreds").fetchall())
         return [
             _spread_of_a_hybrid(HybridOrigins.from_conn(conn), ids),
             _fbll(conn, ids), _family_of(conn, ids), _iodent(conn),
+            _tassels(conn, measured or Measured.from_conn(conn)),
         ]
     finally:
         conn.row_factory = factory

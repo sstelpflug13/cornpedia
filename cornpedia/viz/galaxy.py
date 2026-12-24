@@ -319,7 +319,7 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
         "layers": layers,
         "v": {index[i]: [v.get(code) for code in CORE_TRAITS] for i, v in traits.items() if i in index},
         "st": [[s["title"], [[text, [index[i] for i in ids if i in index]] for text, ids in s["steps"]]]
-               for s in stories(conn)],
+               for s in stories(conn, measured)],
         # patented hybrids that cross the two sides, and that stay on one
         "pp": [sides[0, 1], sides[0, 0] + sides[1, 1]],
     }

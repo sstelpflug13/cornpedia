@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import cached_measured, cached_trait_layers, require_conn
+from app.dbconn import cached_families, cached_measured, cached_trait_layers, require_conn
 from cornpedia.grin import accession
 from cornpedia.queries import (
     children_of,
@@ -27,6 +27,7 @@ from cornpedia.queries import (
     protection_for,
     traits_for,
 )
+from cornpedia.viz.families import parents_html, passes_on_html, similar_html
 from cornpedia.viz.family_tree import (
     GROUP_KEY,
     build_ancestor_tree,
@@ -191,6 +192,16 @@ elif panel == "Progeny":
     prog = patented_progeny(conn, rec["id"])
     st.caption("{} patented direct progeny".format(len(prog)))
     theme.table(prog)
+    passed = cached_families().passes_on(rec["id"])
+    if passed:
+        st.subheader("What it passes on")
+        st.markdown(passes_on_html(passed), unsafe_allow_html=True)
+        st.caption(
+            "How far its progeny, patented or not, sit from other lines of the same company and pool filed in the "
+            "same five years. The other parent also plays a part, and trials differ, so this is a tendency, not a "
+            "breeding value. Ear height, tassel branches and kernel weight are left out: they did not repeat from "
+            "one half of a parent's progeny to the other."
+        )
     st.download_button("Export progeny CSV", prog.to_csv(index=False), "{}_progeny.csv".format(rec["slug"]))
 
 elif panel == "Hybrids":
@@ -219,6 +230,27 @@ elif panel == "Measured traits":
             "the median. In ratings, 9 is the most resistant. Lines were grown in different trials, "
             "so read small differences lightly."
         )
+    families = cached_families()
+    beside = families.beside_parents(rec["id"])
+    if beside:
+        line = families.lines[rec["id"]]
+        st.subheader("Beside its parents")
+        st.markdown(parents_html(line, families.lines[line["female_parent_id"]],
+                                 families.lines[line["male_parent_id"]], beside), unsafe_allow_html=True)
+        st.caption("The three were usually grown in different trials, so even a value well outside both parents may be the trial and not the genes.")
+    if families.can_match(rec["id"]):
+        st.subheader("Lines like this one")
+        free_only = st.toggle("Only lines whose protection has ended", value=True, key="similar_free")
+        alike = families.similar(rec["id"], free_only=free_only)
+        if alike:
+            st.markdown(similar_html(alike, theme.badge), unsafe_allow_html=True)
+            st.caption(
+                "Same pool, within 5 days of maturity, and nearest in the plant and ear measurements both lines have on "
+                "file. The widest gap is the other line against this one. Alike in these traits does not mean alike in yield or in genes. Check a patent before using a line."
+            )
+        else:
+            st.caption("No {}line on file is a near match. Few older lines have their measurements on file yet.".format(
+                "unprotected " if free_only else ""))
     if in_hybrids:
         st.subheader("Its test hybrids")
         st.markdown(hybrids_html(in_hybrids), unsafe_allow_html=True)
