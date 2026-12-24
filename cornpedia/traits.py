@@ -12,7 +12,6 @@ import re
 from dataclasses import dataclass
 from typing import Iterable, List, Optional, Tuple
 
-from cornpedia.names import clean_text
 
 
 @dataclass(frozen=True)

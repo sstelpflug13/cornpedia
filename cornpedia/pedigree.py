@@ -1,4 +1,4 @@
-"""Parse maize pedigree strings (CPIS / PVP / patent notation)."""
+"""Parse maize pedigree strings (Purdy, PVP and patent notation)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import List, Optional, Tuple
 
 from cornpedia.names import clean_text, name_key
 
-# Purdy / CPIS dose notation. *n = n doses of the recurrent parent.
+# Purdy dose notation. *n = n doses of the recurrent parent.
 #   *2 = BC1 = 75% recurrent / 25% donor
 #   *3 = BC2 = 87.5 / 12.5
 # A<n<B  is the same as B*n/A  (B recurrent). We prefer *n in display.
@@ -16,6 +16,8 @@ from cornpedia.names import clean_text, name_key
 _BC_LEFT = re.compile(r"^(?P<donor>.+?)\s*<\s*(?P<n>\d+)\s*<\s*(?P<rec>.+)$")
 _BC_RIGHT = re.compile(r"^(?P<rec>.+?)\s*>\s*(?P<n>\d+)\s*>\s*(?P<donor>.+)$")
 _STAR_BC = re.compile(r"^(?P<rec>.+?)\s*\*\s*(?P<n>\d+)\s*/\s*(?P<donor>.+)$")
+# A selection out of a bracketed cross has the same expected parents as the cross.
+_SELECTION = re.compile(r"^(?P<cross>\(.+\))\s*(?:(?:uncoded\s+)?selection|X-\d+)$", re.IGNORECASE)
 _LT_SPAN = re.compile(r"(.+?)\s*<\s*(\d+)\s*<\s*(.+)")
 _GT_SPAN = re.compile(r"(.+?)\s*>\s*(\d+)\s*>\s*(.+)")
 
@@ -130,6 +132,23 @@ def _is_population(expr: str) -> bool:
     return False
 
 
+def _balanced(expr: str) -> bool:
+    depth = 0
+    for ch in expr:
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        if depth < 0:
+            return False
+    return depth == 0
+
+
+def _backcross(pattern: re.Pattern, expr: str) -> Optional[re.Match]:
+    """A backcross covers the whole expression only if neither side cuts a bracket in two."""
+    match = pattern.match(expr)
+    if match and _balanced(match.group("rec")) and _balanced(match.group("donor")):
+        return match
+    return None
+
+
 def _bc_result(raw: str, rec: str, donor: str, doses: int, female_is_donor: bool) -> ParsedPedigree:
     rec = _strip_outer_parens(rec)
     donor = _strip_outer_parens(donor)
@@ -218,14 +237,17 @@ def _parse_expr(expr: str, raw: str) -> ParsedPedigree:
     expr = _strip_outer_parens(expr)
     if not expr:
         return ParsedPedigree(raw=raw, ok=False)
+    selection = _SELECTION.match(expr)
+    if selection and _balanced(selection.group("cross")):
+        return _parse_expr(selection.group("cross"), raw)
 
-    bc = _BC_LEFT.match(expr)
+    bc = _backcross(_BC_LEFT, expr)
     if bc:
         return _bc_result(raw, bc.group("rec"), bc.group("donor"), int(bc.group("n")), female_is_donor=True)
-    bc = _BC_RIGHT.match(expr)
+    bc = _backcross(_BC_RIGHT, expr)
     if bc:
         return _bc_result(raw, bc.group("rec"), bc.group("donor"), int(bc.group("n")), female_is_donor=False)
-    star = _STAR_BC.match(expr)
+    star = _backcross(_STAR_BC, expr)
     if star:
         return _bc_result(raw, star.group("rec"), star.group("donor"), int(star.group("n")), female_is_donor=False)
 
@@ -260,6 +282,7 @@ def parse_pedigree(raw: object) -> ParsedPedigree:
     if not text:
         return ParsedPedigree(raw="", ok=False)
     expr = text.replace("×", "/").replace(" x ", " / ").replace(" X ", " / ")
+    expr += ")" * max(0, expr.count("(") - expr.count(")"))
     return _parse_expr(expr, text)
 
 

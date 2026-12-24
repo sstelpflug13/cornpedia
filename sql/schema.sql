@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS inbreds (
     maturity_raw TEXT,
     maturity_rm REAL,
     usage TEXT,
-    protection_status TEXT NOT NULL DEFAULT 'never-protected',
+    protection_status TEXT NOT NULL DEFAULT 'no-record',
     patent_status TEXT,
     pvp_status TEXT,
     n_patented_progeny INTEGER NOT NULL DEFAULT 0,
@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS protection (
     certification_date TEXT,
     expiration_date TEXT,
     term_expiration_date TEXT,
+    terminal_disclaimer INTEGER NOT NULL DEFAULT 0,
     abandoned INTEGER NOT NULL DEFAULT 0,
     abandoned_reason TEXT,
     is_active INTEGER,
@@ -227,23 +228,6 @@ CREATE TABLE IF NOT EXISTS complementarity (
     method TEXT NOT NULL,
     PRIMARY KEY (inbred_id, partner_id, method)
 );
-
-CREATE TABLE IF NOT EXISTS predictions (
-    id INTEGER PRIMARY KEY,
-    female_id INTEGER REFERENCES inbreds(id),
-    male_id INTEGER REFERENCES inbreds(id),
-    hybrid_id INTEGER REFERENCES hybrids(id),
-    env_key TEXT,
-    env_name TEXT,
-    trait TEXT,
-    predicted_value REAL,
-    unit TEXT,
-    confidence REAL,
-    method TEXT,
-    as_of TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_pred_env ON predictions(env_key);
-CREATE INDEX IF NOT EXISTS idx_pred_parents ON predictions(female_id, male_id);
 
 CREATE TABLE IF NOT EXISTS g2f_plots (
     id INTEGER PRIMARY KEY,

@@ -1,3 +1,5 @@
+import pytest
+
 from cornpedia.ingest.captures import (
     pioneer_hybrid_code,
     resolve_pioneer_selection,
@@ -51,7 +53,7 @@ def test_star2_is_bc1():
     assert pretty_pedigree("01INL1>2>M3ZN-1") == "01INL1*2 / M3ZN-1"
 
 
-def test_backcross_cpis():
+def test_backcross_doses():
     p = parse_pedigree("Mt42<4<B14")
     assert p.ok and p.kind == "backcross"
     rec = [x for x in p.parents if x.role == "recurrent"][0]
@@ -76,7 +78,7 @@ def test_pioneer_selection_is_hybrid_female():
 
 
 def test_p3737_selection_is_self_of_hybrid():
-    """P3737 is ½ PHP02 + ½ PHG47, not the female-only rule."""
+    """P3737 is ½ PHG29 + ½ PHG47, not the female-only rule."""
     assert resolve_pioneer_selection("P3737 Selection") == "P3737"
     assert resolve_pioneer_selection("P3737") is None  # not a Selection token
 
@@ -116,16 +118,16 @@ def test_lh123ht_walks_to_lh123_founder():
 def test_founder_walk_stops_at_listed_founders():
     from cornpedia.pedigree import founder_contributions
 
-    # Near walk: 3IIH6 is ½ PHP02 + ½ PHG47 (industry founders are terminals).
-    php02, phg47, p3737, child, b14 = 1, 2, 3, 4, 99
+    # Near walk: 3IIH6 is ½ PHG29 + ½ PHG47 (industry founders are terminals).
+    phg29, phg47, p3737, child, b14 = 1, 2, 3, 4, 99
     edges = {
-        php02: [(b14, 0.5)],
-        p3737: [(php02, 0.5), (phg47, 0.5)],
+        phg29: [(b14, 0.5)],
+        p3737: [(phg29, 0.5), (phg47, 0.5)],
         child: [(p3737, 1.0)],
     }
-    near = {php02: "PHP02", phg47: "PHG47", b14: "B14"}
+    near = {phg29: "PHG29", phg47: "PHG47", b14: "B14"}
     got = founder_contributions(edges, near, child)
-    assert abs(got[php02] - 0.5) < 1e-9
+    assert abs(got[phg29] - 0.5) < 1e-9
     assert abs(got[phg47] - 0.5) < 1e-9
     assert b14 not in got
 
@@ -134,11 +136,11 @@ def test_deep_walk_through_php02_to_b14():
     """PHP02 is NSS but carries residual B14 if you keep walking."""
     from cornpedia.pedigree import founder_contributions
 
-    php02, phg47, p3737, child, b14, other = 1, 2, 3, 4, 99, 100
+    php02, phg47, p3751, child, b14, other = 1, 2, 3, 4, 99, 100
     edges = {
         php02: [(b14, 0.1876), (other, 0.8124)],
-        p3737: [(php02, 0.5), (phg47, 0.5)],
-        child: [(p3737, 1.0)],
+        p3751: [(php02, 0.5), (phg47, 0.5)],
+        child: [(p3751, 1.0)],
     }
     core_only = {b14: "B14"}  # walk through PHP02 / PHG47
     got = founder_contributions(edges, core_only, child)
@@ -200,3 +202,14 @@ def test_opposite_admixture():
     assert opposite_admixture("SS", ss_frac=0.90, nss_frac=0.0) == 0.0
     # unknown pool: minority side
     assert opposite_admixture(None, ss_frac=0.80, nss_frac=0.10) == 0.10
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("(PH1CN>2>PH3EK) / PH7C6", {"PH1CN": 0.375, "PH3EK": 0.125, "PH7C6": 0.5}),
+    ("(FF7013*2 / GX8067) / LH132", {"FF7013": 0.375, "GX8067": 0.125, "LH132": 0.5}),
+    ("(WF9 / OH40B) / (38-11>2>L317)", {"WF9": 0.25, "OH40B": 0.25, "38-11": 0.375, "L317": 0.125}),
+    ("((A1 / B2) uncoded selection) / C3", {"A1": 0.25, "B2": 0.25, "C3": 0.5}),
+])
+def test_brackets_hold_a_backcross_together(raw, expected):
+    got = {p.name: p.contribution for p in parse_pedigree(raw).parents}
+    assert got == expected

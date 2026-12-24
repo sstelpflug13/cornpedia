@@ -1,6 +1,6 @@
 # Cornpedia
 
-Open field-corn instrument for **inbred pedigrees**, **patent / PVP state**, **disclosed hybrid partners**, and **illustrative genomic complementarity**.
+Open field-corn instrument for **inbred pedigrees**, **patent / PVP state**, **disclosed hybrid partners**, and **which lines were crossed with which**.
 
 Built as a more complete, inspectable alternative to closed commercial query systems. Field corn only.
 
@@ -40,16 +40,22 @@ python scripts/fetch_patents.py --limit 200
 python -m cornpedia.ingest.build
 ```
 
+To add parents read from a patent, append the line to `data/curated/published_pedigrees.csv` and run `python scripts/ingest_published_pedigrees.py`. It only fills blanks.
+
 ## What you get
 
 - Searchable catalog with protection, heterotic group, RM, assignee/origin, progeny and hybrid counts
 - Inbred dossier: pedigree network, patent/PVP timeline, progeny list, hybrid partners, extracted traits, breeding cards
-- Compare 2–4 lines (shared founders, trait overlay, complementarity proxy)
-- Pedigree explorer with status / group / descendant filters
+- Compare 2–4 lines (shared founders, trait panels, pair score)
+- Pedigree explorer: ancestor and descendant trees drawn as branches as wide as the expected share, and which lines trace to a Pioneer commercial hybrid
 - Founder contribution + genetic-bottleneck view (B73, Mo17, …)
 - Heterotic pairing heatmap + ranked complementary partners
-- County adaptation choropleth (illustrative G×E)
-- Local GRM / H-matrix from an uploaded 0/1/2 genotype CSV
+- Home: Stiff Stalk and Non-Stiff Stalk lines as two joined spirals; click a line for its pedigree tree, hybrids, core data and patent totals
+- Stories on the map: a few steps each on P3737, FBLL, B73 and Iodent, counted from the database (`cornpedia/analysis/stories.py`)
+- The map's address keeps the chosen line, color, filters and story, so a copied link reopens the same view
+- Any recorded trait shown along a line's family tree, and a one-page card per line that prints on one sheet
+- Links to USDA GRIN ear photos for lines GRIN holds (`data/curated/grin_photos.csv`; no images are stored)
+- Protection that has just ended or is about to end
 - CSV + full SQLite export
 
 ## Architecture
@@ -59,11 +65,11 @@ cornpedia/
   cornpedia/           # library
     ingest/build.py    # workbook + AMS PVP + founders + patent cache
     names.py           # aggressive identity
-    pedigree.py        # CPIS notation, including <n< backcross
-    status.py          # on-patent / on-pvp / off-patent / ex-pvp
+    pedigree.py        # Purdy notation, including <n< backcross
+    status.py          # on-patent / on-pvp / pending-pvp / off-patent / ex-pvp / no-record
     traits.py          # yield, moisture, lodging, snap, disease…
-    analysis/          # A/G/H matrices, recommend cards
-    viz/               # plotly pedigree, timeline, map
+    analysis/          # pair scores, expiring protection
+    viz/               # home galaxy, family trees, timeline
   app/                 # Streamlit HUD
   data/raw/Maize_PF.xlsx
   data/public/         # AMS PVP, patent HTML cache
@@ -72,11 +78,9 @@ cornpedia/
 
 Heterotic convention in this build: **female = SS (stiff stalk)**, **male = NSS**. Founder cores: B73/B74/B14/B37/A632/PHG39/PHJ40 (SS) and PHR03/PH207/C103/Mo17/Oh43/Oh7/LH82 (NSS).
 
-G2F public phenotypes (2014–2023) and the PHG genotyped-inbred key are ingested. Lines without genotypes are scored with pedigree **H = A**.
+G2F public phenotypes (2014–2023) and the PHG genotyped-inbred key are ingested.
 
-Predictions are **illustrative public-data models**, not official recommendations. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
-
-CPIS: a complete **Inbred Use in Hybrids** name list (5,511) plus recent 2026 patents was transcribed from a logged-in session. Drop further exports in `data/imports/cpis/`.
+Pair scores are not official recommendations. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
 ## License
 

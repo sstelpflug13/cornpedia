@@ -29,6 +29,7 @@ FTO_SCORE = {
     "ex-pvp": 1.0,
     "off-patent": 1.0,
     "never-protected": 0.82,
+    "no-record": 0.35,
     "pending-pvp": 0.40,
     "on-pvp": 0.22,
     "on-patent": 0.12,
@@ -37,8 +38,9 @@ FTO_SCORE = {
 SS_FOUNDER_KEYS = {_name_key(n) for n in SS_FOUNDERS}
 NSS_FOUNDER_KEYS = {_name_key(n) for n in NSS_FOUNDERS}
 CAPTURE_NOTES = {
-    "PHP02": "P3737 Iodent female",
-    "PHG47": "P3737 Oh43-type male",
+    "PHG29": "P3737 Iodent parent",
+    "PHP02": "P3751 Iodent female",
+    "PHG47": "P3737 and P3751 Oh43-type male",
     "PHW52": "P3180 SS female",
     "PHG39": "P3358 SS female (G39)",
     "PHR03": "Pioneer Midland NSS",
@@ -186,10 +188,13 @@ def _capture_flags(vec: Dict[int, float], founder_names: dict) -> List[str]:
         rec = founder_names.get(fid)
         if rec:
             by_name[rec[0]] = val
-    php = by_name.get("PHP02", 0.0)
-    phg = by_name.get("PHG47", 0.0)
-    if php >= 0.2 and phg >= 0.2:
-        flags.append("P3737 self / capture ({:.0%} PHP02 + {:.0%} PHG47)".format(php, phg))
+    phg47 = by_name.get("PHG47", 0.0)
+    for code, iodent in (("P3737", "PHG29"), ("P3751", "PHP02")):
+        val = by_name.get(iodent, 0.0)
+        if val >= 0.2 and phg47 >= 0.2:
+            flags.append(
+                "{} self / capture ({:.0%} {} + {:.0%} PHG47)".format(code, val, iodent, phg47)
+            )
     for name, note in CAPTURE_NOTES.items():
         val = by_name.get(name, 0.0)
         if val >= 0.25:
@@ -226,13 +231,13 @@ def _pool_founder_term(src, partner, src_vec, p_vec, founder_names) -> Tuple[flo
 
 
 def _fto_term(src, partner) -> Tuple[float, str]:
-    st = partner.get("protection_status") or "never-protected"
+    st = partner.get("protection_status") or "no-record"
     score = FTO_SCORE.get(st, 0.35)
     bits = ["partner {}".format(st)]
     src_st = src.get("protection_status")
     if src_st in {"ex-pvp", "off-patent", "never-protected"} and st in {"ex-pvp", "off-patent"}:
         score = min(1.0, score + 0.08)
-        bits.append("both usable")
+        bits.append("protection ended on both")
     su = (src.get("usage") or "").upper()
     pu = (partner.get("usage") or "").upper()
     if src.get("pool") == "SS" and (pu.startswith("MALE") or partner.get("pool") == "NSS"):
@@ -296,6 +301,12 @@ def _trait_fit(graph, fid: int, pid: int) -> Tuple[float, str]:
     tb = graph.get("traits", {}).get(pid, {})
     if not ta and not tb:
         return 0.55, "no quantitative traits on file"
+    vetoes = ("root_lodging", "stalk_lodging", "plant_height", "test_weight")
+    snap = ("brittle_snap", "green_snap")
+    if not any(c in ta and c in tb for c in vetoes) and not (
+        any(c in ta for c in snap) and any(c in tb for c in snap)
+    ):
+        return 0.55, "no trait measured on both lines"
     hits = []
     score = 1.0
 
@@ -530,34 +541,6 @@ def rank_partners(conn: sqlite3.Connection, inbred_id: int, limit: int = 8) -> p
     return pd.DataFrame(rows).head(limit)
 
 
-def adaptation_zones(
-    conn: sqlite3.Connection, female_id: int, male_id: int, top_n: int = 3
-) -> List[Dict]:
-    rows = conn.execute(
-        """
-        SELECT env_name, env_key, predicted_value, confidence
-        FROM predictions
-        WHERE female_id=? AND male_id=? AND trait='yield'
-        ORDER BY predicted_value DESC
-        LIMIT ?
-        """,
-        (female_id, male_id, top_n),
-    ).fetchall()
-    if not rows:
-        # try swapped
-        rows = conn.execute(
-            """
-            SELECT env_name, env_key, predicted_value, confidence
-            FROM predictions
-            WHERE female_id=? AND male_id=? AND trait='yield'
-            ORDER BY predicted_value DESC
-            LIMIT ?
-            """,
-            (male_id, female_id, top_n),
-        ).fetchall()
-    return [dict(r) for r in rows]
-
-
 def breeding_cards(conn: sqlite3.Connection, inbred_id: int, n_partners: int = 5) -> List[Dict]:
     graph = _load_graph(conn)
     src = graph["lines"].get(int(inbred_id))
@@ -574,7 +557,6 @@ def breeding_cards(conn: sqlite3.Connection, inbred_id: int, n_partners: int = 5
         rec = dict(rec)
         rec["male"] = rec["partner"]
         rec["female"] = rec["focal"]
-        rec["zones"] = adaptation_zones(conn, rec["focal_id"], rec["partner_id"], top_n=3)
         rec["rationale"] = _card_rationale(rec)
         cards.append(rec)
     return cards

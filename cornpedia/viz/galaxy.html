@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Cornpedia</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0a0f;--panel:#15131a;--ink:#f5efe3;--soft:#b4aca0;--line:#322e38;--g0:#e0a51c;--g1:#ec6486;--g2:#5b9ee6;--g3:#968d82;--husk:#6d8c4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;height:100dvh;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;overflow:hidden}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.1;margin:0;font-variant-numeric:lining-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:10px 22px;z-index:5}
+.logo{font:400 23px "Young Serif",Georgia,serif;display:flex;gap:9px;align-items:center;border:0;background:none;padding:4px 0}
+#nav{font-size:15px}#nav div{display:flex;gap:20px}#nav a{text-decoration:none;color:var(--soft);padding:10px 0;white-space:nowrap}#nav a:hover,#mo:hover{color:var(--ink)}#mb{display:none}#nav div{position:relative}#mo{border:0;background:none;color:var(--soft);padding:10px 0}#ml{display:none;position:absolute;right:-16px;top:46px;z-index:9;flex-direction:column;min-width:150px;padding:6px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 6px #0006,0 14px 40px #000a}#ml.on{display:flex}
+.find{position:relative;flex:0 1 340px;margin-left:auto}
+.find input{width:100%;min-height:44px;border:1px solid #57505f;border-radius:10px;background:var(--panel);padding:0 14px}.find input::placeholder{color:var(--soft)}
+.find ul{position:absolute;z-index:9;inset:48px 0 auto;margin:0;padding:6px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #000a}
+.find li{padding:8px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}.find li span{color:var(--soft);font-size:14px}.find li:hover,.find li[aria-selected=true]{background:#2a2631}
+#stage{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}#b{touch-action:pan-y;cursor:grab}#b.dot{cursor:pointer}
+#intro{position:absolute;left:50%;transform:translateX(-50%);top:4px;width:29em;max-width:calc(100% - 32px);text-align:center;pointer-events:none}#intro h1{font-size:clamp(24px,2.4vw,34px);white-space:nowrap}#intro p{margin:8px auto 0;color:var(--soft);max-width:19em;font-size:15px}
+body.open #intro,body.near #intro{display:none}body.near #key{background:#0b0a0fd0;border-radius:8px;box-shadow:0 0 0 6px #0b0a0fd0}
+#key{position:absolute;left:22px;bottom:16px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);pointer-events:none;max-width:calc(100% - 180px)}i.d{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+#key b{flex-basis:100%;color:var(--ink);font-weight:600}#key i.none{background:none;border:1.5px solid #8d8578}
+#ctl{position:absolute;left:22px;top:6px;display:flex;gap:8px;align-items:center;z-index:4}#ctl label{font-size:14px;color:var(--soft)}
+select,#ctl button,#flt input[type=number]{min-height:42px;border:1px solid #57505f;border-radius:10px;background:var(--panel);color:var(--ink);padding:0 10px;font:500 15px Figtree,sans-serif}#ctl select{max-width:225px}#ctl button.on{background:var(--ink);color:#17141c;border-color:var(--ink)}
+#flt{position:absolute;left:22px;top:58px;width:360px;max-height:calc(100% - 128px);overflow-y:auto;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px;box-shadow:0 14px 40px #000a;scrollbar-color:#57505f transparent}
+#flt h2{font-size:22px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#flt h2 button{border:0;background:none;color:var(--soft);font:24px/1 Figtree,sans-serif;width:44px;height:40px;margin-right:-12px}
+#flt .ck{display:flex;gap:9px;align-items:center;min-height:42px}#flt .ck input{width:19px;height:19px;accent-color:#f0c23c}
+.rg{display:grid;grid-template-columns:minmax(0,1fr) 74px 74px 30px;gap:7px;align-items:center;margin-bottom:8px;font-size:15px}.rg input{width:100%}.rg button{border:0;background:none;color:var(--soft);font-size:20px;min-height:42px}.rg small{color:var(--soft);display:block;font-size:13px}
+#add{width:100%;margin:4px 0 12px}#res{border-top:1px solid var(--line);padding-top:12px}#res p{margin:0 0 8px}#res .note{margin:0 0 6px}
+#res .hit{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:4px 0}#res .hit span{color:var(--soft)}
+#tale{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:min(470px,calc(100% - 32px));z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px 16px;box-shadow:0 2px 6px #0006,0 14px 40px #000a}#tale h2{font-size:21px;display:flex;justify-content:space-between;align-items:center}#tale h2 button{border:0;background:none;color:var(--soft);font:24px/1 Figtree,sans-serif;width:44px;height:40px;margin-right:-12px}#tale p{margin:4px 0 12px;text-wrap:pretty}#tale nav{display:flex;gap:8px;align-items:center}#tale nav span{margin-right:auto;font-size:14px;color:var(--soft)}#tale nav button,#tale .pk{min-height:42px;border:1px solid #57505f;border-radius:10px;background:none;padding:0 14px}#tale .pk{display:block;width:100%;text-align:left;margin-top:8px}#tale .pk:hover{background:#2a2631}#tale button:disabled{opacity:.4;cursor:default}body.tell #intro{display:none}
+.zoom{position:absolute;right:16px;bottom:14px;display:flex;gap:6px}.zoom button{min-width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:#17141c;padding:7px 11px;border-radius:8px;font-size:14px;line-height:1.35;max-width:270px;opacity:0;transition:opacity .15s ease-out}@media(prefers-reduced-motion:reduce){*{transition:none!important}}h1,h2,h3{text-wrap:balance}
+#panel{width:min(500px,42vw);background:var(--panel);overflow-y:auto;padding:22px 26px 40px;display:none;scrollbar-color:#57505f transparent}
+body.open #panel{display:block}
+#panel h2{font-size:40px;display:flex;justify-content:space-between;align-items:start}#x{border:0;background:none;font:26px/1 Figtree,sans-serif;width:44px;height:44px;margin:-4px -12px 0 0;color:var(--soft)}
+.say{margin:8px 0 18px;color:var(--soft)}
+.tot{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:6px}.tot b{display:block;font:400 32px/1 "Young Serif",Georgia,serif;font-variant-numeric:lining-nums}.tot span{font-size:13px;line-height:1.25;color:var(--soft);display:block;margin-top:5px}
+#panel section{padding-top:26px}#panel h3{font-size:22px;margin-bottom:10px}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 18px;font-size:15px}dt{color:var(--soft)}dd{margin:0}
+.tr{display:grid;grid-template-columns:9em 1fr 5.4em;gap:12px;align-items:center;font-size:15px;padding:5px 0}.tr div{height:14px;position:relative}.tr div:before{content:"";position:absolute;inset:6px 0;background:#3b3643;border-radius:2px}.tr div s{position:absolute;left:50%;top:2px;bottom:2px;width:2px;background:var(--soft)}.tr div u{position:absolute;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--panel)}.tr>:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#tree svg{display:block;width:100%;overflow:visible}#tree text{font:600 14px Figtree,sans-serif;fill:var(--ink)}#tree g[data-i]{cursor:pointer}#tree g[data-i]:hover text,#tree g[data-i]:focus-visible text{text-decoration:underline}#tree text.q{fill:var(--soft);font-weight:400}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 3em 6.2em;gap:10px;font-size:15px;padding:7px 0;border-bottom:1px solid var(--line);align-items:center}.row.pg{grid-template-columns:minmax(0,1fr) 3em 9em}.row>*{overflow-wrap:anywhere}.row.hd{color:var(--soft);font-size:13px;padding-top:0}.row>:last-child{text-align:right}
+.ln{border:0;background:none;padding:2px 0;font-weight:600;text-align:left}.ln:hover{text-decoration:underline;text-underline-offset:3px}
+.more{margin-top:12px;border:1px solid #57505f;background:none;border-radius:99px;padding:8px 18px}
+.ear{width:100%;display:block}
+.sr{display:grid;grid-template-columns:9em minmax(0,1fr) 3.4em;gap:12px;align-items:center;font-size:15px;padding:3px 0;font-variant-numeric:tabular-nums}.sr i{height:12px;border-radius:3px;display:block}.sr span:last-child{text-align:right}
+#ear [data-b]{transition:opacity .15s}#ear.on [data-b]:not(.hit){opacity:.18}
+@media(max-width:1180px){#nav{order:3;position:relative}#mb{display:block;border:1px solid #57505f;background:none;border-radius:10px;min-height:44px;padding:0 13px}#nav div{display:none;position:absolute;right:0;top:50px;z-index:9;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 18px;flex-direction:column;gap:0}#nav.on div{display:flex}#mo{display:none}#ml{display:contents}}
+@media(max-width:820px){body{height:auto;display:block;overflow:visible}header{gap:12px;padding:10px 16px}.find{flex:1}#stage{height:calc(100dvh - 66px)}body.open #stage{height:62dvh}#panel{width:auto;padding:20px 16px 40px}#intro{top:0}#intro p{font-size:14px;max-width:none}#key{left:16px;bottom:10px;font-size:13px;gap:2px 12px;max-width:62%}body.open #key,body.open #ctl,body.tell #ctl,body.tell #key{display:none}#tale{top:auto;bottom:12px}body.tell .zoom{display:none}#ctl label{display:none}#ctl button{white-space:nowrap}#ctl{left:16px;top:auto}#ctl select{max-width:150px}#flt{left:0;right:0;width:auto;top:auto;bottom:0;max-height:82%;border-radius:16px 16px 0 0}.zoom{right:12px}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 2.8em 5.6em;gap:8px;font-size:14px}}
+</style></head><body>
+<header><button class="logo" id="home"><svg width="20" height="28" viewBox="0 0 20 28" aria-hidden="true"><path d="M10 0c5 5 6 13 4 21H6C4 13 5 5 10 0Z" fill="#f0c23c"/><path d="M10 27C2 25 0 17 2 9c4 3 7 8 8 18Zm0 0c8-2 10-10 8-18-4 3-7 8-8 18Z" fill="#7da05a"/></svg>Cornpedia</button>
+<nav id="nav"><button id="mb" aria-expanded="false">Menu</button><div><a href="/Catalog">All lines</a><a href="/Hybrids">Hybrids</a><a href="/Newly_Free">Newly free</a><a href="/Company_Flow">Company flow</a><button id="mo" aria-expanded="false">More ▾</button><span id="ml"><a href="/Related">How related</a><a href="/Compare">Compare</a><a href="/Founders">Founders</a><a href="/Pedigree_Explorer">Family trees</a><a href="/About">About</a></span></div></nav>
+<div class="find"><input id="q" type="search" placeholder="Find a line, such as B73 or PHG47" aria-label="Find a line" autocomplete="off"><ul id="hits" hidden></ul></div></header>
+<main id="stage"><canvas id="a"></canvas><canvas id="b" role="img" aria-label="Two spirals of inbred corn lines, Stiff Stalk and Non-Stiff Stalk, joined by hybrids. Use the search box to choose a line."></canvas>
+<div id="intro"><h1>Two halves make a hybrid</h1><p id="sub"></p></div>
+<div id="ctl"><label for="by">Color by</label><select id="by"><option value="">Heterotic group</option></select><button id="fb" aria-expanded="false" aria-controls="flt">Filter lines</button><button id="sb" aria-expanded="false" aria-controls="tale">Stories</button></div>
+<div id="key"></div><div id="flt" role="region" aria-label="Filter lines" hidden></div>
+<div id="tale" role="region" aria-label="Stories" hidden></div>
+<div class="zoom"><button id="zr" hidden>Reset</button><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></main>
+<aside id="panel" aria-label="Line profile"></aside>
+<div id="tip" role="status"></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=n=>n.toLocaleString('en-US'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const COL=['#e0a51c','#ec6486','#5b9ee6','#968d82'],GN=['Stiff Stalk','Iodent','Lancaster'],INK='#f5efe3',BG='#0b0a0f',RAMP=['#6a5be0','#2f93d0','#34bd92','#a9d94c','#fff29a'],NONE='#5a5462';
+const ST=['patent in force','plant variety certificate in force','plant variety application pending','patent ended','plant variety protection ended','public, never protected','no patent or certificate on file','known only as a named parent'];
+const SH=[['#e0a800','#9a6b00','#f4cf57','#c77f1a','#7a5412','#ffe08a'],['#d9436b','#f2a0b3','#9c2a4f','#f7c3cf'],['#3f86d0','#9cc6ee','#2a5f9e','#6fa3b5','#c3dcf3','#5673c0'],['#6b8f4e','#a4bf7f','#4c6b39','#c2d3a6']];
+let by=null,want=null,rows=[],free=false,D,N,up=[],down=[],HY=[],sel=-1,lit=null,tale=null,t0=0,W=0,H=0,tall=false,S=1,V={k:1,x:0,y:0};
+// Screen position. On a tall screen the two halves stack instead of sitting side by side.
+const lx=n=>tall?n[12]-(n[1]?.98:-.98):n[12],ly=n=>tall?n[13]+(n[1]?1.04:-1.04):n[13];
+const px=n=>(W/2+lx(n)*S)*V.k+V.x,py=n=>(H/2+OY+ly(n)*S)*V.k+V.y;let OY=0;
+const rad=n=>(.75+Math.sqrt(n[7])*.17)*Math.min(1.25,S/330)*Math.pow(V.k,.55);
+const mid=s=>{const f=[,,,,,,,,,,,,s?.98:-.98,0];f[1]=s;return[px(f),py(f)]};
+function fit(c){const d=Math.min(devicePixelRatio||1,2);if(c.width!=W*d||c.height!=H*d){c.width=W*d;c.height=H*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);return x}
+function link(x,a,b){const x1=px(a),y1=py(a),x2=px(b),y2=py(b),[cx,cy]=mid(a[1]);const q=.28;x.moveTo(x1,y1);x.quadraticCurveTo((x1+x2)/2*(1-q)+cx*q,(y1+y2)/2*(1-q)+cy*q,x2,y2)}
+function bridge(x,a,b){const x1=px(a),y1=py(a),x2=px(b),y2=py(b),mx=W/2*V.k+V.x,my=(H/2+OY)*V.k+V.y;x.moveTo(x1,y1);if(tall)x.bezierCurveTo((x1*.5+mx*.5),my-(my-y1)*.25,(x2*.5+mx*.5),my+(y2-my)*.25,x2,y2);else x.bezierCurveTo(mx-(mx-x1)*.25,y1*.5+my*.5,mx+(x2-mx)*.25,y2*.5+my*.5,x2,y2)}
+const dot=(x,n,r)=>{const a=px(n),b=py(n);if(a<-9||b<-9||a>W+9||b>H+9)return;x.moveTo(a+r,b);x.arc(a,b,r,0,7)};
+function label(x,box,n,big,max){const w=(x.font=(big?'700 17px':'600 13px')+' Figtree,system-ui,sans-serif',x.measureText(n[0]).width),h=big?18:15;let X=px(n)+rad(n)+(big?10:6);const Y=py(n)+5,full=()=>X<0||X+w>W-6||Y<14||Y>H-6||box.some(b=>X<b[0]+b[2]+8&&X+w+8>b[0]&&Y-h<b[1]+3&&Y>b[1]-b[3]-4);if(full())X=px(n)-rad(n)-(big?10:6)-w;
+ if(full())return 0;box.push([X,Y,w,h]);x.lineWidth=4;x.lineJoin='round';x.strokeStyle=BG+'d0';x.strokeText(n[0],X,Y);x.fillStyle=INK;x.fillText(n[0],X,Y);return 1}
+// A dot's color: its heterotic group, or the step its value falls in. The last bucket is "not recorded".
+const bucket=n=>{if(!by)return n[2];const v=by.values[n.i];return v==null?RAMP.length:by.steps.filter(s=>v>=s).length+(RAMP.length-1-by.steps.length)},hues=()=>by?[...RAMP,NONE]:COL;
+function dots(x,dim){const C=hues();if(want){x.fillStyle=NONE;x.globalAlpha=.3*dim;x.beginPath();for(const n of D.pn)if(!want.has(n.i))dot(x,n,.7);x.fill()}
+ C.map((_,g)=>g).sort((a,b)=>(by?(b==RAMP.length)-(a==RAMP.length):0)||a-b).forEach(g=>{const none=by&&g==RAMP.length,big=want?1.6:by&&!none?1.1:0;x.fillStyle=C[g];x.globalAlpha=(none&&!want?.6:.95)*dim;x.beginPath();for(const n of D.pn)if(bucket(n)==g&&(!want||want.has(n.i)))dot(x,n,rad(n)*(none&&!want?.8:1)+big);x.fill()})}
+// Threads take the color of the line at each end.
+const across=(x,g,dim='')=>{const[ax,ay]=mid(0),[bx,by]=mid(1),r=x.createLinearGradient(tall?0:ax,tall?ay:0,tall?0:bx,tall?by:0);r.addColorStop(0,COL[0]+dim);r.addColorStop(.3,COL[0]);r.addColorStop(.5,'#c9b8ea');r.addColorStop(.7,COL[g]);r.addColorStop(1,COL[g]+dim);return r};
+// Faint rings mark filing years, so the distance from the middle can be read.
+function rings(x,dim){x.save();x.lineWidth=1;x.textAlign='center';x.font='500 12px Figtree,system-ui,sans-serif';for(const[s,y,r]of D.rings){const[cx,cy]=mid(s),R=r*S*V.k,a=s?-.42:Math.PI+.42;x.globalAlpha=.24*dim;x.strokeStyle=INK;x.beginPath();x.ellipse(cx,cy,R*.93,R,0,0,7);x.stroke();marks.push([y,cx+Math.cos(a)*R*.93,cy+Math.sin(a)*R])}x.restore()}
+let marks=[];
+function years(x,box){x.textAlign='left';x.font='500 12px Figtree,system-ui,sans-serif';for(const[y,X,Y]of marks){const w=x.measureText(y).width;x.lineWidth=4;x.strokeStyle=BG;x.strokeText(y,X-w/2,Y+4);x.fillStyle='#b4aca0';x.fillText(y,X-w/2,Y+4);box.push([X-w/2,Y+4,w,14])}marks=[]}
+function base(fast){const x=fit($('a')),dim=lit?.22:1,quiet=want?.22:by?.45:1;
+ for(const s of[0,1]){const[cx,cy]=mid(s),R=S*V.k*1.05,g=x.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,s?'rgba(120,130,235,.20)':'rgba(224,165,28,.20)');g.addColorStop(.45,s?'rgba(110,90,190,.08)':'rgba(190,120,20,.08)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}
+ rings(x,dim);x.globalCompositeOperation='screen';x.lineWidth=.6;x.globalAlpha=(tall?.05:.1)*dim*quiet*(fast?3:1);
+ for(let g=1;g<4;g++){x.strokeStyle=across(x,g,'55');let k=0;x.beginPath();for(let t=0;t<D.x.length;t+=fast?4:1){const[a,b]=D.x[t],p=N[a][1]?N[b]:N[a],q=N[a][1]?N[a]:N[b];if(q[2]!=g)continue;bridge(x,p,q);if(!fast&&++k%40==0){x.stroke();x.beginPath()}}x.stroke()}
+ x.globalCompositeOperation='lighter';
+ for(let g=0;g<4;g++){x.strokeStyle=by?'#8d84a0':COL[g];x.globalAlpha=.11*dim*quiet;x.beginPath();for(const[a,b]of D.pe)if(N[b][2]==g)link(x,N[a],N[b]);x.stroke()}
+ if(tale){x.lineWidth=.9;for(let g=0;g<4;g++){x.strokeStyle=COL[g];x.globalAlpha=.5*dim*Math.min(1,60/want.size+.25);x.beginPath();for(const[a,b]of D.pe)if(N[b][2]==g&&want.has(a)&&want.has(b))link(x,N[a],N[b]);x.stroke()}}
+ if(by||want){x.globalCompositeOperation='source-over';dots(x,dim)}else for(let g=0;g<4;g++){x.globalAlpha=.5*dim;for(const n of D.pn)if(n[2]==g&&n[7]>25){const a=px(n),b=py(n),r=rad(n)*4.2,h=x.createRadialGradient(a,b,0,a,b,r);h.addColorStop(0,COL[g]+'b0');h.addColorStop(.35,COL[g]+'38');h.addColorStop(1,COL[g]+'00');x.fillStyle=h;x.fillRect(a-r,b-r,r*2,r*2)}
+  x.globalAlpha=.9*dim;x.fillStyle=COL[g];x.beginPath();for(const n of D.pn)if(n[2]==g)dot(x,n,rad(n));x.fill();
+  x.globalAlpha=.55*dim;x.fillStyle='#fff';x.beginPath();for(const n of D.pn)if(n[2]==g&&n[7]>25)dot(x,n,rad(n)*.42);x.fill()}
+ x.globalCompositeOperation='source-over';x.globalAlpha=1;
+ x.textAlign='center';for(const s of[0,1]){const[cx,cy]=mid(s);x.fillStyle=INK;x.globalAlpha=lit?.55:1;x.font='400 '+(tall?19:25)+'px "Young Serif",Georgia,serif';const y=cy+(tall?(s?1:-1)*S*V.k*1.0+(s?10:0):S*V.k*1.075);x.lineWidth=5;x.strokeStyle=BG;const t=s?'Non-Stiff Stalk':'Stiff Stalk';if(!tall||!s){x.strokeText(t,cx,y);x.fillText(t,cx,y)}else{x.strokeText(t,cx,y);x.fillText(t,cx,y)}}
+ x.textAlign='left';x.globalAlpha=1;
+ if(lit||tale)marks=[];if(!lit){const box=[];years(x,box);let c=[0,0];const cap=(tall?5:9)*V.k;for(const n of D.top){if(c[n[1]]>=cap||want&&!want.has(n.i)||by&&!want&&by.values[n.i]==null)continue;c[n[1]]+=label(x,box,n)}}}
+const walk=(s,adj)=>{const d=new Map([[s,0]]);let q=[s];while(q.length){const nx=[];for(const i of q)for(const j of adj[i])if(!d.has(j)){d.set(j,d.get(i)+1);nx.push(j)}q=nx}return d},ok=i=>N[i][12]!=null;
+function over(now){const x=fit($('b'));if(!lit)return;const k=still?99:(now-t0)/150,{A,B,M}=lit;x.lineWidth=1.1;x.globalCompositeOperation='lighter';
+ if(ok(sel)){x.strokeStyle=across(x,N[sel][1]?N[sel][2]:(M.map(j=>N[j]).find(n=>n[1]==1)||[0,0,2])[2]);x.globalAlpha=Math.min(.75,k*.15)*Math.max(.35,1-M.length/160);x.beginPath();for(const j of M)if(ok(j)){N[j][1]!=N[sel][1]?bridge(x,N[sel][1]?N[j]:N[sel],N[sel][1]?N[sel]:N[j]):link(x,N[sel],N[j])}x.stroke()}
+ for(let g=0;g<4;g++){x.strokeStyle=COL[g];x.globalAlpha=.6;x.beginPath();for(const[p,c]of D.pe){if(N[c][2]!=g)continue;if((A.has(p)&&A.has(c)&&A.get(p)<=k)||(B.has(p)&&B.has(c)&&B.get(c)<=k))link(x,N[p],N[c])}x.stroke()}
+ x.globalCompositeOperation='source-over';x.globalAlpha=1;const C=hues();for(let g=C.length-1;g>=0;g--){x.fillStyle=C[g];x.beginPath();for(const Q of[A,B])for(const[i,d]of Q)if(d<=k&&ok(i)&&bucket(N[i])==g)dot(x,N[i],rad(N[i])+.8);for(const i of M)if(ok(i)&&bucket(N[i])==g)dot(x,N[i],rad(N[i])+.8);x.fill()}
+ const box=[];if(ok(sel)){const s=N[sel];x.lineWidth=2.5;x.strokeStyle=INK;x.beginPath();x.arc(px(s),py(s),rad(s)+6,0,7);x.stroke();label(x,box,s,1)}
+ let c=0;for(const i of new Set([...up[sel],...M.slice(0,8),...[...A.keys(),...B.keys()].sort((a,b)=>N[b][7]-N[a][7])]))if(i!=sel&&ok(i)&&(c+=label(x,box,N[i]))>13)break;
+ if(k<lit.deep+5)requestAnimationFrame(over)}
+// While the map is moving, a quarter of the threads stand in for all of them; the rest return when it stops.
+let due=0,last=-1e4,rest=0;
+const redraw=()=>{if(due||!D)return;due=requestAnimationFrame(()=>{due=0;const fast=performance.now()-last<250;base(fast);over(performance.now());clearTimeout(rest);
+ requestAnimationFrame(()=>{last=performance.now();if(fast){clearTimeout(rest);rest=setTimeout(()=>base(),180)}})})};
+function size(){W=$('stage').clientWidth;H=$('stage').clientHeight;if(!W||!D)return;tall=W/H<1.15;const open=lit!=null,head=tall?(open||tale?innerWidth>820?74:34:142):open?10:26,foot=tall?(tale&&!open?$('tale').offsetHeight+44:open?innerWidth>820?78:40:$('key').offsetHeight+92):0;$('ctl').style.bottom=innerWidth<=820?$('key').offsetHeight+20+'px':'';OY=tall?(head-foot)/2:head/2-22;S=tall?Math.min(W/2.1,(H-head-foot)/4.16):Math.min(W/4.05,(H-head-60)/2.08);redraw()}
+const pl=(n,s,p)=>fmt(n)+' '+(n==1?s:p||s+'s'),ln=j=>typeof j=='number'?`<button class="ln" data-i="${j}"><i class="d" style="background:${COL[N[j][2]]}"></i>${esc(N[j][0])}</button>`:esc(j||'Not named');
+// One ear: 200 kernels from the husk to the tip, one solid band per founder. Unknown ancestry is left empty at the tip.
+function bands(i){const s=D.s[i]||[],tot=Math.min(1,s.reduce((a,b)=>a+b[1],0)),gt=[0,0,0,0],nth=[0,0,0,0],top=s.slice(0,8);top.forEach(([f,v])=>gt[D.f[f][1]]+=v);top.sort((a,b)=>gt[D.f[b[0]][1]]-gt[D.f[a[0]][1]]||D.f[a[0]][1]-D.f[b[0]][1]||b[1]-a[1]);
+ const r=top.map(([f,v])=>{const g=D.f[f][1];return{n:D.f[f][0],v,c:SH[g][nth[g]++%SH[g].length]}}),o=tot-top.reduce((a,b)=>a+b[1],0);
+ if(o>.0025)r.push({n:'Other founders',v:o,c:COL[3]});if(tot<.9975)r.push({n:'Unknown',v:1-tot,c:''});let c=0;r.forEach(q=>{q.a=Math.round(c*200);c+=q.v;q.b=Math.min(200,Math.round(c*200))});return r}
+function ear(B){const R=10,L=20,cy=158;let h='';const prof=t=>84*(.93+.07*Math.sin(Math.PI*Math.min(1,t*1.6)))*Math.pow(Math.max(.02,1-Math.pow(t,3.8)),.44),X=k=>70+k*2.36;
+ B.forEach((q,b)=>{h+=`<g data-b="${b}">`;for(let k=q.a;k<q.b;k++){const c=k/R|0,r=k%R,hh=prof((c+.5)/L),a0=-1.42+r*2.84/R,a1=a0+2.84/R,y0=cy+hh*Math.sin(a0),y1=cy+hh*Math.sin(a1),e=Math.cos((a0+a1)/2),z=`x="${(70+c*23.6+(r%2)*3).toFixed(1)}" y="${(y0+.8).toFixed(1)}" width="21.4" height="${Math.max(1,y1-y0-1.6).toFixed(1)}" rx="${Math.min(7,(y1-y0)/2.2).toFixed(1)}"`;
+  h+=q.c?`<rect ${z} fill="${q.c}"/><rect ${z} fill="#000" opacity="${((1-e)*.38+(r>6?.07:0)).toFixed(2)}"/>`:`<rect ${z} fill="none" stroke="#8d8578" stroke-width="1.2"/>`}h+='</g>'});
+ h+=`<path d="M8 ${cy}C40 ${cy+45} 90 ${cy+91} 150 ${cy+85} 110 ${cy+55} 84 ${cy+27} 66 ${cy+1}Z" fill="#6d8c4c"/><path d="M8 ${cy}C40 ${cy-45} 90 ${cy-91} 150 ${cy-85} 110 ${cy-55} 84 ${cy-27} 66 ${cy-1}Z" fill="#7c9d57"/>`;
+ const end=[0,0];B.forEach((q,b)=>{if(q.v<.06)return;const s=q.n+' '+Math.round(q.v*100)+'%',w=s.length*10.2,m=X((q.a+q.b)/2),x=Math.max(4,Math.min(556-w,m-w/2)),l=[1,0].find(l=>x>end[l]+8);if(l==null)return;end[l]=x+w;const y=l?48:22;
+  h+=`<g data-b="${b}"><path d="M${X(q.a)+2} 66V61H${X(q.b)-1}V66M${m} 61V${y+5}" fill="none" stroke="#b4aca0" stroke-width="1.2"/><text x="${x+w/2}" y="${y}" text-anchor="middle" font-size="19" font-weight="600" fill="#f5efe3" stroke="#15131a" stroke-width="5" paint-order="stroke">${esc(s)}</text></g>`});return h}
+// Pedigree tree: the line on the left, three generations back to the right
+function tree(i){const rows=[],ed=[];let y=0;const go=(j,g,path)=>{const ps=g<3?up[j].filter(p=>!path.includes(p)).slice(0,4):[];let yy;if(!ps.length)yy=y++;else{const v=ps.map(p=>go(p,g+1,[...path,j]));yy=(v[0]+v[v.length-1])/2;v.forEach((q,k)=>ed.push([g,yy,q,N[ps[k]][2]]))}rows.push([j,g,yy,g==3&&up[j].length]);return yy};go(i,0,[]);
+ const h=30,w=452,X=[0,.26,.52,.78].map(f=>8+f*w),Y=v=>16+v*h;
+ return up[i].length?`<svg viewBox="0 0 ${w} ${y*h+4}" role="img" aria-label="Pedigree of ${esc(N[i][0])}, three generations back">`+ed.map(([g,a,b,c])=>`<path d="M${X[g]+8} ${Y(a)}C${X[g+1]-44} ${Y(a)} ${X[g+1]-60} ${Y(b)} ${X[g+1]-8} ${Y(b)}" fill="none" stroke="${COL[c]}" stroke-width="2" opacity=".6"/>`).join('')+rows.map(([j,g,v,m])=>{const s=N[j][0].length>13?N[j][0].slice(0,12)+'…':N[j][0];return`<g data-i="${j}" tabindex="0" role="button" aria-label="${esc(N[j][0])}"><rect x="${X[g]-8}" y="${Y(v)-14}" width="${22+s.length*9.4+(m?14:0)}" height="28" fill="#15131a"/><circle cx="${X[g]}" cy="${Y(v)}" r="6" fill="${COL[N[j][2]]}"/><text x="${X[g]+11}" y="${Y(v)+5}">${esc(s)}${m?' ›':''}</text><title>${esc(N[j][0])}${N[j][11]?': '+esc(N[j][11]):''}</title></g>`}).join('')+'</svg>':''}
+const list=(id,head,rows,cls)=>{const k=8;return head+rows.slice(0,k).join('')+(rows.length>k?`<div id="${id}" hidden>${rows.slice(k).join('')}</div><button class="more" data-m="${id}">Show all ${fmt(rows.length)}</button>`:'')};
+function pick(i){sel=i;const n=N[i],A=walk(i,up),B=walk(i,down),hy=HY[i],mt=new Map();for(const h of hy){const o=h[1]===i?h[2]:h[1];if(typeof o=='number')mt.set(o,(mt.get(o)||0)+1)}
+ const M=[...mt.keys()].sort((a,b)=>mt.get(b)-mt.get(a));lit={A,B,M,deep:Math.max(...A.values(),...B.values())};document.body.classList.add('open');t0=performance.now();mark();
+ const co=D.c[n[3]],g=n[2]<3?GN[n[2]]:n[1]==1?'Non-Stiff Stalk':'',R=bands(i),un=R.find(q=>q.n=='Unknown'),pr=D.p[i]||[],v=D.v[i]||[],kid=down[i].filter(j=>!hy.some(h=>h[0]==N[j][0])).sort((a,b)=>N[b][7]-N[a][7]||N[b][9]-N[a][9]);
+ const kind=k=>/pvp/i.test(k)?'Plant variety':'Patent',yr=new Date().getFullYear();
+ $('panel').innerHTML=`<h2><span>${esc(n[0])}</span><button id="x" aria-label="Close">×</button></h2><p class="say">${esc([g||'Group unknown',co,n[4]?'first filed '+n[4]:''].filter(Boolean).join(', '))}.${n[1]==2?' It is not on the map because its side is not known.':''}</p>
+ <div class="tot">${[[n[6],'patented progeny'],[n[7],'patented descendants'],[hy.length,'hybrids'],[n[9],'patented hybrids']].map(([a,b])=>`<div><b>${fmt(a)}</b><span>${b}</span></div>`).join('')}</div>
+ <section id="tree"><h3>Pedigree</h3>${tree(i)||'<p class="note">Its parents are not published, or not on record.</p>'}${n[11]?`<p class="note">As published: ${esc(n[11])}</p>`:''}${n[14]?`<a class="more" style="display:inline-block;text-decoration:none" href="/Dossier?slug=${encodeURIComponent(n[14])}">Open the full record</a>`:''}</section>
+ <section><h3>Core data</h3><dl>${[['Relative maturity',n[10]?n[10]+' days':''],['Status',ST[n[5]][0].toUpperCase()+ST[n[5]].slice(1)],...pr.slice(0,4).map(p=>[kind(p[0]),(p[1]?(kind(p[0])=='Patent'?`<a href="https://patents.google.com/patent/US${encodeURIComponent(String(p[1]).replace(/\D/g,''))}" target="_blank" rel="noopener">US ${esc(p[1])}</a>`:esc(p[1])):'No number')+(p[3]?', abandoned':p[2]?`, ${+p[2]<yr?'ended':'runs to'} ${p[2]}`:'')])].filter(q=>q[1]).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+ ${v.some(q=>q!=null)?'<div style="margin-top:12px">'+D.tr.map(([a,u,lo,md,hi],k)=>{if(v[k]==null)return'';const P=v[k]<md?50*(v[k]-lo)/(md-lo):50+50*(v[k]-md)/(hi-md);return`<div class="tr"><span>${a}</span><div><s></s><u style="left:${Math.max(0,Math.min(100,P)).toFixed(1)}%"></u></div><span>${v[k]} ${u}</span></div>`}).join('')+'</div><p class="note">The line in the middle is the typical inbred. The two ends hold 96% of lines.</p>':''}</section>
+ <section><h3>${hy.length?'Hybrids':'No hybrids on record'}</h3>${hy.length?list('mh','<div class="row hd"><span>Hybrid</span><span>Crossed with</span><span>Year</span><span>Patent</span></div>',hy.map(h=>`<div class="row"><span>${esc(h[0])}</span>${ln(h[1]===i?h[2]:h[1])}<span>${h[3]||''}</span><span>${h[4]?`<a href="https://patents.google.com/patent/US${encodeURIComponent(h[4].replace(/\D/g,''))}" target="_blank" rel="noopener">${esc(h[4])}</a>`:'None listed'}</span></div>`)):''}</section>
+ ${kid.length?`<section><h3>Progeny</h3>${list('mk','<div class="row pg hd"><span>Line</span><span>Year</span><span>Patented descendants</span></div>',kid.map(j=>`<div class="row pg">${ln(j)}<span>${N[j][4]||''}</span><span>${fmt(N[j][7])}</span></div>`))}</section>`:''}
+ <section id="ear"><h3>What it is made of</h3>${D.s[i]?`<p class="note" style="margin:0 0 8px">Each kernel is half a percent of its ancestry, and each band is one founder. Gold founders are Stiff Stalk, red are Iodent, blue are Lancaster and green are other groups.${un?` The empty kernels at the tip are the ${Math.round(un.v*100)}% that no published pedigree explains.`:''}</p><svg class="ear" viewBox="0 0 560 250" role="img" aria-label="Ear of corn showing expected ancestry: ${esc(R.map(q=>q.n+' '+Math.round(q.v*100)+'%').join(', '))}">${ear(R)}</svg>${R.map((q,b)=>`<div class="sr" data-b="${b}"><span>${esc(q.n)}</span><i style="width:${(q.v/Math.max(...R.map(q=>q.v))*100).toFixed(1)}%;${q.c?'background:'+q.c:'border:1px solid #8d8578'}"></i><span>${(q.v*100).toFixed(q.v<.1?1:0)}%</span></div>`).join('')}`:'<p class="note">No path from this line to a founder has been published.</p>'}</section>`;
+ $('panel').scrollTop=0;size()}
+function close(){sel=-1;lit=null;mark();document.body.classList.remove('open');size()}
+const at=(X,Y)=>{let b=-1,d=170;for(const n of D.pn){if(want&&!lit&&!want.has(n.i))continue;const q=(px(n)-X)**2+(py(n)-Y)**2-rad(n)**2*1.5;if(q<d&&(!lit||q<60||lit.A.has(n.i)||lit.B.has(n.i))){d=q;b=n.i}}return b};
+function zoom(f,X=W/2,Y=H/2){const k=Math.max(1,Math.min(14,V.k*f));f=k/V.k;V=k==1?{k:1,x:0,y:0}:{k,x:X-(X-V.x)*f,y:Y-(Y-V.y)*f};$('zr').hidden=k==1;document.body.classList.toggle('near',k>1);$('b').style.touchAction=k==1?'pan-y':'none';redraw()}
+$('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zr').onclick=()=>zoom(0);
+const P=new Map();let moved=0,gap=0;const loc=e=>{const r=$('b').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+$('b').addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016),...loc(e))},{passive:false});
+$('b').onpointerdown=e=>{P.set(e.pointerId,loc(e));moved=0;gap=0;$('b').setPointerCapture(e.pointerId)};
+$('b').onpointermove=e=>{if(!D)return;const l=loc(e),o=P.get(e.pointerId),t=$('tip');
+ if(o){P.set(e.pointerId,l);if(P.size==2){const[a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoom(g/gap,(a[0]+b[0])/2,(a[1]+b[1])/2);gap=g;moved=99}else{moved+=Math.abs(l[0]-o[0])+Math.abs(l[1]-o[1]);if(V.k>1&&moved>4){V.x+=l[0]-o[0];V.y+=l[1]-o[1];redraw()}}t.style.opacity=0;return}
+ const i=at(...l);$('b').classList.toggle('dot',i>=0);if(i<0){t.style.opacity=0;return}const n=N[i];t.innerHTML=`<b>${esc(n[0])}</b><br>${esc([D.c[n[3]],n[4]].filter(Boolean).join(', '))}<br>${pl(n[7],'patented descendant')}, ${pl(HY[i].length,'hybrid')}${by?`<br>${esc(by.name)}: ${val(by,i)}`:''}`;t.style.left=Math.min(e.clientX+14,innerWidth-280)+'px';t.style.top=Math.min(e.clientY+16,innerHeight-90)+'px';t.style.opacity=1};
+$('b').onpointerup=e=>{const l=loc(e);if(P.delete(e.pointerId)&&moved<7&&D){const i=at(...l);if(i>=0)pick(i);else if(lit)close()}};$('b').onpointercancel=e=>P.delete(e.pointerId);$('b').onpointerleave=()=>$('tip').style.opacity=0;
+// Coloring and filtering by a recorded value
+const val=(t,i)=>t.values[i]==null?'not recorded':t.values[i]+(t.unit?' '+t.unit:''),title=t=>t.name+(t.key[0]=='h'?' in test hybrids':'');
+function key(){if(!by){$('key').innerHTML=[...GN,'Other Non-Stiff Stalk'].map((s,g)=>`<span><i class="d" style="background:${COL[g]}"></i>${s}</span>`).join('');return}
+ const s=by.steps,n=s.length,off=RAMP.length-1-n,none=D.pn.filter(q=>by.values[q.i]==null).length,rate=by.unit=='of 9',to=(a,b)=>by.whole?(b-1==a?a:a+' to '+(b-1)):a+' to '+b;
+ $('key').innerHTML=`<b>${esc(title(by))}${rate?', 9 is most resistant':by.unit?', '+esc(by.unit):''}</b>`+[...Array(n+1)].map((_,k)=>`<span><i class="d" style="background:${RAMP[k+off]}"></i>${k==0?(rate&&by.whole?to(1,s[0]):'Under '+s[0]):k==n?(rate&&by.whole?s[n-1]:s[n-1]+' or more'):to(s[k-1],s[k])}</span>`).join('')+`<span><i class="d" style="background:${NONE}"></i>Not recorded: ${fmt(none)} of ${fmt(D.pn.length)} lines</span>`}
+const options=skip=>{let h='',g;for(const t of D.layers){if(skip?.includes(t.key))continue;if(t.group!=g){h+=(g?'</optgroup>':'')+`<optgroup label="${esc(t.group)}">`;g=t.group}h+=`<option value="${t.key}">${esc(t.name)} (${fmt(Object.keys(t.values).length)})</option>`}return h+'</optgroup>'};
+const listed=i=>N[i][5]!=7,active=()=>free||rows.some(r=>r.lo!=''||r.hi!=''||r.t.key!='rm');
+function sift(){const on=active(),use=rows.filter(r=>r.lo!=''||r.hi!=''||r.t.key!='rm');let hits=[];const gone=use.map(()=>0);
+ if(on)N.forEach((n,i)=>{if(!listed(i)||free&&![3,4,5].includes(n[5]))return;let good=true;use.forEach((r,k)=>{const v=r.t.values[i];if(v==null){gone[k]++;good=false}else if(r.lo!=''&&v<+r.lo||r.hi!=''&&v>+r.hi)good=false});if(good)hits.push(i)});
+ want=on?new Set(hits):null;hits.sort((a,b)=>N[b][7]-N[a][7]);const off=hits.filter(i=>!ok(i)).length;
+ $('fb').classList.toggle('on',on);$('fb').textContent=on?pl(hits.length,'match','matches'):'Filter lines';
+ const q=new URLSearchParams();if(free)q.set('free',1);use.forEach(r=>q.append('trait',[r.t.key,r.lo,r.hi].join(':')));
+ $('res').innerHTML=on?`<p><b>${pl(hits.length,'line matches','lines match')}</b>${off?`, ${fmt(off)} of them not on the map because their side is not known`:''}.</p>${use.map((r,k)=>gone[k]?`<p class="note">Left out: ${pl(gone[k],'line')} with nothing recorded for ${esc(title(r.t))}.</p>`:'').join('')}${hits.slice(0,8).map(i=>`<div class="hit">${ln(i)}<span>${esc(use.map(r=>val(r.t,i)).join(', ')||ST[N[i][5]])}</span></div>`).join('')}${hits.length?`<a class="more" style="display:inline-block;text-decoration:none" href="/Catalog?${q}">Open all in a table</a> `:''}<button class="more" id="clr">Clear</button>`:'<p class="note">Lines that match stay lit on the map. The rest fade.</p>';mark();redraw()}
+function form(){$('flt').innerHTML=`<h2>Filter lines<button id="fx" aria-label="Close filters">×</button></h2><label class="ck"><input type="checkbox" id="fr"${free?' checked':''}>No patent or certificate in force</label><div class="rg" style="margin:4px 0 2px"><span></span><small>From</small><small>To</small></div>${rows.map((r,k)=>{const v=Object.values(r.t.values),a=v.reduce((p,c)=>Math.min(p,c)),b=v.reduce((p,c)=>Math.max(p,c));return`<div class="rg" data-r="${k}"><span>${esc(title(r.t))}<small>${esc(r.t.unit=='of 9'?'9 is most resistant':r.t.unit)}</small></span><input type="number" step="any" data-e="lo" aria-label="${esc(title(r.t))}, lowest" placeholder="${a}" value="${r.lo}"><input type="number" step="any" data-e="hi" aria-label="${esc(title(r.t))}, highest" placeholder="${b}" value="${r.hi}">${k?`<button data-del="${k}" aria-label="Remove ${esc(r.t.name)}">×</button>`:''}</div>`}).join('')}<select id="add" aria-label="Add a trait"><option value="">Add a trait…</option>${options(rows.map(r=>r.t.key))}</select><div id="res" aria-live="polite"></div>`;sift()}
+const opened=on=>{$('flt').hidden=!on;$('fb').setAttribute('aria-expanded',on)};
+$('fb').onclick=()=>{tell(null);if($('flt').hidden){form();opened(true)}else opened(false)};
+$('by').onchange=()=>{by=D.layers.find(t=>t.key==$('by').value)||null;tell(null);key();size();mark()};
+$('flt').oninput=e=>{const r=e.target.closest('[data-r]');if(r){rows[+r.dataset.r][e.target.dataset.e]=e.target.value;sift()}else if(e.target.id=='fr'){free=e.target.checked;sift()}};
+$('flt').onchange=e=>{if(e.target.id!='add'||!e.target.value)return;const t=D.layers.find(t=>t.key==e.target.value);rows.push({t,lo:'',hi:''});by=t;$('by').value=t.key;key();size();form();$('flt').querySelector(`[data-r="${rows.length-1}"] input`).focus()};
+$('flt').onclick=e=>{const d=e.target.closest('[data-del]');if(d){rows.splice(+d.dataset.del,1);form()}else if(e.target.id=='fx')opened(false);else if(e.target.id=='clr'){free=false;rows=[{t:D.layers[0],lo:'',hi:''}];form()}else if(e.target.closest('[data-i]')&&innerWidth<=820)opened(false)};
+// Stories: a few steps, each lighting the lines its sentence is about
+let kept=null;
+function tell(k,step=0){const on=k!=null;if(on&&!tale){kept=by;opened(false)}if(!on&&!tale){$('tale').hidden=true;document.body.classList.remove('tell');$('sb').setAttribute('aria-expanded',false);return}
+ if(on){if(lit)close();by=null;tale=[k,step];const[name,steps]=D.st[k];want=new Set(steps[step][1]);$('tale').innerHTML=`<h2>${esc(name)}<button data-t="x" aria-label="Close the story">×</button></h2><p aria-live="polite">${esc(steps[step][0])}</p><nav><span>${step+1} of ${steps.length}</span><button data-t="-1"${step?'':' disabled'}>Back</button><button data-t="${step+1<steps.length?1:'all'}">${step+1<steps.length?'Next':'More stories'}</button></nav>`}
+ else{tale=null;by=kept;$('tale').hidden=true;$('sb').setAttribute('aria-expanded',false);form()}
+ $('by').value=by?.key||'';document.body.classList.toggle('tell',on);key();mark();size()}
+function shelf(){if(tale)tell(null);opened(false);$('tale').innerHTML='<h2>Stories<button data-t="x" aria-label="Close">×</button></h2>'+D.st.map((s,k)=>`<button class="pk" data-k="${k}">${esc(s[0])}</button>`).join('');$('tale').hidden=false;$('sb').setAttribute('aria-expanded',true);document.body.classList.add('tell')}
+$('sb').onclick=()=>{if($('tale').hidden)shelf();else tell(null)};
+$('tale').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)tell(+b.dataset.k);else if(b.dataset.t=='x')tell(null);else if(b.dataset.t=='all')shelf();else{tell(tale[0],tale[1]+ +b.dataset.t);$('tale').querySelector('nav button:last-child').focus()}};
+// The address of the page always describes what is on the map, so a copied link reopens it.
+let ready=false;
+function mark(){if(!ready)return;const q=new URLSearchParams();if(sel>=0&&N[sel][14])q.set('line',N[sel][14]);if(tale)q.set('story',tale[0]+1+'.'+(tale[1]+1));else{if(by)q.set('color',by.key);if(free)q.set('free',1);for(const r of rows)if(r.lo!=''||r.hi!='')q.append('trait',[r.t.key,r.lo,r.hi].join(':'))}
+ try{const l=parent.location,s=q.toString().replace(/%3A/g,':');parent.history.replaceState(parent.history.state,'',l.pathname+(s?'?'+s:''))}catch{}}
+function restore(){let q;try{q=new URLSearchParams(parent.location.search)}catch{q=new URLSearchParams()}
+ const layer=k=>D.layers.find(t=>t.key==k);by=layer(q.get('color'))||null;$('by').value=by?.key||'';free=q.get('free')=='1';
+ for(const v of q.getAll('trait')){const[k,lo,hi]=v.split(':'),t=layer(k),num=s=>s&&isFinite(s)?s:'';if(!t)continue;const r=rows.find(r=>r.t==t);if(r){r.lo=num(lo);r.hi=num(hi)}else rows.push({t,lo:num(lo),hi:num(hi)})}
+ if(active())form();const[s,p]=(q.get('story')||'').split('.').map(Number);if(D.st[s-1])tell(s-1,D.st[s-1][1][p-1]?p-1:0);const i=N.findIndex(n=>n[14]&&n[14]==q.get('line'));if(i>=0)pick(i);ready=true}
+let hi=0,Q=[];const show=()=>{$('hits').hidden=!Q.length;$('hits').innerHTML=Q.map((i,k)=>`<li data-h="${i}" aria-selected="${k==hi}">${esc(N[i][0])}<span>${esc([N[i][2]<3?GN[N[i][2]]:'',N[i][4]||''].filter(Boolean).join(', '))}</span></li>`).join('')};
+$('q').oninput=()=>{if(!D)return;const q=$('q').value.trim().toUpperCase();hi=0;Q=q?N.map((n,i)=>[n[0].toUpperCase(),i]).filter(a=>a[0].includes(q)).sort((a,b)=>(b[0]==q)-(a[0]==q)||b[0].startsWith(q)-a[0].startsWith(q)||N[b[1]][7]-N[a[1]][7]).slice(0,8).map(a=>a[1]):[];show()};
+const take=i=>{Q=[];show();$('q').value='';$('q').blur();pick(i)};
+$('q').onkeydown=e=>{if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();hi=(hi+(e.key=='ArrowDown'?1:-1)+Q.length)%(Q.length||1);show()}else if(e.key=='Enter'&&Q.length)take(Q[hi]);else if(e.key=='Escape'){Q=[];show()}};
+$('hits').onpointerdown=e=>{const l=e.target.closest('li');if(l){e.preventDefault();take(+l.dataset.h)}};$('q').onblur=()=>{Q=[];show()};
+// Inside the app the page sits in a frame that may not navigate, so a link that belongs to the app does it.
+const go=href=>{try{const a=parent.document.createElement('a');a.href=href;parent.document.body.append(a);a.click();a.remove()}catch{location.href=href}};
+document.addEventListener('click',e=>{const l=e.target.closest('a[href^="/"]');if(l&&!e.ctrlKey&&!e.metaKey){e.preventDefault();return go(l.getAttribute('href'))}const mo=!!e.target.closest('#mo')&&!$('ml').classList.contains('on');$('ml').classList.toggle('on',mo);$('mo').setAttribute('aria-expanded',mo);const mb=!!e.target.closest('#mb')&&!$('nav').classList.contains('on');$('nav').classList.toggle('on',mb);$('mb').setAttribute('aria-expanded',mb);if(e.target.closest('#x'))return close();const b=e.target.closest('[data-i]');if(b)return pick(+b.dataset.i);const m=e.target.closest('[data-m]');if(m){$(m.dataset.m).hidden=false;m.remove()}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&lit&&e.target!=$('q'))close();if(e.key=='Enter'&&e.target.matches?.('g[data-i]'))pick(+e.target.dataset.i)});
+$('home').onclick=()=>{zoom(0);tell(null);close()};
+$('panel').onpointerover=e=>{const x=$('ear');if(!x)return;const b=e.target.closest('[data-b]')?.dataset.b;x.classList.toggle('on',b!=null);x.querySelectorAll('[data-b]').forEach(q=>q.classList.toggle('hit',q.dataset.b===b))};
+(window.GALAXY?Promise.resolve(GALAXY):fetch('galaxy.json').then(r=>r.json())).then(d=>{D=d;N=d.n;up=N.map(()=>[]);down=N.map(()=>[]);HY=N.map(()=>[]);N.forEach((n,i)=>n.i=i);for(const[p,c]of d.e){up[c].push(p);down[p].push(c)}
+ for(const h of d.h)for(const j of new Set([h[1],h[2]]))if(typeof j=='number')HY[j].push(h);HY.forEach(a=>a.sort((x,y)=>!!y[4]-!!x[4]||y[3]-x[3]));
+ $('by').insertAdjacentHTML('beforeend',options());rows=[{t:d.layers[0],lo:'',hi:''}];d.pn=N.filter(n=>n[12]!=null);d.pe=d.e.filter(([a,b])=>ok(a)&&ok(b)&&N[a][1]==N[b][1]);d.top=[...d.pn].sort((a,b)=>/^(B73|Mo17)$/.test(b[0])-/^(B73|Mo17)$/.test(a[0])||b[7]-a[7]);
+ $('sub').textContent=`Each dot is an inbred, oldest at the center. The threads are hybrids. Where both parents' sides are known, ${fmt(d.pp[0])} of ${fmt(d.pp[0]+d.pp[1])} patented hybrids cross the gap.`;
+ restore();key();new ResizeObserver(size).observe($('stage'));document.fonts?.ready.then(redraw)}).catch(()=>{$('sub').textContent='The line data did not load. Reload the page to try again.'});
+}
+</script></body></html>

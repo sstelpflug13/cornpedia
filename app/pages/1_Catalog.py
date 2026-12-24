@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -11,25 +12,62 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import cached_enriched_catalog, require_conn
+from cornpedia.analysis.measured import DISEASE, EAR, HYBRID, PLANT
 from cornpedia.queries import coverage_stats, distinct_values, enrich_catalog, inbred_catalog
 
-theme.apply("Catalog · Cornpedia")
+theme.apply("All lines · Cornpedia")
 conn = require_conn()
-theme.kicker("catalog  ·  field corn")
-st.title("Search the inbred graph")
+st.title("All lines")
 
-q = st.text_input("Query", placeholder="B73, PHZ51, pedigree token, alias…")
+RATING_OR_TRAIT = {
+    "maturity_rm": "Relative maturity, days",
+    **{"t_" + code: trait.name + (", {}".format(trait.unit) if trait.unit else "")
+       for table in (PLANT, EAR) for code, trait in table.items()},
+    **{"t_" + code: trait.name + ", of 9" for code, trait in DISEASE.items()},
+    **{"h_" + code: "{} in test hybrids, {}".format(trait.name, trait.unit) for code, trait in HYBRID.items()},
+}
+
+
+def filters_from_link() -> None:
+    """The home page links here with ?free=1&trait=key:low:high. Read it once per link."""
+    asked = (st.query_params.get("free"), tuple(st.query_params.get_all("trait")))
+    if asked == (None, ()) or st.session_state.get("filters_link") == asked:
+        return
+    st.session_state["filters_link"] = asked
+    st.session_state["protection_ended"] = asked[0] == "1"
+    traits = {}
+    for part in asked[1]:
+        key, low, high = (part.split(":") + ["", ""])[:3]
+        key = "maturity_rm" if key == "rm" else key
+        if key not in RATING_OR_TRAIT:
+            continue
+        try:
+            traits[key] = (float(low) if low else None, float(high) if high else None)
+        except ValueError:
+            continue
+    st.session_state["trait_filters"] = list(traits)
+    for key, (low, high) in traits.items():
+        st.session_state["low_" + key], st.session_state["high_" + key] = low, high
+
+
+filters_from_link()
+
+q = st.text_input("Search by name, other name or pedigree", placeholder="B73, PHZ51, P3737…")
 c1, c2, c3, c4 = st.columns(4)
 statuses = c1.multiselect(
     "Protection",
-    ["on-patent", "on-pvp", "off-patent", "ex-pvp", "never-protected", "pending-pvp"],
+    ["on-patent", "on-pvp", "pending-pvp", "off-patent", "ex-pvp", "never-protected", "no-record"],
 )
-hets = c2.multiselect("Heterotic primary", distinct_values(conn, "heterotic_primary"))
-pools = c3.multiselect("Pool (SS female / NSS male)", ["SS", "NSS", "mixed", "unknown"])
-usable = c4.checkbox("Usable now", value=False, help="Off-patent, ex-PVP, or never-protected.")
-g2f_only = c4.checkbox("G2F genotyped only", value=False)
-hide = c4.checkbox("Hide pedigree stubs", value=True)
-hide_ctx = c4.checkbox("Hide G2F-only experimental", value=True)
+hets = c2.multiselect("Heterotic group", distinct_values(conn, "heterotic_primary"))
+pools = c3.multiselect("Side", ["SS", "NSS", "mixed", "unknown"])
+usable = c4.checkbox(
+    "Protection ended", key="protection_ended",
+    help="Off-patent, ex-PVP or never-protected, going by the records held here. "
+    "Lines with no record are left out. Not legal advice: check the patent itself before use.",
+)
+g2f_only = c4.checkbox("Genotyped by G2F only", value=False)
+hide = c4.checkbox("Hide lines known only as a parent", value=True)
+hide_ctx = c4.checkbox("Hide lines seen only in G2F trials", value=True)
 
 default_path = hide and hide_ctx
 if default_path:
@@ -41,13 +79,9 @@ if default_path:
         df = df.copy()
     if q:
         like = q.strip().lower()
-        ped = df["pedigree_raw"] if "pedigree_raw" in df.columns else None
-        mask = (
-            df["display_name"].fillna("").str.lower().str.contains(like, regex=False)
-            | df["slug"].fillna("").str.lower().str.contains(like, regex=False)
-        )
-        if ped is not None:
-            mask = mask | ped.fillna("").str.lower().str.contains(like, regex=False)
+        mask = False
+        for col in ("display_name", "slug", "other_id", "aliases", "pedigree_raw"):
+            mask = mask | df[col].fillna("").str.lower().str.contains(like, regex=False)
         df = df[mask]
     if statuses:
         df = df[df["protection_status"].isin(statuses)]
@@ -72,11 +106,34 @@ if usable and not df.empty:
         allow &= set(statuses)
     df = df[df["protection_status"].isin(allow)]
 
+asked = st.multiselect(
+    "Measured traits", list(RATING_OR_TRAIT), format_func=RATING_OR_TRAIT.get,
+    key="trait_filters", placeholder="Add a trait, such as relative maturity or Goss's wilt",
+)
+if asked and not df.empty:
+    considered = len(df)
+    columns = st.columns(3)
+    missing = []
+    for k, key in enumerate(asked):
+        values = pd.to_numeric(df[key], errors="coerce") if key in df else pd.Series(float("nan"), df.index)
+        missing.append("{:,} have nothing recorded for {}".format(int(values.isna().sum()), RATING_OR_TRAIT[key].split(",")[0]))
+        with columns[k % 3]:
+            st.markdown(RATING_OR_TRAIT[key])
+            a, b = st.columns(2)
+            low = a.number_input("From", value=None, key="low_" + key, placeholder="Any", format="%g")
+            high = b.number_input("To", value=None, key="high_" + key, placeholder="Any", format="%g")
+        keep = values.notna()
+        if low is not None:
+            keep &= values >= low
+        if high is not None:
+            keep &= values <= high
+        df = df[keep.reindex(df.index)]
+    st.caption("Lines with nothing recorded are left out. Of {:,} lines, {}.".format(
+        considered, missing[0]) + "".join(" Of those left, {}.".format(m) for m in missing[1:]))
+
 cov = coverage_stats(conn)
 st.caption(
-    "{:,} lines · click a row, then Open. {} G2F tester crosses are never commercial counts.".format(
-        len(df), cov.get("note") or ""
-    )
+    "{:,} lines. Select a row to open its record. {}".format(len(df), cov.get("note") or "")
 )
 
 rename = {
@@ -96,26 +153,6 @@ rename = {
     "hybrid_year_max": "last hybrid yr",
     "inventor": "inventor",
     "protection_status": "status",
-    "t_yield": "per se yld",
-    "t_moisture": "per se mst",
-    "t_test_weight": "per se TW",
-    "t_plant_height": "per se PHt",
-    "t_ear_height": "per se EHt",
-    "t_ear_length": "per se ear cm",
-    "t_stalk_lodging": "per se stk lg",
-    "t_root_lodging": "per se rt lg",
-    "t_brittle_snap": "per se snap",
-    "t_green_snap": "per se grn snap",
-    "t_kernel_rows": "per se KRN",
-    "t_tassel_branches": "per se tassel",
-    "t_internode_length": "per se intern.",
-    "t_cob_diameter": "per se cob",
-    "t_gdu_silk": "per se GDU silk",
-    "t_gdu_pollen": "per se GDU pollen",
-    "t_days_to_silk": "per se silk d",
-    "t_days_to_pollen": "per se pollen d",
-    "t_goss_wilt": "per se Goss",
-    "t_yield_moisture": "per se yld/mst",
     "gca_yield": "GCA yld",
     "gca_moisture": "GCA mst",
     "gca_test_weight": "GCA TW",
@@ -133,17 +170,18 @@ rename = {
     "g2f_root_lodging": "G2F rt lg",
     "g2f_green_snap": "G2F snap",
 }
+for prefix, tables in (("t_", (PLANT, EAR, DISEASE)), ("h_", (HYBRID,))):
+    for table in tables:
+        for code, trait in table.items():
+            rename[prefix + code] = trait.name + (" in hybrids" if prefix == "h_" else "")
+
 preferred = [
-    "display_name", "pedigree_raw", "pool", "heterotic_primary", "company",
+    "display_name", "protection_status", "pedigree_raw", "pool", "heterotic_primary", "company",
     "maturity_rm", "hybrid_rm_min", "hybrid_rm_max",
     "n_patented_progeny", "n_patented_hybrids", "n_commercial_hybrids", "n_hybrid_partners",
     "hybrid_year_min", "hybrid_year_max",
-    "inventor", "protection_status",
-    "t_yield", "t_moisture", "t_test_weight", "t_plant_height", "t_ear_height",
-    "t_ear_length", "t_stalk_lodging", "t_root_lodging", "t_brittle_snap",
-    "t_green_snap", "t_kernel_rows", "t_tassel_branches", "t_internode_length",
-    "t_cob_diameter", "t_gdu_silk", "t_gdu_pollen", "t_days_to_silk",
-    "t_days_to_pollen", "t_goss_wilt", "t_yield_moisture",
+    "inventor",
+    *(c for c in rename if c[:2] in ("t_", "h_")),
     "gca_yield", "gca_moisture", "gca_test_weight", "gca_plant_ht", "gca_ear_ht",
     "gca_stalk_lodging", "gca_root_lodging", "gca_green_snap",
     "g2f_yield", "g2f_moisture", "g2f_test_weight", "g2f_plant_ht", "g2f_ear_ht",
@@ -154,34 +192,36 @@ if df is None or df.empty:
     st.info("No lines match these filters.")
     st.stop()
 
-have = [c for c in preferred if c in df.columns]
+every = st.toggle("Show trait and trial columns", value=False)
+core = [*preferred[:4], *(c for c in asked if c != "maturity_rm"), *preferred[4:preferred.index("inventor")], "slug"]
+have = [c for c in (preferred if every else core) if c in df.columns and (c == "slug" or df[c].notna().any())]
 show = df[have].reset_index(drop=True)
 pretty = show.rename(columns={k: rename[k] for k in have if k in rename})
 event = st.dataframe(
     pretty,
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     height=540,
+    column_config={
+        "inbred": st.column_config.Column(pinned=True),
+        "slug": None,
+        **{c: st.column_config.NumberColumn(format="%d")
+           for c in ("RM", "hyb RM min", "hyb RM max", "1st hybrid yr", "last hybrid yr")},
+    },
     on_select="rerun",
     selection_mode="single-row",
     key="catalog_table",
 )
-st.caption(
-    "Read left → right: identity / company / RM / commercial footprint, then inventor, "
-    "then inbred per se (patent + PVP), then hybrid GCA (G2F residual vs year×location "
-    "mean), then G2F plot means. GCA and G2F are hybrid-as-parent values, not GEBVs. "
-    "G2F plots are experimental context, not commercial hybrids."
-)
+if every:
+    st.caption(
+        "Trait columns come from each line's patent or certificate; ratings run to 9, most resistant. GCA and G2F columns "
+        "are the average of its test hybrids in public G2F trials, not genomic predictions."
+    )
 
-sel_slug = None
-try:
-    rows = event.selection.rows if event is not None else []
-    if rows:
-        sel_slug = show.iloc[int(rows[0])]["slug"]
-        sel_name = show.iloc[int(rows[0])]["display_name"]
-        if st.button("Open dossier · {}".format(sel_name), type="primary"):
-            theme.open_inbred(sel_slug)
-except Exception:
-    sel_slug = None
+rows = event.selection.rows if event is not None else []
+if rows and int(rows[0]) < len(show):
+    picked = show.iloc[int(rows[0])]
+    if st.button("Open {}".format(picked["display_name"]), type="primary"):
+        theme.open_inbred(picked["slug"])
 
-st.download_button("Export this table (CSV)", pretty.to_csv(index=False), "cornpedia_catalog.csv", "text/csv")
+st.download_button("Download this table (CSV)", pretty.to_csv(index=False), "cornpedia_catalog.csv", "text/csv")

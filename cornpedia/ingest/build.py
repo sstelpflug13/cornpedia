@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 import sqlite3
 from collections import defaultdict
@@ -15,13 +14,13 @@ import pandas as pd
 from cornpedia.config import (
     AMS_PVP_FIELD_CSV,
     AS_OF,
+    CORE_FOUNDERS,
     DB_PATH,
     PATENT_CACHE,
     SEED_XLSX,
 )
 from cornpedia.db import connect, init_schema, rebuild_fts, set_meta, table_count, upsert_source
 from cornpedia.ingest.captures import apply_captures
-from cornpedia.ingest.cpis_import import ingest_cpis_exports
 from cornpedia.ingest.founders import FOUNDERS
 from cornpedia.ingest.g2f import ingest_g2f
 from cornpedia.ingest.pool import assign_pools, impute_from_kinship
@@ -31,14 +30,21 @@ from cornpedia.names import (
     display_name,
     heterotic_primary,
     is_missing,
+    is_public_origin,
     name_key,
     parse_maturity_rm,
     slugify,
-    strip_xofn,
 )
 from cornpedia.pedigree import founder_contributions, opposite_admixture, parse_pedigree
-from cornpedia.status import abandoned_flag, classify_protection, iso, parse_date
-from cornpedia.traits import extract_claims, extract_traits_from_text, html_to_text
+from cornpedia.status import (
+    abandoned_flag,
+    classify_protection,
+    iso,
+    parse_date,
+    patent_expiry,
+    pvp_is_pending,
+)
+from cornpedia.traits import extract_claims, extract_traits_from_html, html_to_text
 
 
 def _na(value: object) -> Optional[str]:
@@ -512,12 +518,21 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
 
     ensure_columns(conn)
     prot = conn.execute(
-        "SELECT inbred_id, kind, expiration_date, abandoned, number FROM protection WHERE inbred_id IS NOT NULL"
+        "SELECT inbred_id, kind, abandoned, number, application_date, "
+        "CASE WHEN kind='patent' THEN IFNULL(expiration_date, term_expiration_date) "
+        "ELSE expiration_date END AS expiration_date, "
+        "IFNULL(certification_date, issue_date) AS certified "
+        "FROM protection WHERE inbred_id IS NOT NULL"
     ).fetchall()
     by = defaultdict(lambda: {"patent": [], "pvp": [], "pending": False})
     for r in prot:
         exp = parse_date(r["expiration_date"])
         abd = bool(r["abandoned"])
+        if r["kind"] == "patent":
+            exp = patent_expiry(exp, r["number"], parse_date(r["application_date"]))
+        elif pvp_is_pending(exp, r["certified"], abd):
+            by[r["inbred_id"]]["pending"] = True
+            continue
         by[r["inbred_id"]][r["kind"]].append((exp, abd))
 
     # patented set
@@ -547,7 +562,7 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
             stack.extend(children.get(n, ()))
         return seen
 
-    # hybrid counts — commercial / CPIS / patents only. G2F tester crosses are not commercial.
+    # Hybrid counts cover commercial and patented hybrids only. G2F tester crosses are not commercial.
     g2f_src = conn.execute("SELECT id FROM sources WHERE code='g2f'").fetchone()
     g2f_id = int(g2f_src["id"]) if g2f_src else -1
     hy_counts = defaultdict(set)
@@ -563,7 +578,10 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
         elif r["other_parent_name"]:
             partner_counts[r["inbred_id"]].add(name_key(r["other_parent_name"]))
 
-    for row in conn.execute("SELECT id FROM inbreds"):
+    founder_keys = {name_key(n) for n in CORE_FOUNDERS}
+    for row in conn.execute(
+        "SELECT id, canonical_name, germplasm_origin FROM inbreds"
+    ).fetchall():
         iid = row["id"]
         rec = by.get(iid, {"patent": [], "pvp": []})
         status, pstat, vstat = classify_protection(
@@ -572,6 +590,11 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
             as_of=AS_OF,
             has_patent_record=bool(rec.get("patent")),
             has_pvp_record=bool(rec.get("pvp")),
+            pvp_pending=bool(rec.get("pending")),
+            known_public=(
+                is_public_origin(row["germplasm_origin"])
+                or row["canonical_name"] in founder_keys
+            ),
         )
         kids = children.get(iid, set())
         n_prog = sum(1 for c in kids if c in patented)
@@ -602,7 +625,7 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
         """
         UPDATE inbreds SET g2f_context = CASE
             WHEN g2f_typed=1
-             AND protection_status NOT IN ('ex-pvp', 'off-patent')
+             AND protection_status IN ('never-protected', 'no-record')
              AND n_commercial_hybrids=0
              AND n_patented_progeny=0
              AND n_patented_descendants=0
@@ -771,9 +794,8 @@ def ingest_cached_patent_traits(conn: sqlite3.Connection, src: int) -> int:
         if rec["inbred_id"]:
             row = conn.execute("SELECT display_name FROM inbreds WHERE id=?", (rec["inbred_id"],)).fetchone()
             subject = row["display_name"] if row else None
-        from cornpedia.traits import extract_traits_from_html
         traits = extract_traits_from_html(html, subject)
-        for claim in extract_claims(text):
+        for claim in extract_claims(html_to_text(html)):
             conn.execute(
                 """
                 INSERT INTO claims (inbred_id, hybrid_id, text, kind)
@@ -821,108 +843,6 @@ def seed_maturity_traits(conn: sqlite3.Connection, src: int) -> int:
     return n
 
 
-def seed_demo_predictions(conn: sqlite3.Connection) -> None:
-    """Illustrative G×E layer so the map and recommender have numbers.
-
-    Predictions are synthetic, seeded from pedigree complementarity + RM,
-    and labeled as such. They are not official recommendations.
-    """
-    import random
-
-    rng = random.Random(73)
-    from cornpedia.viz.map import belt_counties
-
-    counties = belt_counties()
-    if not counties:
-        return
-    # Prefer real pairs that already have historical hybrids
-    pairs = conn.execute(
-        """
-        SELECT c.inbred_id, c.partner_id, c.historical_hybrids,
-               a.display_name an, b.display_name bn,
-               a.maturity_rm arm, b.maturity_rm brm
-        FROM complementarity c
-        JOIN inbreds a ON a.id = c.inbred_id
-        JOIN inbreds b ON b.id = c.partner_id
-        WHERE c.method='historical_hybrids' AND c.historical_hybrids >= 2
-          AND IFNULL(a.g2f_context, 0)=0 AND IFNULL(b.g2f_context, 0)=0
-        ORDER BY c.historical_hybrids DESC
-        LIMIT 12
-        """
-    ).fetchall()
-    if not pairs:
-        return
-    as_of = AS_OF.isoformat()
-    conn.execute("DELETE FROM predictions")
-    for p in pairs:
-        base = 185 + 4 * math.log1p(p["historical_hybrids"])
-        rm = None
-        if p["arm"] and p["brm"]:
-            rm = 0.5 * (p["arm"] + p["brm"])
-        for fips, name in counties:
-            # crude lat-band via FIPS state
-            st = fips[:2]
-            adj = {"19": 10, "17": 8, "18": 5, "31": 4, "27": 1, "55": -1,
-                   "29": 3, "39": 2, "46": -3, "20": 2, "38": -8, "26": -2}.get(st, 0)
-            if rm:
-                if st in {"27", "55", "46", "38", "26"}:
-                    adj += max(0, (105 - rm) * 0.18)
-                if st in {"20", "29", "31"}:
-                    adj += max(0, (rm - 108) * 0.14)
-            # stable county texture so the belt reads like a surface, not speckles
-            crng = random.Random(int(fips) + 73)
-            noise = crng.uniform(-9, 9)
-            yld = round(base + adj + noise, 1)
-            conn.execute(
-                """
-                INSERT INTO predictions (
-                    female_id, male_id, env_key, env_name, trait, predicted_value,
-                    unit, confidence, method, as_of
-                ) VALUES (?,?,?,?,?,?,?,?,?,?)
-                """,
-                (
-                    p["inbred_id"], p["partner_id"], fips, name, "yield",
-                    yld, "bu/ac", 0.35, "illustrative_gxe_v0", as_of,
-                ),
-            )
-
-
-def seed_phg_demo(conn: sqlite3.Connection) -> None:
-    """PHG-style complementarity scores for lines that already have partners."""
-    import random
-
-    rng = random.Random(17)
-    rows = conn.execute(
-        """
-        SELECT c.inbred_id, c.partner_id, c.historical_hybrids, c.score,
-               a.heterotic_primary ha, b.heterotic_primary hb
-        FROM complementarity c
-        JOIN inbreds a ON a.id=c.inbred_id
-        JOIN inbreds b ON b.id=c.partner_id
-        WHERE c.method='historical_hybrids'
-        """
-    ).fetchall()
-    for r in rows:
-        het_div = 1.0 if r["ha"] and r["hb"] and r["ha"] != r["hb"] else 0.35
-        geno = min(0.95, 0.45 + 0.08 * math.log1p(r["historical_hybrids"]) + 0.25 * het_div + rng.uniform(-0.05, 0.05))
-        exp_het = round(geno * 0.92, 3)
-        dom = round(geno * het_div, 3)
-        pred = 180 + 25 * geno + 3 * math.log1p(r["historical_hybrids"])
-        score = 0.45 * geno + 0.25 * (1 if r["historical_hybrids"] else 0) + 0.30 * (pred / 250.0)
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO complementarity (
-                inbred_id, partner_id, historical_hybrids, genomic_complement,
-                expected_het, dominance_potential, predicted_yield, score, method
-            ) VALUES (?,?,?,?,?,?,?,?, 'phg_demo')
-            """,
-            (
-                r["inbred_id"], r["partner_id"], r["historical_hybrids"],
-                round(geno, 3), exp_het, dom, round(pred, 1), round(score, 4),
-            ),
-        )
-
-
 def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> Path:
     db_path = Path(db_path or DB_PATH)
     seed_path = Path(seed_path or SEED_XLSX)
@@ -937,7 +857,7 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
     init_schema(conn)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     src_sheet = upsert_source(
-        conn, "seed_sheet", "User Maize_PF workbook (CPIS-style field corn extract)",
+        conn, "seed_sheet", "Field corn workbook (Maize_PF.xlsx)",
         retrieved_at=now,
         notes="Primary seed: Combined PVP-Patent Inbreds + Patent Hybrids + Patent Synthetics.",
     )
@@ -957,23 +877,15 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
         retrieved_at=now,
         notes="Quantitative traits parsed from inbred/hybrid utility patents.",
     )
-    src_cpis = upsert_source(
-        conn, "cpis_export", "CPIS user export (data/imports/cpis)",
-        url="https://cornpatentinfo.com/",
-        retrieved_at=now,
-        notes="Optional. Drop CPIS CSV/XLSX exports here. Logged-in Chrome is not automated unless macOS grants control.",
+    upsert_source(
+        conn, "unverified", "Source not verified",
+        notes="Lines, names and labels kept without a public record that confirms them yet.",
     )
     src_g2f = upsert_source(
         conn, "g2f", "Genomes to Fields public phenotype + PHG genotype key",
         url="https://www.genomes2fields.org/resources/",
         retrieved_at=now,
         notes="Phenotype CSVs 2014/2018/2020/2021/2023. Typed flag from key_inbreds_G2F_2014-2023. 437k VCF not vendored.",
-    )
-    upsert_source(
-        conn, "cpis_public", "CPIS public pages (definitions / what's new)",
-        url="https://cornpatentinfo.com/",
-        retrieved_at=now,
-        notes="Public pages only unless a user export or granted Chrome automation is available.",
     )
     upsert_source(
         conn, "grin", "USDA GRIN-Global / NPGS (when available)",
@@ -1006,11 +918,6 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
     ingest_founders(cat, src_found)
     conn.commit()
 
-    print("Importing CPIS exports if present…")
-    n_cpis = ingest_cpis_exports(cat, src_cpis)
-    conn.commit()
-    print("  CPIS export rows", n_cpis)
-
     print("Ingesting G2F phenotypes + genotyped-inbred key…")
     g2f_stats = ingest_g2f(cat, src_g2f)
     conn.commit()
@@ -1031,7 +938,8 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
         retrieved_at=now,
         notes=(
             "PXXXX Selection = female of that Pioneer hybrid as a direct parent. "
-            "P3737 / P3737 Selection = self of the hybrid (½ PHP02 + ½ PHG47). "
+            "P3737 / P3737 Selection = self of the hybrid (½ PHG29 + ½ PHG47). "
+            "P3751 = PHP02 × PHG47. "
             "P3535 = Mo17 × Oh43; LH123 = LH123HT = self of P3535. "
             "LH51 ≈ Mo17; LH38 ≈ Oh43; H99 ≈ Oh43; LH59 ≈ ¾ Mo17 + ¼ H99. "
             "Tropical: PA2121, M37AZ-25, BA208, M3ZN-1, PZ7012 (=P2Z0012). G39 = PHG39."
@@ -1055,11 +963,6 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
     n_pat = ingest_cached_patent_traits(conn, src_pat)
     print("  maturity traits", n_rm, "patent-extracted traits", n_pat)
 
-    print("Seeding illustrative G×E + PHG demo layers…")
-    seed_demo_predictions(conn)
-    seed_phg_demo(conn)
-    conn.commit()
-
     rebuild_fts(conn)
     set_meta(conn, "as_of", AS_OF.isoformat())
     set_meta(conn, "built_at", now)
@@ -1073,7 +976,7 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
         (
             "0.1.0", now, table_count(conn, "inbreds"), table_count(conn, "hybrids"),
             table_count(conn, "traits"),
-            "Seed workbook + AMS field-corn PVP + patent trait cache + illustrative GxE.",
+            "Seed workbook + AMS field-corn PVP + patent trait cache.",
         ),
     )
     conn.commit()
@@ -1084,7 +987,6 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
         "links=", table_count(conn, "hybrid_links"),
         "edges=", table_count(conn, "pedigree_edges"),
         "traits=", table_count(conn, "traits"),
-        "predictions=", table_count(conn, "predictions"),
     )
     conn.close()
     return db_path

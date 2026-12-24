@@ -8,7 +8,6 @@ DATA = ROOT / "data"
 RAW = DATA / "raw"
 PUBLIC = DATA / "public"
 PROCESSED = DATA / "processed"
-GEO = DATA / "geo"
 SAMPLE = DATA / "sample"
 SQL = ROOT / "sql"
 DB_PATH = DATA / "cornpedia.sqlite"
@@ -20,10 +19,9 @@ PATENT_CACHE = PUBLIC / "patents"
 PATENT_PDF_CACHE = PUBLIC / "patent_pdfs"
 PVP_EXHIBIT_CACHE = PUBLIC / "pvp_exhibit_c"
 G2F_DIR = PUBLIC / "g2f"
-CPIS_IMPORT = DATA / "imports" / "cpis"
 
 # Evaluation date for on/off-patent and ex-PVP status.
-AS_OF = date(2026, 8, 15)
+AS_OF = date(2026, 12, 24)
 
 # Field corn only. Sweet corn and popcorn are out of scope.
 FIELD_CORN_COMMON_NAMES = frozenset(
@@ -49,7 +47,7 @@ TROPICAL_FOUNDERS = (
     "PA2121", "M37AZ-25", "BA208", "M3ZN-1", "PZ7012",
 )
 INDUSTRY_NSS_FOUNDERS = (
-    "PHP02", "PHG47", "PHZ51", "LH82", "PHR03", "PH207",
+    "PHG29", "PHP02", "PHG47", "PHZ51", "LH82", "PHR03", "PH207",
     "LH123", "PHR25",
 ) + TROPICAL_FOUNDERS
 SS_FOUNDERS = CORE_SS_FOUNDERS + INDUSTRY_SS_FOUNDERS

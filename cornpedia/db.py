@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Optional
 
 from cornpedia.config import DB_PATH, SQL
 
@@ -45,6 +45,8 @@ def ensure_columns(conn: sqlite3.Connection) -> None:
     ):
         if col not in existing:
             conn.execute("ALTER TABLE inbreds ADD COLUMN {} {}".format(col, decl))
+    if "terminal_disclaimer" not in {r[1] for r in conn.execute("PRAGMA table_info(protection)")}:
+        conn.execute("ALTER TABLE protection ADD COLUMN terminal_disclaimer INTEGER NOT NULL DEFAULT 0")
 
 
 def upsert_source(conn: sqlite3.Connection, code: str, name: str, url: str = None,

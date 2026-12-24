@@ -1,6 +1,6 @@
 """Curated public founder inbreds (never patented) with published pedigrees.
 
-Pedigrees follow CPIS / MBS-style public notation and are stored with
+Pedigrees follow MBS-style public notation and are stored with
 source='public_founder_catalog'. Used to complete ancestry walks.
 """
 

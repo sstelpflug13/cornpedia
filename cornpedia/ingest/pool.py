@@ -27,7 +27,7 @@ FOUNDER_HET = {
     "B73": "BSSS", "B74": "BSSS", "B14": "BSSS", "B37": "BSSS",
     "A632": "BSSS", "A634": "BSSS", "PHG39": "BSSS", "PHJ40": "BSSS",
     "LH132": "BSSS", "PHW52": "BSSS",
-    "PHP02": "Iodent", "PH207": "Iodent",
+    "PHG29": "Iodent", "PHP02": "Iodent", "PH207": "Iodent",
     "Mo17": "Lancaster", "C103": "Lancaster", "Oh43": "Lancaster",
     "PHG47": "Lancaster", "PHZ51": "Lancaster",
     "PHR03": "Lancaster", "Oh7": "Lancaster", "Oh07": "Lancaster",

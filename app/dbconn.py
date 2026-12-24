@@ -1,8 +1,9 @@
-"""Shared Streamlit connection to the Cornpedia SQLite file."""
+"""Streamlit connections to the Cornpedia SQLite file."""
 
 from __future__ import annotations
 
 import sys
+import threading
 from pathlib import Path
 
 import streamlit as st
@@ -15,18 +16,21 @@ from cornpedia.config import DB_PATH
 from cornpedia.db import connect, ensure_columns
 
 
-@st.cache_resource
+_local = threading.local()
+
+
 def get_conn():
+    """This thread's connection, opened on first use; None before the first build.
+
+    Each page run has its own thread. One connection shared by all of them fails
+    with "bad parameter or other API misuse" when two people load a page at once.
+    """
     if not DB_PATH.exists():
         return None
-    conn = connect(DB_PATH)
-    ensure_columns(conn)
-    return conn
-
-
-def _clear_stale_conn():
-    """Drop a cached connection created before check_same_thread=False."""
-    get_conn.clear()
+    if getattr(_local, "conn", None) is None:
+        _local.conn = connect(DB_PATH)
+        ensure_columns(_local.conn)
+    return _local.conn
 
 
 def require_conn():
@@ -37,7 +41,6 @@ def require_conn():
             "`python -m cornpedia.ingest.build` then reload."
         )
         st.stop()
-    ensure_columns(conn)
     return conn
 
 
@@ -68,3 +71,31 @@ def cached_enriched_catalog():
         return None
     df = inbred_catalog(conn, hide_stubs=True, hide_g2f_context=True)
     return enrich_catalog(conn, df)
+
+
+@st.cache_resource(show_spinner=False)
+def cached_hybrid_origins():
+    """Index of which lines trace to a commercial hybrid (~0.1 s to build)."""
+    from cornpedia.hybrid_origins import HybridOrigins
+
+    return HybridOrigins.from_conn(get_conn())
+
+
+@st.cache_resource(show_spinner=False)
+def cached_measured():
+    """One believable value per line and trait (~0.2 s to build)."""
+    from cornpedia.analysis.measured import Measured
+
+    return Measured.from_conn(get_conn())
+
+
+@st.cache_resource(show_spinner=False)
+def cached_trait_layers():
+    """The traits the map can be coloured by, for colouring a family tree the same way."""
+    from cornpedia.viz.galaxy import trait_layers
+
+    lines = {
+        r["id"]: {"maturity_rm": r["maturity_rm"]}
+        for r in get_conn().execute("SELECT id, maturity_rm FROM inbreds")
+    }
+    return [t for t in trait_layers(lines, cached_measured()) if not t["key"].startswith("h_")]

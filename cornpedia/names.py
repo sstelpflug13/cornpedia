@@ -136,6 +136,21 @@ def company_fold(value: object) -> Optional[str]:
     return raw
 
 
+_PUBLIC_ORIGIN = re.compile(
+    r"\b(univ\w*|state|usda|public|canada|aes|ndsu|purdue|france|iowa|ohio|tennessee|"
+    r"virginia|minnesota|mississippi|wisconsin|missouri|connecticut|illinois|indiana|"
+    r"nebraska|kentucky|north carolina)\b",
+    re.I,
+)
+_COMPANY_IN_ORIGIN = re.compile(r"pioneer|monsanto|bayer|syngenta|dekalb|corteva|holden", re.I)
+
+
+def is_public_origin(value: object) -> bool:
+    """True for a university, state or federal programme (not a seed company)."""
+    raw = clean_text(value) or ""
+    return bool(_PUBLIC_ORIGIN.search(raw)) and not _COMPANY_IN_ORIGIN.search(raw)
+
+
 _RM_WORDS = {
     "VERY EARLY": 82, "EARLY": 90, "MEDIUM EARLY": 98, "MID-EARLY": 98,
     "MID EARLY": 98, "MEDIUM": 105, "MEDIUM LATE": 112, "MID-LATE": 112,

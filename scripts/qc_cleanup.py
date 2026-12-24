@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 from cornpedia.db import connect  # noqa: E402
 from cornpedia.names import name_key  # noqa: E402
+from cornpedia.ingest.trait_repair import repair_traits  # noqa: E402
 from cornpedia.traits import _PLAUSIBLE  # noqa: E402
 
 # Excerpt tokens that mean the number is n, SD, or a table axis — not a mean.
@@ -278,8 +279,6 @@ def _retarget(conn, loser: int, keeper: int) -> None:
     conn.execute("UPDATE claims SET inbred_id=? WHERE inbred_id=?", (keeper, loser))
     conn.execute("UPDATE g2f_plots SET female_id=? WHERE female_id=?", (keeper, loser))
     conn.execute("UPDATE g2f_plots SET male_id=? WHERE male_id=?", (keeper, loser))
-    conn.execute("UPDATE predictions SET female_id=? WHERE female_id=?", (keeper, loser))
-    conn.execute("UPDATE predictions SET male_id=? WHERE male_id=?", (keeper, loser))
 
     # PK tables: move what does not collide, drop the rest.
     for table, cols in (
@@ -436,6 +435,7 @@ def main() -> None:
     conn = connect()
     print("QC cleanup starting")
     t = clean_traits(conn)
+    print("trait repair", dict(repair_traits(conn)))
     a = clean_aliases(conn)
     m = fold_synonyms(conn)
     conn.commit()

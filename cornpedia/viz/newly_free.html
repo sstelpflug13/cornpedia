@@ -1,0 +1,90 @@
+<!doctype html><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap");
+:root{--bg:#0b0a0f;--panel:#15131a;--ink:#f5efe3;--soft:#b4aca0;--line:#322e38;--edge:#57505f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif}
+.top{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:8px}
+.top button{font:500 15px Figtree;color:var(--ink);background:none;border:1px solid var(--edge);border-radius:99px;padding:8px 16px;min-height:40px;cursor:pointer}
+.top button:hover{background:#2a2631}.top button[aria-pressed=true]{background:#f5efe3;color:#17141c;border-color:#f5efe3}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--soft);font-size:15px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+#scroll{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:14px;background:#100e14}
+svg{display:block}text{fill:var(--soft);font:14px Figtree,sans-serif}
+.name{fill:var(--ink);font-weight:500}.dot{cursor:pointer}.dot:hover,.dot:focus{stroke:#fff;stroke-width:2;outline:none}
+.dot.on{stroke:#fff;stroke-width:3}
+#pick{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:baseline;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:13px 18px;margin-bottom:10px;min-height:56px}
+#pick h2{font:400 25px "Young Serif",Georgia,serif;font-variant-numeric:lining-nums;margin:0}
+#pick span{color:var(--soft)}#pick b{font-weight:600;color:var(--ink)}#pick a{margin-left:auto;color:#17141c;background:#f0c23c;border-radius:99px;padding:8px 18px;text-decoration:none;font-weight:600}
+</style>
+<div class="top"><button id="near" aria-pressed="true">Month by month</button><button id="all" aria-pressed="false">All years</button>
+<div class="key"><span><i style="background:#e0a51c"></i>Stiff Stalk, above the line</span><span><i style="background:#ec6486"></i>Iodent</span><span><i style="background:#5b9ee6"></i>Other Non-Stiff Stalk</span><span><i style="background:#968d82"></i>Not placed</span><span>Bigger dot, more patented progeny</span></div></div>
+<div id="pick" aria-live="polite"></div>
+<div id="scroll"><svg id="s" role="group" aria-label="Lines by the month their last protection ends"></svg></div>
+<script>window.FREE=/*DATA*/null;</script>
+<script>
+const D=window.FREE,C=["#e0a51c","#ec6486","#5b9ee6","#968d82"],NS="http://www.w3.org/2000/svg";
+const s=document.getElementById("s"),box=document.getElementById("scroll"),pick=document.getElementById("pick");
+const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const [ty,tm,td]=D.today.split("-").map(Number);let near=true,chosen=null;
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const bin=d=>near?(+d.slice(0,4))*12+(+d.slice(5,7))-1:+d.slice(0,4);
+function show(l){
+  chosen=l;pick.replaceChildren();
+  const h=document.createElement("h2");h.textContent=l.n;pick.append(h);
+  const add=(a,b)=>{const e=document.createElement("span"),v=document.createElement("b");v.textContent=a;e.append(v," "+b);pick.append(e)};
+  const [y,m,d]=l.e.split("-").map(Number);
+  add((l.e<D.today?"Free since ":"Free after ")+M[m-1]+" "+d+", "+y,"");
+  add(l.p,"patented progeny");add(l.h,"hybrids");if(l.c)add(l.c,"");if(l.r)add("RM "+l.r,"");
+  const a=document.createElement("a");a.href="/Dossier?slug="+encodeURIComponent(l.s);a.target="_top";a.textContent="Open record";pick.append(a);
+}
+function draw(){
+  s.replaceChildren();
+  const t=near?ty*12+tm-1:ty,lo=near?t-12:t-14,hi=near?t+20:2046,n=hi-lo+1;
+  const W=Math.max(box.clientWidth-2,near?1000:900),cell=(W-40)/n,x=b=>20+(b-lo+.5)*cell;
+  const bins={};
+  for(const l of D.lines){const b=bin(l.e);if(b<lo||b>hi)continue;(bins[b+(l.g==0?"u":"d")]??=[]).push(l)}
+  const R=l=>near?Math.min(cell*.62,4.6+Math.sqrt(l.p)*1.9):2,per=near?1:Math.max(1,Math.floor((cell-3)/4.8));
+  let up=0,down=0;const put=[];
+  for(const k in bins){
+    const u=k.endsWith("u"),b=parseInt(k),L=bins[k].sort((a,c)=>c.p-a.p||c.h-a.h);let y=near?16:15;
+    if(near){
+      const big=L.filter(l=>l.p>1),small=L.filter(l=>l.p<2),q=small.length>5?3:1,step=11.5;
+      for(const l of big){const r=R(l);put.push([l,x(b),u?-(y+r):y+r,r,b]);y+=2*r+2}
+      small.forEach((l,i)=>{const w=Math.floor(i/q),c=Math.min(q,small.length-w*q);put.push([l,x(b)+(i%q-(c-1)/2)*step,(u?-1:1)*(y+5+w*step),R(l),b])});
+      y+=Math.ceil(small.length/q)*step;
+    }
+    else{L.forEach((l,i)=>{const c=i%per,w=Math.floor(i/per);put.push([l,x(b)+(c-(per-1)/2)*4.8,(u?-1:1)*(y+3+w*4.8),R(l),b])});y+=Math.ceil(L.length/per)*4.8}
+    if(u)up=Math.max(up,y);else down=Math.max(down,y);
+  }
+  up+=34;down+=26;const H=up+down;
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);const fit=Math.min(1,Math.max(.45,(innerHeight-box.offsetTop-20)/H));
+  s.setAttribute("width",W*fit);s.setAttribute("height",H*fit);
+  const g=el("g",{transform:`translate(0 ${up})`},s),now=20+(t-lo+(near?td/31:(tm-1)/12))*cell;
+  el("rect",{x:0,y:-up,width:now,height:H,fill:"#f5efe3",opacity:.035},g);
+  el("line",{x1:now,x2:now,y1:-up,y2:down,stroke:"#f5efe3","stroke-dasharray":"3 5",opacity:.6},g);
+  el("text",{x:now-10,y:-up+20,"text-anchor":"end"},g).textContent="Already free";
+  el("text",{x:now+10,y:-up+20},g).textContent="Still protected";
+  for(let b=lo;b<=hi;b++){
+    if(near){const m=b%12,y=Math.floor(b/12);if(m%3==0){const e=el("text",{x:x(b),y:5,"text-anchor":"middle"},g);e.textContent=m?M[m]:y;if(!m)e.setAttribute("class","name")}}
+    else if(b%5==0||cell>44)el("text",{x:x(b),y:5,"text-anchor":"middle"},g).textContent=b;
+  }
+  for(const [l,cx,cy,r,b] of put){
+    const c=el("circle",{class:"dot"+(l===chosen?" on":""),cx,cy,r,fill:C[l.g],opacity:l.e<D.today?.62:1},g);
+    el("title",{},c).textContent=`${l.n}, ${l.e}, ${l.p} patented progeny`;
+    if(near&&l.p>=5){c.setAttribute("tabindex",0);c.setAttribute("role","button");c.setAttribute("aria-label",l.n);c.addEventListener("keydown",e=>{if(e.key=="Enter")c.dispatchEvent(new Event("click"))})}
+    c.addEventListener("click",()=>{s.querySelectorAll(".on").forEach(o=>o.classList.remove("on"));c.classList.add("on");show(l)});
+  }
+  if(near){const used=[];for(const [l,cx,cy,r] of put.filter(p=>p[0].p>=8).sort((a,b)=>b[0].p-a[0].p)){
+    const w=l.n.length*8.4;
+    for(const [bx,by] of[[cx+r+5,cy],[cx-r-5-w,cy],[cx+r+2,cy+(l.g==0?-r:r)],[cx-r-2-w,cy+(l.g==0?-r:r)]]){
+      const b=[bx,by-8,bx+w,by+8];
+      if(b[0]<2||b[2]>W-2||used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])||put.some(p=>p[0]!==l&&p[1]+p[3]>b[0]&&p[1]-p[3]<b[2]&&p[2]+p[3]>b[1]&&p[2]-p[3]<b[3]))continue;
+      used.push(b);el("text",{x:bx,y:by+5,class:"name","pointer-events":"none"},g).textContent=l.n;break}}}
+}
+for(const k of["near","all"])document.getElementById(k).onclick=()=>{near=k=="near";for(const j of["near","all"])document.getElementById(j).setAttribute("aria-pressed",j==k);draw()};
+const soon=D.lines.filter(l=>l.e>=D.today&&bin(l.e)<=ty*12+tm+11).sort((a,b)=>b.p-a.p)[0];if(soon)show(soon);
+draw();let w=box.clientWidth;addEventListener("resize",()=>{if(box.clientWidth!=w){w=box.clientWidth;draw()}});
+if(box.scrollWidth>box.clientWidth)box.scrollLeft=box.scrollWidth*.2;
+</script>

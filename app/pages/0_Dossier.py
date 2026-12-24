@@ -4,7 +4,6 @@ import html
 import sys
 from pathlib import Path
 
-import pandas as pd
 import plotly.express as px
 import streamlit as st
 
@@ -13,8 +12,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import require_conn
-from cornpedia.analysis.recommend import breeding_cards
+from app.dbconn import cached_measured, cached_trait_layers, require_conn
+from cornpedia.grin import accession
 from cornpedia.queries import (
     children_of,
     commercial_crosses,
@@ -27,14 +26,16 @@ from cornpedia.queries import (
     patented_progeny,
     protection_for,
     traits_for,
-    unique_parents,
 )
 from cornpedia.viz.family_tree import (
+    GROUP_KEY,
     build_ancestor_tree,
+    paint_trait,
     partner_strip_html,
     render_zoomable_tree,
     tree_nodes,
 )
+from cornpedia.viz.measured import hybrids_html, measured_html
 from cornpedia.viz.timeline import protection_timeline
 
 try:
@@ -53,35 +54,17 @@ if names is None or names.empty:
     names = inbred_catalog(conn, hide_stubs=True, hide_g2f_context=True)
 slug_of = dict(zip(names["display_name"], names["slug"]))
 name_of = dict(zip(names["slug"], names["display_name"]))
-labels = names["display_name"].tolist()
 
 # URL slug is the source of truth — tree cards set ?slug= and must win
 # over the selectbox widget. Look up the line directly (stubs included).
 qp = theme.query_slug()
 rec = get_inbred(conn, qp) if qp else None
 if rec is None:
-    fallback = slug_of.get("I294213") or slug_of.get("B73") or (labels and slug_of.get(labels[0]))
+    fallback = slug_of.get("I294213") or slug_of.get("B73") or next(iter(name_of), None)
     rec = get_inbred(conn, fallback) if fallback else None
 if rec is None:
     st.error("No inbreds in the catalog yet.")
     st.stop()
-
-if rec["display_name"] in slug_of:
-    st.session_state["dossier_line"] = rec["display_name"]
-elif "dossier_line" not in st.session_state and labels:
-    st.session_state["dossier_line"] = labels[0]
-
-
-def _on_catalog_pick():
-    name = st.session_state.get("dossier_line")
-    slug = slug_of.get(name)
-    if slug:
-        st.query_params["slug"] = slug
-
-
-choice = st.selectbox("Look up another line", labels, key="dossier_line", on_change=_on_catalog_pick)
-if rec["display_name"] not in slug_of:
-    st.caption("Showing **{}** (parent / stub — not in the main catalog picker).".format(rec["display_name"]))
 
 if "dossier_trail" not in st.session_state:
     st.session_state.dossier_trail = []
@@ -101,27 +84,26 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-theme.kicker("inbred dossier  ·  {}".format(rec["slug"]))
-badges = theme.badge(rec["protection_status"])
-if rec.get("pool"):
-    badges += " " + theme.badge(rec["pool"])
-if rec.get("g2f_typed"):
-    badges += " " + theme.badge("g2f")
+badges = [theme.badge(rec["protection_status"])]
 if theme.is_iodent(rec):
-    badges += " " + theme.badge("iodent = NSS")
-if rec.get("admixture") is not None:
-    badges += " " + theme.admixture_chip(
-        rec.get("pool"), rec.get("admixture"), rec.get("ss_frac"), rec.get("nss_frac")
-    )
-st.markdown(
-    "<h1>{}  {}</h1>".format(rec["display_name"], badges),
+    badges.append(theme.badge("Iodent"))
+elif rec.get("pool") in ("SS", "NSS"):
+    badges.append(theme.badge(rec["pool"]))
+if rec.get("g2f_typed"):
+    badges.append(theme.badge("g2f"))
+origin = " · ".join(html.escape(str(v)) for v in (rec.get("germplasm_origin"), rec.get("pedigree_raw")) if v)
+seed = accession(rec["display_name"])
+head, photo = st.columns([4, 1], vertical_alignment="center") if seed else (st.container(), None)
+head.markdown(
+    '<h1>{}</h1><p class="muted">{}</p><p>{} &nbsp; <a href="/Card?slug={}" target="_self">One-page card</a></p>'.format(
+        html.escape(rec["display_name"]), origin, " ".join(badges), html.escape(rec["slug"], quote=True)
+    ),
     unsafe_allow_html=True,
 )
-st.caption(" · ".join(filter(None, [
-    rec.get("heterotic_group"), rec.get("germplasm_origin"), rec.get("usage"),
-    "RM {}".format(rec["maturity_rm"]) if rec.get("maturity_rm") else None,
-    rec.get("pedigree_raw"),
-])))
+if (rec.get("notes") or "").startswith("Source not verified"):
+    head.caption(rec["notes"] + ". No public record on file confirms this yet.")
+if photo:
+    photo.markdown(theme.ear_photo(seed), unsafe_allow_html=True)
 
 a, b, c, d, e = st.columns(5)
 a.metric(
@@ -134,73 +116,49 @@ c.metric(
         rec["n_commercial_hybrids"],
         help="{} of these hybrids carry a utility patent. G2F testers excluded.".format(rec.get("n_patented_hybrids") or 0),
     )
-d.metric("Complementary partners", rec["n_hybrid_partners"])
+d.metric("Relative maturity", "{:g}".format(rec["maturity_rm"]) if rec.get("maturity_rm") else "—")
 if rec.get("admixture") is not None:
     opp = "NSS" if rec.get("pool") == "SS" else "SS" if rec.get("pool") == "NSS" else "opp"
     e.metric(
-        "Opp. pool admixture",
+        "From the other side",
         "{:.0%} {}".format(float(rec["admixture"]), opp),
-        help="Expected nuclear fraction from the opposing heterotic pool. "
-        "Walks through industry founders — PHP02 can contribute residual B14 (SS).",
+        help="Expected share of its ancestry from the other heterotic side, by pedigree.",
     )
 else:
-    e.metric("Opp. pool admixture", "—", help="Needs a reconstructed founder path")
+    e.metric("From the other side", "—", help="Needs a reconstructed founder path")
 
 # Opening a new line always lands on Pedigree so the tree + metadata are visible.
 if st.session_state.get("_dossier_slug") != rec["slug"]:
     st.session_state.dossier_panel = "Pedigree"
     st.session_state._dossier_slug = rec["slug"]
 
-# Only the open panel runs — Recommend used to score on every click.
+# Only the open panel runs.
 panel = st.radio(
     "Section",
-    ["Pedigree", "Protection", "Progeny", "Hybrids", "Traits", "G2F", "Recommend", "Founders"],
+    ["Pedigree", "Measured traits", "Protection", "Progeny", "Hybrids", "G2F trials", "Founders"],
     horizontal=True,
     label_visibility="collapsed",
     key="dossier_panel",
 )
 
 if panel == "Pedigree":
-    immediates = unique_parents(conn, rec["id"])
-    n_par = min(4, len(immediates)) if immediates else 0
-    bar = st.columns([2.2, 1.1] + [1] * n_par) if n_par else st.columns([2.2, 1.1])
-    with bar[0]:
-        st.caption(
-            "Scroll to zoom · drag to pan · click a card. "
-            "PXXXX Selection = hybrid female as a direct parent "
-            "(P3737 exception: ½ PHP02 + ½ PHG47)."
-        )
-    with bar[1]:
-        depth = st.slider("Generations", 2, 7, 5, key="dossier_depth")
-    if immediates:
-        for i, par in enumerate(immediates[:4]):
-            label = par.get("display_name") or par.get("parent_name") or "?"
-            slug = par.get("slug")
-            extra = par.get("role") or ""
-            if par.get("contribution") is not None:
-                extra = "{} {:.0%}".format(extra, float(par["contribution"]))
-            with bar[2 + i]:
-                if slug and st.button(label, key="par_{}_{}".format(rec["id"], slug), help=extra, use_container_width=True):
-                    st.query_params["slug"] = slug
-                    st.rerun()
-                elif not slug:
-                    st.caption(label)
+    pick, reach = st.columns([2, 1])
+    depth = reach.slider("Generations", 2, 7, 4, key="dossier_depth")
     tree = build_ancestor_tree(conn, rec, max_depth=depth)
-    render_zoomable_tree(tree, query_key="slug", page="0_Dossier", height=820)
-    jump = [n for n in tree_nodes(tree) if n.slug and n.slug != rec["slug"]]
-    if jump:
-        picks = ["— jump to a relative —"] + sorted({n.name + "  ·  " + n.slug for n in jump})
-        go = st.selectbox(
-            "Open another line from this tree",
-            picks,
-            key="dossier_jump_" + rec["slug"],
-        )
-        if go and go != picks[0]:
-            jump_slug = go.rsplit("  ·  ", 1)[-1]
-            if jump_slug != rec["slug"]:
-                st.query_params["slug"] = jump_slug
-                st.rerun()
-    st.markdown("**Commercial hybrids · opposite pool**")
+    ids = {n.id for n in tree_nodes(tree) if n.role != "more"}
+    # One value colours nothing, so a trait is offered from two lines up.
+    offered = {t["key"]: t for t in cached_trait_layers() if len(ids & t["values"].keys()) > 1}
+    shown = pick.selectbox(
+        "Show on the tree", ["group", *offered], key="dossier_trait_" + rec["slug"],
+        format_func=lambda k: "Heterotic group" if k == "group" else "{} ({} of {} lines)".format(
+            offered[k]["name"], len(ids & offered[k]["values"].keys()), len(ids)),
+    )
+    key = GROUP_KEY
+    if shown in offered:
+        t = offered[shown]
+        key = paint_trait(tree, t["name"], t["unit"], t["values"], t["steps"], t["whole"])
+    render_zoomable_tree(tree, query_key="slug", height=640, key=key)
+    st.markdown("**Hybrid partners from the other side**")
     crosses = commercial_crosses(conn, rec["id"])
     st.markdown(
         partner_strip_html(
@@ -213,51 +171,68 @@ if panel == "Pedigree":
     )
     kids = children_of(conn, rec["id"])
     if not kids.empty:
-        st.markdown("**Inbred progeny**")
-        st.dataframe(kids, use_container_width=True, hide_index=True)
+        st.markdown("**Inbred progeny ({:,})**".format(len(kids)))
+        theme.table(kids)
 
 elif panel == "Protection":
     prot = protection_for(conn, rec["id"])
-    st.plotly_chart(protection_timeline(prot), use_container_width=True)
-    st.dataframe(prot.drop(columns=["id", "inbred_id", "hybrid_id"], errors="ignore"),
-                 use_container_width=True, hide_index=True)
+    if prot.empty:
+        st.info("No patent or PVP is on file here. For a company line, that is not proof that it is free to use.")
+    else:
+        theme.chart(protection_timeline(prot))
+        if prot["terminal_disclaimer"].any():
+            st.caption(
+                "The owner disclaimed part of the term of US {}, so it can end before the date shown.".format(
+                    ", US ".join(prot.loc[prot["terminal_disclaimer"] == 1, "number"].astype(str)))
+            )
+        theme.table(prot.drop(columns=["source_id", "source_row", "is_active", "abandoned", "terminal_disclaimer"], errors="ignore"))
 
 elif panel == "Progeny":
     prog = patented_progeny(conn, rec["id"])
     st.caption("{} patented direct progeny".format(len(prog)))
-    st.dataframe(prog, use_container_width=True, hide_index=True)
+    theme.table(prog)
     st.download_button("Export progeny CSV", prog.to_csv(index=False), "{}_progeny.csv".format(rec["slug"]))
 
 elif panel == "Hybrids":
     hy = hybrid_partners(conn, rec["id"])
-    st.caption("{} disclosed hybrid rows".format(len(hy)))
-    st.dataframe(hy, use_container_width=True, hide_index=True)
+    st.caption("{} hybrids on file".format(len(hy)))
+    theme.table(hy)
     if not hy.empty and hy["partner"].notna().any():
         top_p = hy["partner"].value_counts().head(12).reset_index()
         top_p.columns = ["partner", "n"]
         fig = px.bar(top_p, x="n", y="partner", orientation="h", title="Most frequent other parents",
-                     color_discrete_sequence=["#3EE0C5"])
-        fig.update_layout(height=360)
-        st.plotly_chart(fig, use_container_width=True)
+                     color_discrete_sequence=[theme.GOLD])
+        fig.update_layout(height=360, yaxis=dict(title="", categoryorder="total ascending"), xaxis_title="hybrids")
+        theme.chart(fig)
     st.download_button("Export hybrids CSV", hy.to_csv(index=False), "{}_hybrids.csv".format(rec["slug"]))
 
-elif panel == "Traits":
+elif panel == "Measured traits":
+    measured = cached_measured()
+    profile, in_hybrids = measured.profile(rec["id"]), measured.in_hybrids(rec["id"])
+    if not profile and not in_hybrids:
+        st.info("No patent or certificate on file gives a usable measurement for this line.")
+    if profile:
+        st.markdown(measured_html(profile), unsafe_allow_html=True)
+        st.caption(
+            "The yellow dot is this line. The bar holds the middle 90% of lines on file and the tick is "
+            "the median. In ratings, 9 is the most resistant. Lines were grown in different trials, "
+            "so read small differences lightly."
+        )
+    if in_hybrids:
+        st.subheader("Averages of its test hybrids")
+        st.markdown(hybrids_html(in_hybrids), unsafe_allow_html=True)
+        st.caption("Printed in its patent. Other patents used other trials, so these do not compare across lines.")
     tr = traits_for(conn, rec["id"])
-    if tr.empty:
-        st.info("No extracted quantitative traits yet. Fetch patents (`python scripts/fetch_patents.py`) and rebuild.")
-    else:
-        st.dataframe(tr, use_container_width=True, hide_index=True)
-        num = tr.dropna(subset=["value_num"])
-        if not num.empty:
-            fig = px.bar(num, x="trait_name", y="value_num", color="category", title="Extracted measurements")
-            fig.update_layout(xaxis_title="", yaxis_title="")
-            st.plotly_chart(fig, use_container_width=True)
+    if not tr.empty:
+        with st.expander("Every number read from its documents ({:,})".format(len(tr))):
+            st.caption("Some belong to a check line or repeat across patents. Where they conflict, no value is shown above.")
+            theme.table(tr)
 
-elif panel == "G2F":
+elif panel == "G2F trials":
     summ = g2f_summary(conn, rec["id"])
     if not summ or not summ.get("n_plots"):
         st.info("No G2F hybrid plots linked to this line. Typed flag: {}.".format(
-            "yes" if rec.get("g2f_typed") else "no (H-matrix will use pedigree A only)"))
+            "yes" if rec.get("g2f_typed") else "no"))
     else:
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("G2F plots", int(summ["n_plots"] or 0))
@@ -267,22 +242,11 @@ elif panel == "G2F":
         plots = g2f_plots_for(conn, rec["id"])
         if not plots.empty and plots["yield_bu"].notna().any():
             fig = px.box(plots.dropna(subset=["yield_bu"]), x="year", y="yield_bu",
-                         title="G2F grain yield by year", color_discrete_sequence=["#C6F54A"])
+                         title="G2F grain yield by year", color_discrete_sequence=[theme.GOLD])
             fig.update_layout(height=340)
-            st.plotly_chart(fig, use_container_width=True)
-        st.dataframe(plots, use_container_width=True, hide_index=True, height=360)
-        st.caption("Public G2F Maize G×E phenotypes. Predictions for ungenotyped partners use pedigree H = A.")
-
-elif panel == "Recommend":
-    st.caption(
-        "Inspectable pair scorer. Relatives of patented winners weigh most. "
-        "Proven = disclosed hybrid; speculative = cross-company with no exact hit."
-    )
-    cards = breeding_cards(conn, rec["id"], n_partners=5)
-    if not cards:
-        st.info("No opposite-pool candidates with enough pedigree or hybrid signal.")
-    for card in cards:
-        st.markdown(theme.pair_card_html(card), unsafe_allow_html=True)
+            theme.chart(fig)
+        theme.table(plots, height=360)
+        st.caption("Public G2F Maize G×E phenotypes.")
 
 elif panel == "Founders":
     fs = founder_share(conn, rec["id"], method="pedigree_path")
@@ -290,26 +254,16 @@ elif panel == "Founders":
     if fs.empty and fs_deep_tab.empty:
         st.info("No founder path reconstructed (missing pedigree links).")
     else:
-        if not fs.empty:
-            fig = px.bar(
-                fs, x="contribution", y="founder", orientation="h",
-                title="Near founders (stops at PHP02, PHG47, PHW52, …)",
-                color="founder", color_discrete_map=theme.FOUNDER_COLORS,
-            )
-            fig.update_layout(showlegend=False)
-            st.plotly_chart(fig, use_container_width=True)
-            st.dataframe(fs, use_container_width=True, hide_index=True)
-        if not fs_deep_tab.empty:
-            st.caption(
-                "Deep public walk continues through industry founders so residual "
-                "B14 / Mo17 / Oh43 blood inside PHP02 etc. is visible."
-            )
-            figd = px.bar(
-                fs_deep_tab, x="contribution", y="founder", orientation="h",
-                title="Deep public founders (walks through PHP02 / PHG47)",
-                color_discrete_sequence=["#3EE0C5"],
-            )
-            st.plotly_chart(figd, use_container_width=True)
-            st.dataframe(fs_deep_tab, use_container_width=True, hide_index=True)
+        for shares, title, note in (
+            (fs, "Near founders", "Stops at industry founders such as PHP02, PHG47 and PHW52."),
+            (fs_deep_tab, "Public founders",
+             "Walks on through the industry founders, so B14, Mo17 or Oh43 inside PHP02 shows up."),
+        ):
+            if shares.empty:
+                continue
+            st.markdown("**{}**".format(title))
+            st.caption(note)
+            st.markdown(theme.founder_bar(shares.to_dict("records")), unsafe_allow_html=True)
+            theme.table(shares)
 
 theme.disclaimer()

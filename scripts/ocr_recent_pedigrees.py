@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 
 from cornpedia.config import PATENT_PDF_CACHE  # noqa: E402
 from cornpedia.db import connect, ensure_columns  # noqa: E402
-from cornpedia.ingest.build import Catalog, compute_status_and_metrics  # noqa: E402
+from cornpedia.ingest.build import compute_status_and_metrics  # noqa: E402
 from cornpedia.names import name_key  # noqa: E402
 from scripts.ingest_recent_patents import (  # noqa: E402
     attach_pedigree,

@@ -31,22 +31,21 @@ if rec is None:
     st.error("Hybrid not found.")
     st.stop()
 
-theme.kicker("hybrid dossier  ·  {}".format(rec.get("slug") or rec["name"]))
 bits = []
 if rec.get("patent_no"):
-    bits.append(theme.badge("patent"))
+    bits.append(theme.badge("Patented"))
 if rec.get("assignee"):
     bits.append(rec["assignee"])
-st.markdown("<h1>{}  {}</h1>".format(rec["name"], " ".join(bits)), unsafe_allow_html=True)
+st.markdown("<h1>{}</h1><p>{}</p>".format(rec["name"], " ".join(bits)), unsafe_allow_html=True)
 st.caption(" · ".join(filter(None, [
     rec.get("pedigree_raw"),
     rec.get("maturity_raw"),
     "issued {}".format(rec["issue_date"]) if rec.get("issue_date") else None,
     "expires {}".format(rec["expiration_date"]) if rec.get("expiration_date") else None,
+    "full term ends {}{}".format(rec["term_ends"], " or earlier (terminal disclaimer)" if rec.get("disclaimed") else "")
+    if rec.get("term_ends") and not rec.get("expiration_date") else None,
     rec.get("patent_no"),
 ])))
-st.caption("G2F tester crosses are not listed here as commercial hybrids.")
-
 p1, p2, p3 = st.columns(3)
 fem = rec.get("female_name") or "—"
 male = rec.get("male_name") or "—"
@@ -54,20 +53,13 @@ p1.metric("Female (SS)", fem)
 p2.metric("Male (NSS)", male)
 p3.metric("Patent", rec.get("patent_no") or "—")
 
-b1, b2, b3 = st.columns(3)
-if rec.get("female_slug") and b1.button("Open {}".format(fem), use_container_width=True):
+b1, b2 = st.columns(2)
+if rec.get("female_slug") and b1.button("Open {}".format(fem), width="stretch"):
     theme.open_inbred(rec["female_slug"])
-if rec.get("male_slug") and b2.button("Open {}".format(male), use_container_width=True):
+if rec.get("male_slug") and b2.button("Open {}".format(male), width="stretch"):
     theme.open_inbred(rec["male_slug"])
-if rec.get("female_slug") and rec.get("male_slug") and b3.button("Map this pair", use_container_width=True):
-    st.query_params["slug"] = rec["female_slug"]
-    st.query_params["partner"] = rec["male_slug"]
-    try:
-        st.switch_page("pages/8_Adaptation_Map.py")
-    except Exception:
-        st.rerun()
 
-st.markdown("**Parent trees**")
+st.subheader("Parents' family trees")
 depth = st.slider("Generations back", 2, 6, 4, key="hyb_depth")
 cols = st.columns(2)
 for col, slug, title in (
@@ -79,6 +71,6 @@ for col, slug, title in (
         parent = get_inbred(conn, slug) if slug else None
         if parent:
             tree = build_ancestor_tree(conn, parent, max_depth=depth)
-            render_zoomable_tree(tree, query_key="slug", page="0_Dossier", height=520)
+            render_zoomable_tree(tree, query_key="slug", height=520)
         else:
             st.info("No linked inbred for this parent.")
