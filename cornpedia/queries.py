@@ -541,15 +541,6 @@ def g2f_summary(conn: sqlite3.Connection, inbred_id: int) -> dict:
     return dict(row) if row else {}
 
 
-CATALOG_TRAIT_CODES = (
-    "yield", "moisture", "test_weight", "plant_height", "ear_height",
-    "ear_length", "stalk_lodging", "root_lodging", "brittle_snap", "green_snap",
-    "kernel_rows", "tassel_branches", "gdu_silk", "gdu_pollen", "goss_wilt",
-    "internode_length", "tillers_per_plant", "ears_per_stalk", "cob_diameter",
-    "days_to_silk", "days_to_pollen", "yield_moisture",
-)
-
-
 def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
     """Add pedigree-adjacent inventor, hybrid footprint, and trait columns."""
     from cornpedia.names import company_fold, first_inventor, parse_hybrid_rm
@@ -608,21 +599,14 @@ def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
         out["germplasm_origin"] = out["id"].map(origin)
     out["company"] = out["germplasm_origin"].map(company_fold)
 
-    tr = pd.read_sql_query(
-        """
-        SELECT inbred_id, trait_code, AVG(value_num) AS val
-        FROM traits
-        WHERE inbred_id IN ({}) AND value_num IS NOT NULL
-          AND trait_code IN ({})
-        GROUP BY 1, 2
-        """.format(q, ",".join("?" * len(CATALOG_TRAIT_CODES))),
-        conn,
-        params=ids + list(CATALOG_TRAIT_CODES),
-    )
-    if not tr.empty:
-        pivot = tr.pivot_table(index="inbred_id", columns="trait_code", values="val")
-        pivot.columns = ["t_" + str(c) for c in pivot.columns]
-        out = out.merge(pivot, left_on="id", right_index=True, how="left")
+    from cornpedia.analysis.measured import Measured
+
+    # t_ columns are the line itself, h_ columns the average of its test hybrids.
+    picked = {
+        ("t_" if place == "line" else "h_") + code: out["id"].map(values)
+        for (place, code), values in Measured.from_conn(conn).values.items()
+    }
+    out = out.assign(**picked)
 
     g2f = pd.read_sql_query(
         """

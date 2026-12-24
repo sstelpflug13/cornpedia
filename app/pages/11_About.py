@@ -57,9 +57,10 @@ nothing is on file here, which does not mean that the line is free to use.
 A patent above US 10,000,000 with no expiry on file counts as in force, because its
 20-year term cannot have ended. These statuses are not legal advice.
 
-### Pair scores
-Pair scores use pedigrees, maturity, patented hybrids and heterotic group, not field trials
-or marker data. They are not recommendations.
+### Measured traits
+Trait values and disease ratings are read by program from patents and PVP certificates, then
+checked with rules. Where one document gives several numbers for a trait, the one that repeats
+is used, or the certificate's. If they still conflict, no value is shown.
 
 ### Expand the graph
 1. Drop new rows into the seed workbook or AMS extract.

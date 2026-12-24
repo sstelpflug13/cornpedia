@@ -12,8 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import require_conn
-from cornpedia.analysis.recommend import breeding_cards
+from app.dbconn import cached_measured, require_conn
 from cornpedia.queries import (
     children_of,
     commercial_crosses,
@@ -34,6 +33,7 @@ from cornpedia.viz.family_tree import (
     render_zoomable_tree,
     tree_nodes,
 )
+from cornpedia.viz.measured import hybrids_html, measured_html
 from cornpedia.viz.timeline import protection_timeline
 
 try:
@@ -132,27 +132,26 @@ c.metric(
         rec["n_commercial_hybrids"],
         help="{} of these hybrids carry a utility patent. G2F testers excluded.".format(rec.get("n_patented_hybrids") or 0),
     )
-d.metric("Complementary partners", rec["n_hybrid_partners"])
+d.metric("Relative maturity", "{:g}".format(rec["maturity_rm"]) if rec.get("maturity_rm") else "—")
 if rec.get("admixture") is not None:
     opp = "NSS" if rec.get("pool") == "SS" else "SS" if rec.get("pool") == "NSS" else "opp"
     e.metric(
-        "Opp. pool admixture",
+        "From the other side",
         "{:.0%} {}".format(float(rec["admixture"]), opp),
-        help="Expected nuclear fraction from the opposing heterotic pool. "
-        "Walks through industry founders — PHP02 can contribute residual B14 (SS).",
+        help="Expected share of its ancestry from the other heterotic side, by pedigree.",
     )
 else:
-    e.metric("Opp. pool admixture", "—", help="Needs a reconstructed founder path")
+    e.metric("From the other side", "—", help="Needs a reconstructed founder path")
 
 # Opening a new line always lands on Pedigree so the tree + metadata are visible.
 if st.session_state.get("_dossier_slug") != rec["slug"]:
     st.session_state.dossier_panel = "Pedigree"
     st.session_state._dossier_slug = rec["slug"]
 
-# Only the open panel runs — Recommend used to score on every click.
+# Only the open panel runs.
 panel = st.radio(
     "Section",
-    ["Pedigree", "Protection", "Progeny", "Hybrids", "Traits", "G2F", "Recommend", "Founders"],
+    ["Pedigree", "Measured traits", "Protection", "Progeny", "Hybrids", "G2F trials", "Founders"],
     horizontal=True,
     label_visibility="collapsed",
     key="dossier_panel",
@@ -241,15 +240,29 @@ elif panel == "Hybrids":
         theme.chart(fig)
     st.download_button("Export hybrids CSV", hy.to_csv(index=False), "{}_hybrids.csv".format(rec["slug"]))
 
-elif panel == "Traits":
+elif panel == "Measured traits":
+    measured = cached_measured()
+    profile, in_hybrids = measured.profile(rec["id"]), measured.in_hybrids(rec["id"])
+    if not profile and not in_hybrids:
+        st.info("No patent or certificate on file gives a usable measurement for this line.")
+    if profile:
+        st.markdown(measured_html(profile), unsafe_allow_html=True)
+        st.caption(
+            "The yellow dot is this line. The bar holds the middle 90% of lines on file and the tick is "
+            "the median. In ratings, 9 is the most resistant. Lines were grown in different trials, "
+            "so read small differences lightly."
+        )
+    if in_hybrids:
+        st.subheader("Averages of its test hybrids")
+        st.markdown(hybrids_html(in_hybrids), unsafe_allow_html=True)
+        st.caption("Printed in its patent. Other patents used other trials, so these do not compare across lines.")
     tr = traits_for(conn, rec["id"])
-    if tr.empty:
-        st.info("No trait values are on file for this line.")
-    else:
-        theme.table(tr)
-        st.caption("Each trait keeps its own unit, so the values are listed and not drawn on one axis.")
+    if not tr.empty:
+        with st.expander("Every number read from its documents ({:,})".format(len(tr))):
+            st.caption("Some belong to a check line or repeat across patents. Where they conflict, no value is shown above.")
+            theme.table(tr)
 
-elif panel == "G2F":
+elif panel == "G2F trials":
     summ = g2f_summary(conn, rec["id"])
     if not summ or not summ.get("n_plots"):
         st.info("No G2F hybrid plots linked to this line. Typed flag: {}.".format(
@@ -268,17 +281,6 @@ elif panel == "G2F":
             theme.chart(fig)
         theme.table(plots, height=360)
         st.caption("Public G2F Maize G×E phenotypes.")
-
-elif panel == "Recommend":
-    st.caption(
-        "Inspectable pair scorer. Relatives of patented winners weigh most. "
-        "Proven = disclosed hybrid; speculative = cross-company with no exact hit."
-    )
-    cards = breeding_cards(conn, rec["id"], n_partners=5)
-    if not cards:
-        st.info("No opposite-pool candidates with enough pedigree or hybrid signal.")
-    for card in cards:
-        st.markdown(theme.pair_card_html(card), unsafe_allow_html=True)
 
 elif panel == "Founders":
     fs = founder_share(conn, rec["id"], method="pedigree_path")

@@ -17,6 +17,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+from cornpedia.analysis.measured import GROUPS as TRAIT_GROUPS, Measured
 from cornpedia.names import company_fold
 
 TEMPLATE = Path(__file__).with_name("galaxy.html")
@@ -25,42 +26,9 @@ STATUSES = (
     "on-patent", "on-pvp", "pending-pvp", "off-patent", "ex-pvp", "never-protected", "no-record",
 )
 NAMED_PARENT_ONLY = len(STATUSES)
-# code: (label, unit, lowest and highest believable value)
-CORE_TRAITS = {
-    "plant_height": ("Plant height", "cm", 100, 330),
-    "ear_height": ("Ear height", "cm", 20, 160),
-    "ear_length": ("Ear length", "cm", 8, 25),
-    "kernel_rows": ("Kernel rows", "", 8, 24),
-    "kernel_weight_100": ("100-kernel weight", "g", 12, 50),
-}
+CORE_TRAITS = ("plant_height", "ear_height", "ear_length", "kernel_rows", "kernel_weight_100")
 _COMMERCIAL_HYBRID = re.compile(r"P\d{4}")
 FIRST_YEAR = 1960  # older lines sit in the middle
-
-
-def core_trait_values(rows) -> Dict[int, Dict[str, float]]:
-    """One value per line and trait, or none where the sources disagree.
-
-    ``rows`` holds (inbred_id, trait_code, value, unit, source_kind). Patent text
-    often gives several numbers for a trait, some of them for the check line. Keep
-    a value that is repeated or the only one, else the certificate's.
-    """
-    raw = defaultdict(list)
-    for iid, code, value, unit, source in rows:
-        if code not in CORE_TRAITS or unit in ("in", "%"):
-            continue
-        low, high = CORE_TRAITS[code][2:]
-        if low <= value <= high:
-            raw[iid, code].append((value, source))
-    out: Dict[int, Dict[str, float]] = defaultdict(dict)
-    for (iid, code), found in raw.items():
-        (value, times), *others = Counter(v for v, _ in found).most_common()
-        certificate = {v for v, source in found if source == "pvp"}
-        tied = others and others[0][1] == times
-        if not others or not tied:
-            out[iid][code] = value
-        elif len(certificate) == 1:
-            out[iid][code] = certificate.pop()
-    return out
 
 
 def _quantile(values: List[float], q: float) -> float:
@@ -269,14 +237,14 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
         if iid in index and founder in lines and share >= 0.0025:
             shares[iid].append((founder, round(share, 4)))
     founders = {f: k for k, f in enumerate(sorted({f for v in shares.values() for f, _ in v}))}
-    traits = core_trait_values(conn.execute(
-        "SELECT inbred_id, trait_code, value_num, unit, source_kind FROM traits "
-        "WHERE inbred_id IS NOT NULL AND value_num IS NOT NULL"
-    ))
-    scale = []
-    for code, (label, unit, *_range) in CORE_TRAITS.items():
-        values = [v[code] for v in traits.values() if code in v] or [0]
-        scale.append([label, unit, *(_quantile(values, q) for q in (0.02, 0.5, 0.98))])
+    measured = Measured.from_conn(conn)
+    traits, scale = defaultdict(dict), []
+    for code in CORE_TRAITS:
+        name, unit = next(table[code][:2] for _, table in TRAIT_GROUPS if code in table)
+        found = measured.values.get(("line", code), {})
+        scale.append([name, unit, *(_quantile(list(found.values()) or [0], q) for q in (0.02, 0.5, 0.98))])
+        for i, value in found.items():
+            traits[i][code] = value
     companies: Dict[str, int] = {}
     rows = []
     for i in order:

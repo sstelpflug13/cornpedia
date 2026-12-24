@@ -120,12 +120,6 @@ table.cmp th, table.cmp td { text-align: left; padding: 9px 13px; border: 0;
 table.cmp thead th { font: 400 21px "Young Serif", Georgia, serif; font-variant-numeric: lining-nums; }
 table.cmp tbody th { color: var(--soft); font-weight: 400; white-space: nowrap; width: 12rem; }
 
-.labnote { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-  padding: 14px 18px; margin-bottom: 10px; }
-.labnote .cross { font-weight: 600; font-size: 18px; margin: 0 0 4px; }
-.labnote .terms { color: var(--soft); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.labnote .terms b { color: var(--ink); font-weight: 600; }
-
 .founder-blood { margin: 12px 0 8px; }
 .founder-blood .track { display: flex; gap: 2px; height: 20px; border-radius: 5px; overflow: hidden; }
 .founder-blood .seg { height: 100%; min-width: 2px; }
@@ -134,6 +128,38 @@ table.cmp tbody th { color: var(--soft); font-weight: 400; white-space: nowrap; 
 .founder-blood .leg { font-size: 15px; display: inline-flex; align-items: center; gap: 7px; }
 .founder-blood .dot { width: 11px; height: 11px; border-radius: 50%; }
 .founder-blood .dot.none { box-shadow: inset 0 0 0 1px var(--soft); }
+
+.rel { display: flex; flex-direction: column; gap: 12px; margin: 12px 0 22px; overflow-x: auto; }
+.rel-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+.rel-side { display: flex; align-items: center; }
+.rel-left { justify-content: flex-end; }
+.rel-side i { flex: 1 0 14px; max-width: 46px; height: 2px; background: var(--edge); }
+.rel-card { --g: #968d82; border: 1px solid var(--line); background: var(--panel); border-radius: 10px;
+  padding: 7px 12px; text-decoration: none !important; white-space: nowrap; }
+.rel-card:hover { border-color: var(--ink); color: var(--ink); }
+.rel-card b { font-weight: 500; }
+.rel-card b::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  margin-right: 7px; background: var(--g); }
+.rel-card.ft-ss { --g: var(--gold); } .rel-card.ft-nss { --g: var(--blue); } .rel-card.ft-iodent { --g: var(--red); }
+.rel-key { border: 2px solid var(--g); padding: 11px 18px; text-align: center; }
+.rel-key b { font: 400 21px "Young Serif", Georgia, serif; font-variant-numeric: lining-nums; }
+.rel-key span { display: block; color: var(--soft); font-size: 14px; }
+
+.ms { margin: 4px 0 22px; }
+.ms h3 { margin: 18px 0 4px; }
+.ms-row { display: grid; grid-template-columns: 200px 92px minmax(160px, 1fr) 230px 140px; gap: 4px 18px;
+  align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ms-plain { grid-template-columns: 260px 120px 1fr; }
+.ms-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ms-note, .ms-src, .ms-src a { color: var(--soft); font-size: 14px; }
+.ms-track { position: relative; height: 16px; }
+.ms-track u { position: absolute; top: 6px; height: 4px; border-radius: 4px; background: var(--line); }
+.ms-track s { position: absolute; top: 1px; width: 2px; height: 14px; margin-left: -1px; background: var(--soft); }
+.ms-track b { position: absolute; top: 1px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+  background: #f0c23c; box-shadow: 0 0 0 2px var(--bg); }
+.ms-nine { display: flex; gap: 4px; max-width: 320px; }
+.ms-nine i { flex: 1; height: 12px; border-radius: 3px; background: var(--line); }
+.ms-nine i.on { background: #7fc08a; }
 
 .disclaimer { border-top: 1px solid var(--line); color: var(--soft); padding-top: 14px; margin-top: 26px;
   font-size: 14px; }
@@ -145,7 +171,7 @@ div[data-testid="stMetricValue"], div[data-testid="stMetricValue"] * {
   color: var(--ink) !important;
 }
 [data-testid="stDataFrame"] { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"] {
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"], [data-testid="stBaseLinkButton-secondary"] {
   background: transparent !important; color: var(--ink) !important; border: 1px solid var(--edge) !important;
   border-radius: 99px !important; min-height: 42px; padding: 6px 18px !important; box-shadow: none !important;
 }
@@ -160,6 +186,15 @@ div[data-testid="stMetricValue"], div[data-testid="stMetricValue"] * {
 span[data-tag], span[data-tag] *, span[data-baseweb="tag"], span[data-baseweb="tag"] * { color: #17141c !important; }
 [data-testid="stAlert"] > div { background: var(--panel) !important; border: 1px solid var(--line); color: var(--ink) !important; }
 [data-testid="stIFrame"] { border: 0; }
+@media (max-width: 760px) {
+  .rel-row, .rel-side { flex-direction: column; align-items: stretch; }
+  .rel-row { display: flex; margin-bottom: 26px; }
+  .rel-side i { flex: none; width: 2px; height: 14px; max-width: none; align-self: center; }
+  .rel-card { text-align: center; }
+  .ms-row, .ms-plain { grid-template-columns: 1fr auto; }
+  .ms-track, .ms-nine { grid-column: 1 / -1; max-width: none; }
+  .ms-src { text-align: right; }
+}
 @media (max-width: 640px) {
   .cp-bar { flex-wrap: wrap; }
   .cp-bar nav { width: 100%; }
@@ -211,11 +246,12 @@ def html_frame(page: str, height: int) -> None:
 NAV = (
     ("Catalog", "All lines"),
     ("Hybrids", "Hybrids"),
+    ("Newly_Free", "Newly free"),
+    ("Related", "How related"),
+    ("Company_Flow", "Company flow"),
     ("Compare", "Compare"),
-    ("Recommend", "Pair finder"),
     ("Founders", "Founders"),
     ("Pedigree_Explorer", "Family trees"),
-    ("Expiring", "Expiring"),
     ("About", "About"),
 )
 _LOGO = (
@@ -445,10 +481,6 @@ def badge(status: str) -> str:
     )
 
 
-def conf_badge(level: str) -> str:
-    return '<span class="badge badge-{}">{} confidence</span>'.format(level, level)
-
-
 _SHADES = {
     "SS": ("#e0a800", "#9a6b00", "#f4cf57", "#c77f1a", "#7a5412", "#ffe08a"),
     "Iodent": ("#d9436b", "#f2a0b3", "#9c2a4f", "#f7c3cf"),
@@ -474,36 +506,6 @@ def admixture_chip(pool, admixture, ss_frac=None, nss_frac=None) -> str:
         title += " (SS {:.0%}, NSS {:.0%})".format(float(ss_frac or 0), float(nss_frac or 0))
     return '<span class="badge badge-{}" title="{}">{:.0%} {} ancestry</span>'.format(
         level, title, val, opp
-    )
-
-
-def pair_card_html(card: dict) -> str:
-    """Inspectable lab-note card for a scored hybrid pair."""
-    conf = card.get("confidence") or 0
-    level = "high" if conf >= 0.55 else "medium" if conf >= 0.35 else "low"
-    terms = card.get("terms") or {}
-    term_html = "".join(
-        "<span>{} <b>{:.2f}</b></span>".format(k.replace("_", " "), terms[k])
-        for k in ("pool_founder", "rm_nick", "relatives", "fto_role", "kinship_comp", "trait_fit")
-        if k in terms
-    )
-    kind = ""
-    if card.get("proven"):
-        kind = '<span class="badge badge-off-patent">made before</span> '
-    elif card.get("speculative"):
-        kind = '<span class="badge badge-pending-pvp">not made yet</span> '
-    return (
-        '<div class="labnote"><div class="cross">{}{}  ×  {}  {}'
-        '<span class="muted">  ·  score {:.2f}</span></div>'
-        '<p class="muted">{}</p><div class="terms">{}</div></div>'
-    ).format(
-        kind,
-        html.escape(str(card.get("female") or card.get("focal"))),
-        html.escape(str(card.get("male") or card.get("partner"))),
-        conf_badge(level),
-        float(card.get("score") or 0),
-        html.escape(card.get("rationale") or ""),
-        term_html,
     )
 
 
@@ -559,10 +561,5 @@ def founder_bar(shares, residual_label: str = "Unknown") -> str:
     ).format("".join(segs), "".join(legs))
 
 
-def disclaimer() -> None:
-    st.markdown(
-        '<div class="disclaimer">Pair scores come from pedigrees and patents, not field '
-        "trials or markers. They are not variety recommendations, and protection status is not "
-        "legal advice.</div>",
-        unsafe_allow_html=True,
-    )
+def disclaimer(text: str = "Protection status is worked out from the records held here. It is not legal advice.") -> None:
+    st.markdown('<div class="disclaimer">{}</div>'.format(html.escape(text)), unsafe_allow_html=True)

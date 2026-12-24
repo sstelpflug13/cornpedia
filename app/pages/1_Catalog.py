@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import cached_enriched_catalog, require_conn
+from cornpedia.analysis.measured import DISEASE, EAR, HYBRID, PLANT
 from cornpedia.queries import coverage_stats, distinct_values, enrich_catalog, inbred_catalog
 
 theme.apply("All lines · Cornpedia")
@@ -93,26 +94,6 @@ rename = {
     "hybrid_year_max": "last hybrid yr",
     "inventor": "inventor",
     "protection_status": "status",
-    "t_yield": "per se yld",
-    "t_moisture": "per se mst",
-    "t_test_weight": "per se TW",
-    "t_plant_height": "per se PHt",
-    "t_ear_height": "per se EHt",
-    "t_ear_length": "per se ear cm",
-    "t_stalk_lodging": "per se stk lg",
-    "t_root_lodging": "per se rt lg",
-    "t_brittle_snap": "per se snap",
-    "t_green_snap": "per se grn snap",
-    "t_kernel_rows": "per se KRN",
-    "t_tassel_branches": "per se tassel",
-    "t_internode_length": "per se intern.",
-    "t_cob_diameter": "per se cob",
-    "t_gdu_silk": "per se GDU silk",
-    "t_gdu_pollen": "per se GDU pollen",
-    "t_days_to_silk": "per se silk d",
-    "t_days_to_pollen": "per se pollen d",
-    "t_goss_wilt": "per se Goss",
-    "t_yield_moisture": "per se yld/mst",
     "gca_yield": "GCA yld",
     "gca_moisture": "GCA mst",
     "gca_test_weight": "GCA TW",
@@ -130,17 +111,18 @@ rename = {
     "g2f_root_lodging": "G2F rt lg",
     "g2f_green_snap": "G2F snap",
 }
+for prefix, tables in (("t_", (PLANT, EAR, DISEASE)), ("h_", (HYBRID,))):
+    for table in tables:
+        for code, trait in table.items():
+            rename[prefix + code] = trait.name + (" in hybrids" if prefix == "h_" else "")
+
 preferred = [
     "display_name", "protection_status", "pedigree_raw", "pool", "heterotic_primary", "company",
     "maturity_rm", "hybrid_rm_min", "hybrid_rm_max",
     "n_patented_progeny", "n_patented_hybrids", "n_commercial_hybrids", "n_hybrid_partners",
     "hybrid_year_min", "hybrid_year_max",
     "inventor",
-    "t_yield", "t_moisture", "t_test_weight", "t_plant_height", "t_ear_height",
-    "t_ear_length", "t_stalk_lodging", "t_root_lodging", "t_brittle_snap",
-    "t_green_snap", "t_kernel_rows", "t_tassel_branches", "t_internode_length",
-    "t_cob_diameter", "t_gdu_silk", "t_gdu_pollen", "t_days_to_silk",
-    "t_days_to_pollen", "t_goss_wilt", "t_yield_moisture",
+    *(c for c in rename if c[:2] in ("t_", "h_")),
     "gca_yield", "gca_moisture", "gca_test_weight", "gca_plant_ht", "gca_ear_ht",
     "gca_stalk_lodging", "gca_root_lodging", "gca_green_snap",
     "g2f_yield", "g2f_moisture", "g2f_test_weight", "g2f_plant_ht", "g2f_ear_ht",
@@ -166,8 +148,6 @@ event = st.dataframe(
         "slug": None,
         **{c: st.column_config.NumberColumn(format="%d")
            for c in ("RM", "hyb RM min", "hyb RM max", "1st hybrid yr", "last hybrid yr")},
-        **{c: st.column_config.NumberColumn(format="%.1f")
-           for c in pretty.columns if c.startswith("per se ")},
     },
     on_select="rerun",
     selection_mode="single-row",
@@ -175,7 +155,7 @@ event = st.dataframe(
 )
 if every:
     st.caption(
-        "Per se columns are the line itself, from its patent or certificate. GCA and G2F columns "
+        "Trait columns come from each line's patent or certificate; ratings run to 9, most resistant. GCA and G2F columns "
         "are the average of its test hybrids in public G2F trials, not genomic predictions."
     )
 

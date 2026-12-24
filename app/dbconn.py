@@ -79,3 +79,11 @@ def cached_hybrid_origins():
     from cornpedia.hybrid_origins import HybridOrigins
 
     return HybridOrigins.from_conn(get_conn())
+
+
+@st.cache_resource(show_spinner=False)
+def cached_measured():
+    """One believable value per line and trait (~0.2 s to build)."""
+    from cornpedia.analysis.measured import Measured
+
+    return Measured.from_conn(get_conn())

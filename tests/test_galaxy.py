@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 
 from cornpedia.config import DB_PATH
-from cornpedia.viz.galaxy import core_trait_values, galaxy_data, galaxy_html
+from cornpedia.viz.galaxy import galaxy_data, galaxy_html
 
 
 @pytest.fixture(scope="module")
@@ -62,21 +62,6 @@ def test_profile_totals_match_the_database(conn, data):
     assert (n[6], n[7], n[9]) == tuple(row)
     patented = [h for h in data["h"] if _line(data, "PH1W4R") in h[1:3] and h[4]]
     assert len(patented) == n[9]
-
-
-def test_conflicting_trait_values_are_left_out():
-    rows = [
-        (1, "plant_height", 200, "cm", "utility_patent"),
-        (1, "plant_height", 240, "cm", "utility_patent"),
-        (2, "plant_height", 200, "cm", "utility_patent"),
-        (2, "plant_height", 240, "cm", "pvp"),
-        (3, "plant_height", 210, "cm", "utility_patent"),
-        (3, "plant_height", 210, "cm", "pvp"),
-        (3, "plant_height", 105, "cm", "utility_patent"),
-        (4, "plant_height", 3, "cm", "pvp"),
-    ]
-    got = core_trait_values(rows)
-    assert dict(got) == {2: {"plant_height": 240}, 3: {"plant_height": 210}}
 
 
 def test_text_from_the_database_cannot_close_the_script(data):

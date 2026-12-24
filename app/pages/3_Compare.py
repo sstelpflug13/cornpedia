@@ -14,9 +14,8 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import require_conn
-from app.dbconn import cached_catalog
-from cornpedia.analysis.recommend import score_pair
-from cornpedia.queries import founder_share, get_inbred, inbred_catalog, traits_for
+from app.dbconn import cached_catalog, cached_measured
+from cornpedia.queries import founder_share, get_inbred, inbred_catalog
 
 theme.apply("Compare · Cornpedia")
 conn = require_conn()
@@ -26,7 +25,12 @@ cat = cached_catalog(hide_stubs=True, hide_g2f_context=True)
 if cat is None or cat.empty:
     cat = inbred_catalog(conn, hide_stubs=True, hide_g2f_context=True)
 options = cat["display_name"].tolist()
-picks = st.multiselect("Two to four lines", options, max_selections=4, default=[n for n in ("B73", "Mo17") if n in options][:2])
+name_of = dict(zip(cat["slug"], cat["display_name"]))
+asked = [name_of[s] for s in str(st.query_params.get("lines") or "").split(",") if s in name_of][:4]
+picks = st.multiselect(
+    "Two to four lines", options, max_selections=4,
+    default=asked or [n for n in ("LH287", "PH1W4R") if n in options],
+)
 if len(picks) < 2:
     st.info("Pick at least two lines.")
     st.stop()
@@ -108,57 +112,36 @@ if frames:
 else:
     st.caption("No reconstructed founder paths for this set.")
 
-st.subheader("Traits")
-tframes = []
-for rec in recs:
-    tr = traits_for(conn, rec["id"])
-    if tr.empty:
-        continue
-    tr = tr.copy()
-    tr["inbred"] = rec["display_name"]
-    tframes.append(tr)
-if tframes:
-    tlong = pd.concat(tframes, ignore_index=True)
-    num = (
-        tlong.dropna(subset=["value_num"])
-        .groupby(["trait_name", "unit", "inbred"], dropna=False)["value_num"].mean().reset_index()
-    )
-    num["trait"] = [
-        "{} ({})".format(t, u) if u else t
-        for t, u in zip(num["trait_name"], num["unit"].fillna(""))
-    ]
-    # Traits have different units, so each gets its own scale, and only traits
-    # known for two or more of the lines can be compared.
-    both = num.groupby("trait")["inbred"].transform("nunique") >= 2
-    comparable = num[both]
-    if comparable.empty:
-        st.caption("No trait was measured on two or more of these lines.")
-    else:
-        n_traits = comparable["trait"].nunique()
-        rows = -(-n_traits // 4)
-        fig = px.bar(
-            comparable, x="inbred", y="value_num", color="inbred", facet_col="trait",
-            facet_col_wrap=4, color_discrete_sequence=LINE_COLORS,
-            category_orders={"inbred": [r["display_name"] for r in recs]},
-            facet_row_spacing=min(0.12, 0.45 / rows), facet_col_spacing=0.05,
-        )
-        fig.update_yaxes(matches=None, showticklabels=True, title="")
-        fig.update_xaxes(showticklabels=False, title="")
-        fig.for_each_annotation(lambda n: n.update(text=n.text.split("=", 1)[-1]))
-        fig.update_layout(height=90 + 190 * rows, legend_title="")
-        theme.chart(fig)
-        st.caption("Values come from different patents and trials, so small gaps mean little.")
-    theme.table(
-        tlong, columns=["inbred", "trait_name", "value_num", "unit", "source_kind", "source_ref"]
-    )
+st.subheader("Measured traits")
+measured = cached_measured()
+found = [
+    {(title, r["name"]): r for title, records in measured.profile(rec["id"]).items() for r in records}
+    for rec in recs
+]
+shared = [key for key in dict.fromkeys(k for f in found for k in f) if sum(key in f for f in found) >= 2]
+if not shared:
+    st.caption("No trait is on file for two or more of these lines.")
 else:
-    st.caption("No extracted traits for this set yet.")
+    body = "".join(
+        "<tr><th>{}</th>{}</tr>".format(
+            html.escape(name),
+            "".join(
+                "<td>{:g} {}</td>".format(round(f[title, name]["value"], 1),
+                                          "of 9" if title.startswith("Disease") else f[title, name]["unit"])
+                if (title, name) in f else "<td>—</td>"
+                for f in found
+            ),
+        )
+        for title, name in shared
+    )
+    st.markdown(
+        '<div class="cmp-wrap"><table class="cmp"><thead><tr><th></th>{}</tr></thead>'
+        "<tbody>{}</tbody></table></div>".format(head, body),
+        unsafe_allow_html=True,
+    )
+    st.caption("From each line's own patent or certificate, so the trials differ. In ratings, 9 is the most resistant.")
 
 if len(recs) == 2:
-    st.subheader("As a hybrid")
-    card = score_pair(conn, recs[0]["id"], recs[1]["id"])
-    if card:
-        st.caption("The same score as on the Recommend page.")
-        st.markdown(theme.pair_card_html(card), unsafe_allow_html=True)
+    st.link_button("See how they are related", "/Related?a={}&b={}".format(recs[0]["slug"], recs[1]["slug"]))
 
 theme.disclaimer()
