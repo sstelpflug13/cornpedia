@@ -27,6 +27,7 @@ def main() -> None:
     compute_status_and_metrics(conn)
     compute_founder_contrib(conn)
     impute_from_kinship(conn)
+    conn.execute("UPDATE inbreds SET pool='unknown' WHERE pool IS NULL")
     conn.commit()
     conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     conn.close()
