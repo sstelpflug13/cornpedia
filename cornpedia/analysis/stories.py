@@ -83,7 +83,7 @@ def _tassels(conn: sqlite3.Connection, measured: Measured) -> dict:
            WHERE i.pool IN ('SS','NSS') AND i.is_stub=0 AND i.germplasm_origin LIKE 'Pioneer%' GROUP BY i.id"""
     ).fetchall()
     steps = []
-    for decade in (2000, 2010, 2020):
+    for decade in (1990, 2000, 2010, 2020):
         found = {pool: [r[0] for r in rows if r[1] == pool and r[0] in branches and (r[2] or "")[:3] == str(decade)[:3]]
                  for pool in ("SS", "NSS")}
         if not all(found.values()):

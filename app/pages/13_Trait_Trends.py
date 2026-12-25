@@ -90,6 +90,10 @@ for trait in traits:
     for column, name in zip(st.columns(len(groups)), groups):
         with column:
             theme.chart(_figure(of, means, name, decades, span), key="trend_{}_{}".format(trait, name[:5]))
+    if trait == "days_to_pollen":
+        st.caption("Pioneer and Bayer lines from the 1990s average about 9 to 16 days more than those from the 2020s, too "
+                   "much to be breeding alone. They were probably counted or grown differently, so compare days to "
+                   "pollen within a decade only.")
     unplaced = int((of["maturity"] == UNPLACED).sum())
     if unplaced:
         st.caption("{:,} more measured lines have no maturity from 75 to 120 on file.".format(unplaced))
