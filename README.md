@@ -31,7 +31,7 @@ This is a Streamlit + SQLite app, so it cannot live on `*.grok.me` (that host is
 3. Set **Main file path** to `app/Home.py`.
 4. Deploy. You get a stable link like `https://<app-name>.streamlit.app`.
 
-The committed `data/cornpedia.sqlite` (~40 MB) is the running graph. Patent/PVP PDF caches are not in git. Local `streamlit run app/Home.py` remains the place to beta-test changes; push to GitHub to update the public app.
+The committed `data/cornpedia.sqlite` (~47 MB) is the running graph. Patent/PVP PDF caches are not in git. Local `streamlit run app/Home.py` remains the place to beta-test changes; push to GitHub to update the public app.
 
 Optional: pull quantitative traits from public utility-patent full text (FreePatentsOnline) before building:
 
