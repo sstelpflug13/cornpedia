@@ -51,11 +51,13 @@ To add parents read from a patent, append the line to `data/curated/published_pe
 - Founder contribution + genetic-bottleneck view (B73, Mo17, …)
 - Heterotic pairing heatmap + ranked complementary partners
 - Home: Stiff Stalk and Non-Stiff Stalk lines as two joined spirals; click a line for its pedigree tree, hybrids, core data and patent totals
-- Stories on the map: a few steps each on P3737, FBLL, B73 and Iodent, counted from the database (`cornpedia/analysis/stories.py`)
+- Stories on the map: a few steps each on P3737, FBLL, B73, Iodent and Pioneer tassels, counted from the database (`cornpedia/analysis/stories.py`)
 - The map's address keeps the chosen line, color, filters and story, so a copied link reopens the same view
 - Product names decoded: search P1197 to reach X08D492, its patent and its parents
 - Any recorded trait shown along a line's family tree, and a one-page card per line that prints on one sheet
 - Links to USDA GRIN ear photos for lines GRIN holds (`data/curated/grin_photos.csv`; no images are stored)
+- On each line's page: the line beside its two parents, what its progeny tend to have in common, and the nearest lines in recorded traits, unprotected ones first (`cornpedia/analysis/families.py`)
+- Trait trends: any plant or ear trait by decade, pool, maturity group and company
 - Protection that has just ended or is about to end
 - CSV + full SQLite export
 
