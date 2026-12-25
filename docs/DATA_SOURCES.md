@@ -9,7 +9,9 @@ Cornpedia is field-corn only. Sweet corn and popcorn are dropped at ingest.
 | `data/raw/Maize_PF.xlsx` | Primary identity + pedigrees + Hybrid_n partners + patent/PVP columns | The maintainer's own flat file; ends in 2019 | ~4,259 inbred rows, 2,275 patented hybrids, 16 synthetics |
 | USDA-AMS PVP Application Status Report | Official PVP applications / certificates | File dated **2026-06-03** | 3,114 **field corn** rows; 143 pending; newest issued **2026-04-03** |
 | USPTO utility patents via FreePatentsOnline | Quantitative traits + claims | Cached HTML under `data/public/patents/` | Prioritized by disclosed hybrid count, then remaining patent numbers |
+| USDA PVP certificates (scanned descriptions, Exhibit C) | Plant, ear, leaf and kernel measurements, days and heat units, disease ratings | `apps.ams.usda.gov/CMS/AdobeImages`, read 2026-12-24 | `data/curated/pvp_traits.csv`: 39,820 values, 2,097 certificates. A number is kept only when separate readings of the page support it. 40 certificates were not available and 170 gave no usable values |
 | Public founder catalog | B73, Mo17, Oh43, A632… | Curated | Completes ancestry walks; GRIN PI numbers stored as aliases |
+| Product names (`data/curated/product_names.csv`) | Links a name a hybrid was sold or registered under to its breeder's code, and so to its patent and parents | Collected **2026-12-25** | USDA and OECD seed certification lists (codes printed as synonyms) and the EU plant variety office register (breeder's reference). 154 patented hybrids, nearly all Pioneer. Bayer's CH codes are on none of these lists |
 
 ## Not comprehensively live (and why)
 

@@ -11,6 +11,8 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import require_conn
+from cornpedia.parent_roles import VERDICTS, infer_roles
+from cornpedia.product_names import names_for, source_link
 from cornpedia.queries import get_hybrid, get_inbred, hybrid_catalog
 from cornpedia.viz.family_tree import build_ancestor_tree, render_zoomable_tree
 
@@ -46,12 +48,25 @@ st.caption(" · ".join(filter(None, [
     if rec.get("term_ends") and not rec.get("expiration_date") else None,
     rec.get("patent_no"),
 ])))
+sold = {}
+for r in names_for(rec["name"]):
+    sold.setdefault(r["product"], []).append("[{}]({})".format(*source_link(r)))
+if sold:
+    st.markdown("**Sold or registered as** " + "; ".join(
+        "{} ({})".format(product, ", ".join(links)) for product, links in sorted(sold.items())))
 p1, p2, p3 = st.columns(3)
 fem = rec.get("female_name") or "—"
 male = rec.get("male_name") or "—"
-p1.metric("Female (SS)", fem)
-p2.metric("Male (NSS)", male)
+roles = infer_roles(conn, rec["id"])
+known = roles["female"] is not None
+p1.metric("Female (inferred)" if known else "Parent written first", fem)
+p2.metric("Male (inferred)" if known else "Parent written second", male)
 p3.metric("Patent", rec.get("patent_no") or "—")
+
+st.caption("Which parent is which: {}{}. This is worked out, not taken from a record: it uses the order they "
+           "are written in, the side each takes in its other hybrids, and Stiff Stalk or Non-Stiff Stalk.".format(
+               VERDICTS[roles["verdict"]].lower(),
+               " ({})".format("; ".join(roles["reasons"])) if roles["reasons"] else ""))
 
 b1, b2 = st.columns(2)
 if rec.get("female_slug") and b1.button("Open {}".format(fem), width="stretch"):
@@ -63,8 +78,8 @@ st.subheader("Parents' family trees")
 depth = st.slider("Generations back", 2, 6, 4, key="hyb_depth")
 cols = st.columns(2)
 for col, slug, title in (
-    (cols[0], rec.get("female_slug"), "Female · {}".format(fem)),
-    (cols[1], rec.get("male_slug"), "Male · {}".format(male)),
+    (cols[0], rec.get("female_slug"), "{} · {}".format("Female" if known else "Written first", fem)),
+    (cols[1], rec.get("male_slug"), "{} · {}".format("Male" if known else "Written second", male)),
 ):
     with col:
         st.caption(title)

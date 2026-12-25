@@ -7,6 +7,8 @@ from typing import List, Optional, Sequence
 
 import pandas as pd
 
+from cornpedia.product_names import decode, hybrids_matching, sold_as
+
 
 def inbred_catalog(
     conn: sqlite3.Connection,
@@ -111,6 +113,11 @@ def get_hybrid(conn: sqlite3.Connection, slug: str) -> Optional[dict]:
     return dict(row) if row else None
 
 
+def _hybrids_sold_as(q: str) -> List[str]:
+    """Hybrids whose product name holds ``q``, or whose other trait version is listed."""
+    return hybrids_matching(q) or sorted({r["hybrid"] for r in decode(q)[1] if r["hybrid"]})
+
+
 def search_lookup(conn: sqlite3.Connection, q: str, limit: int = 12) -> pd.DataFrame:
     """Unified typeahead: inbred name/alias, patent/PVP number, hybrid name."""
     q = (q or "").strip()
@@ -176,7 +183,14 @@ def search_lookup(conn: sqlite3.Connection, q: str, limit: int = 12) -> pd.DataF
         (like, like, like, like, like, limit),
     ):
         _add("hybrid", r["name"], r["slug"], r["pedigree_raw"] or r["patent_no"] or "hybrid")
-    return pd.DataFrame(rows[:limit])
+    sold = []
+    for name in _hybrids_sold_as(q)[:limit]:
+        r = conn.execute("SELECT name, slug, pedigree_raw FROM hybrids WHERE name=?", (name,)).fetchone()
+        if r and ("hybrid", r["slug"]) not in seen:
+            seen.add(("hybrid", r["slug"]))
+            sold.append({"kind": "hybrid", "name": r["name"], "slug": r["slug"],
+                         "detail": "sold as {} · {}".format(sold_as()[name], r["pedigree_raw"] or "parents not on file")})
+    return pd.DataFrame((sold + rows)[:limit])
 
 
 def coverage_stats(conn: sqlite3.Connection) -> dict:
@@ -501,10 +515,17 @@ def hybrid_catalog(conn: sqlite3.Connection, q: str = "") -> pd.DataFrame:
     params: List[object] = []
     if q:
         like = "%{}%".format(q.strip())
-        sql += " AND (h.name LIKE ? OR IFNULL(h.pedigree_raw,'') LIKE ? OR IFNULL(h.female_name,'') LIKE ? OR IFNULL(h.male_name,'') LIKE ?)"
+        sql += " AND (h.name LIKE ? OR IFNULL(h.pedigree_raw,'') LIKE ? OR IFNULL(h.female_name,'') LIKE ? OR IFNULL(h.male_name,'') LIKE ?"
         params.extend([like, like, like, like])
+        sold = _hybrids_sold_as(q)
+        if sold:
+            sql += " OR h.name IN ({})".format(",".join("?" * len(sold)))
+            params.extend(sold)
+        sql += ")"
     sql += " ORDER BY h.name"
-    return pd.read_sql_query(sql, conn, params=params)
+    df = pd.read_sql_query(sql, conn, params=params)
+    df.insert(1, "sold_as", df["name"].map(sold_as()).astype(object))
+    return df
 
 
 def distinct_values(conn: sqlite3.Connection, column: str) -> List[str]:
