@@ -16,7 +16,8 @@ import re
 import sqlite3
 from collections import Counter, defaultdict
 
-UNIT_UNCLEAR = "unit unclear, likely inches"
+from cornpedia.ingest.marks import UNIT_UNCLEAR
+
 CM = 2.54
 _LABEL = re.compile(r"(plant|ear) (?:height|ht)", re.I)
 _TRIAL = re.compile(r"\bPLTHT\s+[\d.]+\s+S", re.I)
@@ -48,12 +49,12 @@ def convert_inches(conn: sqlite3.Connection) -> Counter:
         said = any(re.search(r"\binch(?:es)?\b|\(in\.?\)", r[3], re.I) for r in plants)
         proven = any(2.3 < c / r[2] < 2.8 for r in plants for c in certified[iid, "plant_height"])
         form = iid in pioneer and any("to tassel tip" in r[3] for r in plants)
-        for row_id, _code, value, _text, env in rows:
+        for row_id, _code, value, text, env in rows:
             if said or proven or form:
                 conn.execute("UPDATE traits SET value_num = ?, value_text = ?, environment = NULL WHERE id = ?",
                              (round(value * CM, 1), f"{value * CM:.1f}", row_id))
                 done["height in inches converted to cm"] += 1
-            elif env is None:
+            elif env is None and "%g" % value in text:  # else it was converted already
                 conn.execute("UPDATE traits SET environment = ? WHERE id = ?", (UNIT_UNCLEAR, row_id))
                 done["height with an unclear unit marked"] += 1
     return done
