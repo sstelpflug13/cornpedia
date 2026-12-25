@@ -17,7 +17,8 @@ centimetres, percent lodged, and 1 to 9 scores where 9 is best. Pioneer prints
 from __future__ import annotations
 
 import re
-from difflib import get_close_matches
+from collections import Counter
+from difflib import SequenceMatcher, get_close_matches
 from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
 Word = Sequence  # left, width, bottom, confidence, text
@@ -63,14 +64,16 @@ BAYER = {
     "RTLP": ("root_lodging", "%", _SAME), "SDV": ("seedling_vigor", "score", _FLIP),
     "PHT": ("plant_height", "cm", _INCH), "EHT": ("ear_height", "cm", _INCH), "TWT": ("test_weight", "lb/bu", _SAME),
     "STG": ("stay_green", "score", _FLIP), "GSPP": ("brittle_snap", "%", _SAME), "GDU": ("gdu_pollen", "GDU", _SAME),
-    "SLK": ("gdu_silk", "GDU", _SAME), "DRP": ("dropped_ears", "%", _SAME), "FNSP": ("", "", _SAME), "SI": ("", "", _SAME),
+    "SLK": ("gdu_silk", "GDU", _SAME), "DRP": ("dropped_ears", "%", _SAME),
+    # Older tables head moisture "PTS": about 8 lower than percent moisture, and the base is not stated.
+    "MSTPTS": ("moisture_points", "points", _SAME), "FNSP": ("", "", _SAME), "SI": ("", "", _SAME),
 }
 # Lowest and highest value as Bayer prints it.
 _PRINTED = {"YLD": (40, 330), "MST": (5, 45), "TWT": (45, 67), "PHT": (55, 150), "EHT": (15, 80), "SDV": (1, 9), "STG": (1, 9)}
-_BAYER_NAMES = {"YLD_BE": "YLD", "YLD_B": "YLD", "YLD": "YLD", "MST": "MST", "STLP": "STLP", "STL%": "STLP", "STL": "STLP", "RTLP": "RTLP", "RTL": "RTLP", "RIL": "RTLP", "RIL%": "RTLP",
+_BAYER_NAMES = {"YLD_BE": "YLD", "YLD_B": "YLD", "YLD": "YLD", "MST": "MST", "STLP": "STLP", "STL%": "STLP", "STL": "STLP", "RTLP": "RTLP", "RTL": "RTLP", "RTILP": "RTLP", "RITLP": "RTLP", "RIL": "RTLP", "RIL%": "RTLP",
                 "DRP": "DRP", "FLSTD": "FNSP",
                 "RILP": "RTLP", "RTL%": "RTLP", "FNSP": "FNSP", "SDV": "SDV", "SV": "SDV", "PHT": "PHT", "EHT": "EHT",
-                "TWT": "TWT", "TST": "TWT", "STG": "STG", "SG": "STG", "GSPP": "GSPP", "GDU": "GDU", "SLK": "SLK", "SI": "SI"}
+                "TWT": "TWT", "TST": "TWT", "STG": "STG", "SG": "STG", "STGR": "STG", "TWIT": "TWT", "ELSTD": "FNSP", "NSP": "FNSP", "GSPP": "GSPP", "GDU": "GDU", "SLK": "SLK", "SI": "SI"}
 MYCOGEN = (
     (r"^yield", "yield", "bu/ac"), (r"^moisture", "moisture", "%"), (r"^stalk lodg", "stalk_lodging", "%"),
     (r"^root lodg", "root_lodging", "%"), (r"^adjusted test", "test_weight", "lb/bu"),
@@ -138,6 +141,9 @@ def _code(token: str, known: Iterable[str]) -> Optional[str]:
     return found[0] if found else None
 
 
+_SLOT = str.maketrans({"O": "0", "o": "0", "S": "5", "s": "5", "I": "1", "l": "1", "L": "1", "Z": "2"})
+
+
 def hybrid_name(token: str) -> str:
     """A hybrid's printed name with the usual misreadings undone; suffixes stay."""
     token = re.sub(r"[^A-Za-z0-9/-]", "", token).strip("-/")
@@ -145,10 +151,10 @@ def hybrid_name(token: str) -> str:
     if re.fullmatch(r"[Xx]?[OQo0-9]{1,3}[A-Z][O0-9]{3}[A-Z]{0,3}", token) or re.match(r"[Xx][O0]", token):
         token = re.sub(r"(?<=\d)O|O(?=\d)|(?<=X)O", "0", token.replace("x", "X"))
         token = re.sub(r"(?<=\d)O|O(?=\d)", "0", token)
-    elif re.match(r"P[OS0-9]{4}", token):
-        token = "P" + token[1:5].replace("O", "0").replace("S", "5") + token[5:]
-    elif re.match(r"\d\d[A-Z][O0-9lI]{2}", token):
-        token = token[:3] + token[3:5].replace("O", "0").replace("l", "1").replace("I", "1") + token[5:]
+    elif re.match(r"[Pp][OoSsIlLZ0-9]{4}", token) and re.search(r"\d", token):
+        token = "P" + token[1:5].translate(_SLOT) + token[5:]
+    elif re.match(r"\d\d[A-Z][OS0-9lI]{2}", token):
+        token = token[:3] + token[3:5].translate(_SLOT) + token[5:]
     elif re.match(r"DKC", token):
         head = re.match(r"DKC[S]?([O0-9SI]{2})-?([O0-9SI]{2})(.*)", token)
         if head:
@@ -185,11 +191,12 @@ _BLUP = re.compile(r"BL[UO][PFR]")
 _ERROR = re.compile(r"_*[S85s][EHFhe]_*$")
 
 
-def blup_table(lines: Sequence[Sequence[Word]], own: str) -> List[Result]:
+def blup_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[list] = None) -> List[Result]:
+    """Pioneer predictions with standard errors. ``table`` is "part.row"; every row name goes to ``rows``."""
     out: List[Result] = []
     columns: List[Tuple[float, tuple]] = []
     header: List[Tuple[float, str]] = []
-    reach, group, seen_own = 0.0, 0, False
+    reach, part_no, row_no = 0.0, 0, 0
     for line in lines:
         words = [w for w in line if str(w[4]).strip("_—-|")]
         found = []
@@ -217,7 +224,7 @@ def blup_table(lines: Sequence[Sequence[Word]], own: str) -> List[Result]:
             if len(set(names)) != len(names):
                 columns = []
             reach = 0.45 * min(gaps) if gaps else 0
-            group, seen_own, header = 0, False, []
+            part_no, row_no, header = part_no + 1, 0, []
             continue
         if found and len(found) >= len(words) - 2:
             header, columns = found, []
@@ -229,15 +236,16 @@ def blup_table(lines: Sequence[Sequence[Word]], own: str) -> List[Result]:
         if not name:
             continue
         mine = same_hybrid(name, own)
-        if mine:
-            group += 1
+        row_no += 1
+        if rows is not None:
+            rows.append((part_no, own if mine else name))
         cells = _place([w for w in words if w[0] > columns[0][0] - 1.2 * reach / 0.45], columns, reach)
         for code in {k[0] for k in cells if k[1] == "value"}:
             cell = cells[(code, "value")]
             value, error = tenths(cell), tenths(cells.get((code, "error"), ""))
             if value is not None:
                 clear = re.fullmatch(r"\d+\.\d", cell) and cell.sure >= 88
-                out.append(Result("blup", str(group), name, mine, code, value, error, None, "clear" if clear else ""))
+                out.append(Result("blup", f"{part_no}.{row_no}", name, mine, code, value, error, None, "clear" if clear else ""))
     return out
 
 
@@ -258,6 +266,8 @@ def settle(one: str, two: str, gap: str, low: float = 0, high: float = 2000) -> 
         if found is None:
             return None
         value, pointed = found
+        if not pointed and re.match(r"\W*0\d$", token or ""):  # "09" can only be 0.9
+            value, pointed = value / 10, True
         ways.append([value] if pointed else [value, value / 10, value / 100])
     fits = {(a, b) for a in ways[0] for b in ways[1] for d in ways[2]
             if low <= a <= high and low <= b <= high and abs(abs(a - b) - abs(d)) <= 0.101}
@@ -332,6 +342,7 @@ def selected_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[lis
     out: List[Result] = []
     columns, reach = [], 0.0
     rows = [] if rows is None else rows  # carried over when a comparison runs on to the next page
+    points = any(re.search(r"\bPTS\b", text_of(line)) for line in lines)
     for line in lines:
         words = [w for w in line if str(w[4]).strip("_—-|=")]
         codes = []
@@ -368,6 +379,8 @@ def selected_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[lis
                         proven[code] = pair
                 # A patent that prints a column twice moves every later one: moisture shows it.
                 shifted = any((number(r.get("MST") or "") or (15,))[0] > 100 and "." in r["MST"] for r in (first, second))
+                if points and "MST" in proven and max(proven["MST"]) < 13:
+                    proven["MSTPTS"] = proven.pop("MST")
                 for code, pair in ({} if shifted else proven).items():
                     for name, value, mine in ((own, pair[0], True), (b, pair[1], False)):
                         out.append(Result("selected", b, name, mine, code, value, None, None, "difference"))
@@ -403,9 +416,11 @@ def column_table(lines: Sequence[Sequence[Word]], own: str) -> List[Result]:
                 cells = _place(words[1:], [(x, k) for k, (x, _) in enumerate(names)], 0.5 * min(gaps))
                 for k, cell in cells.items():
                     value = number(cell)
-                    if value and value[1]:
+                    low, high = RANGE.get(code, (1, 0))
+                    # Yield, heights and the like are printed whole; a tenth of the number would be out of range.
+                    if value and (value[1] or low <= value[0] <= high and value[0] / 10 < low):
                         first = k == 0
-                        clear = "clear" if value[1] and cell.sure >= 88 else ""
+                        clear = "clear" if cell.sure >= 88 else ""
                         out.append(Result("columns", "", own if first else names[k][1], first, code, value[0], None, None, clear))
     return out
 
@@ -504,9 +519,43 @@ def _sides(pages: Dict[str, Dict[str, list]]) -> Dict[str, List[Tuple[str, list]
     return {"halves": halves, "whole": whole, "cut": cut}
 
 
+def _blocks(sequences: Dict[tuple, List[str]], own: str) -> Dict[tuple, str]:
+    """The comparison each row belongs to: the patented hybrid opens one, the hybrids under it share it.
+
+    The same rows repeat under every set of traits, so a part where a row was missed is lined up with
+    the order most parts agree on.
+    """
+    orders = Counter(tuple(names) for names in sequences.values() if own in names)
+    full: List[tuple] = []
+    for order, count in sorted(orders.items(), key=lambda o: (-o[1] * len(o[0]), o[0])):
+        close = any(SequenceMatcher(None, order, f, False).ratio() > 0.6 for f in full)
+        if not close and (count > 1 or not full):
+            full.append(order)
+    where: Dict[tuple, str] = {}
+    for key, names in sequences.items():
+        best = max(range(len(full)), key=lambda k: SequenceMatcher(None, names, full[k], False).ratio(), default=None)
+        if best is None:
+            continue
+        order, at = full[best], {}
+        if len(order) == len(names):
+            at = {i: i for i in range(len(names)) if names[i] == order[i]}
+        else:
+            for a, b, size in SequenceMatcher(None, names, order, False).get_matching_blocks():
+                at.update({a + k: b + k for k in range(size)})
+            for i, name in enumerate(names):  # a hybrid's two rows look alike when one is missing
+                if name == own and i + 1 < len(names) and i + 1 in at and at[i + 1] and order[at[i + 1] - 1] == own:
+                    at[i] = at[i + 1] - 1
+        for i, j in at.items():
+            group = order[:j + 1].count(own)
+            if group:
+                where[key + (i + 1,)] = f"{best + 1}.{group}"
+    return where
+
+
 def read_patent(pages: Dict[str, Dict[str, list]], own: str) -> Dict[str, List[Result]]:
     """Every table row as read from the half pages, the whole page, and the whole page cut in two."""
     found: Dict[str, List[Result]] = {}
+    sequences: Dict[tuple, List[str]] = {}
     for way, sheets in _sides(pages).items():
         rows: List[Result] = []
         other = old = ""
@@ -514,7 +563,10 @@ def read_patent(pages: Dict[str, Dict[str, list]], own: str) -> Dict[str, List[R
         for sheet, lines in sheets:
             said = "\n".join(text_of(x) for x in lines)
             if "BLUP" in said:
-                rows += [r._replace(table=sheet + r.table) for r in blup_table(lines, own)]
+                names: List[Tuple[int, str]] = []
+                rows += [r._replace(table=f"{way}/{sheet}/{r.table}") for r in blup_table(lines, own, names)]
+                for part, name in names:
+                    sequences.setdefault((way, sheet, part), []).append(name)
             if re.search(r"(?i)variety ?# ?[12]|hybrid comparison", said) or other and re.search(r"(?m)^.{0,8}Mean", said):
                 more, other = paired_table(lines, own, other)
                 rows += more
@@ -526,6 +578,19 @@ def read_patent(pages: Dict[str, Dict[str, list]], own: str) -> Dict[str, List[R
             if re.search(r"(?i)characteristic", said) and re.search(r"(?i)yield \(bu/|biomass \(", said):
                 rows += column_table(lines, own)
         found[way] = rows
+    where = _blocks(sequences, own)
+    for way, rows in found.items():
+        placed = []
+        for r in rows:
+            if r.layout == "blup":
+                _, sheet, spot = r.table.split("/")
+                part, row = map(int, spot.split("."))
+                block = where.get((way, sheet, part, row))
+                if block is None:
+                    continue
+                r = r._replace(table=block)
+            placed.append(r)
+        found[way] = placed
     return found
 
 
@@ -579,7 +644,7 @@ def agreed(readings: Dict[str, List[Result]], own: str) -> List[Trial]:
     spots: Dict[tuple, Dict[str, set]] = {}
     for way, rows in readings.items():
         for r in rows:
-            page = re.match(r"\d*", r.table).group() if r.layout == "blup" else ""
+            page = r.table if r.layout == "blup" else ""
             spots.setdefault((r.layout, page, names.get(r.entry, own) if not r.own else own, r.code), {}).setdefault(
                 "halves" if way == "halves" else "page", set()).add(r.printed)
     kept: Dict[tuple, Result] = {}
@@ -587,7 +652,7 @@ def agreed(readings: Dict[str, List[Result]], own: str) -> List[Trial]:
     for way in ("halves", "cut", "whole"):
         for r in readings.get(way, []):
             name = own if r.own else names[r.entry]
-            page = re.match(r"\d*", r.table).group() if r.layout == "blup" else ""
+            page = r.table if r.layout == "blup" else ""
             seen = spots[(r.layout, page, name, r.code)]
             twice = r.printed in seen.get("halves", ()) and r.printed in seen.get("page", ())
             if not (r.proof or twice):

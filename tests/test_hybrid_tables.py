@@ -1,6 +1,6 @@
 """Trial tables of hybrid patents: the four layouts and the common scale."""
 
-from cornpedia.ingest.hybrid_tables import (agreed, blup_table, common, hybrid_name, paired_table, same_hybrid,
+from cornpedia.ingest.hybrid_tables import (_blocks, agreed, blup_table, common, hybrid_name, paired_table, same_hybrid,
                                             selected_table, settle)
 from cornpedia.ingest.testcross import placed, ratio_trials
 
@@ -77,3 +77,15 @@ Experimental Hybrid 1 207.5 18.1     11.5 57.5 0.5     0.6 3.8     9.8     5.6""
     assert found[("DKC55-20RIB", "yield")].value == 209.6 and found[("DKC55-20RIB", "yield")].named
     assert found[("Experimental hybrid 1", "moisture")].own
     assert ("Control hybrid 1", "yield") not in found  # the ratio does not work out
+
+
+def test_a_missed_row_does_not_move_the_comparison():
+    whole = ["OWN", "P1", "P2", "OWN", "P3"]
+    parts = {("w", "1L", 1): whole, ("w", "1L", 2): whole, ("w", "1L", 3): ["P1", "P2", "OWN", "P3"], ("w", "1L", 4): ["OWN", "P1", "OWN", "P3"]}
+    where = _blocks(parts, "OWN")
+    assert [where[("w", "1L", 3, k)] for k in (1, 2, 3, 4)] == ["1.1", "1.1", "1.2", "1.2"]
+    assert [where[("w", "1L", 4, k)] for k in (1, 2, 3, 4)] == ["1.1", "1.1", "1.2", "1.2"]
+
+
+def test_a_leading_zero_is_a_tenth():
+    assert settle("09", "14", "-05", 0, 110) == (0.9, 1.4)
