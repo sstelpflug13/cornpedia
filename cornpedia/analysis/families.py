@@ -20,8 +20,8 @@ FREE = {"off-patent", "ex-pvp", "never-protected"}
 MATURITY = Trait("Relative maturity", "days", 60, 140)
 TRAITS: Dict[str, Trait] = {"maturity_rm": MATURITY, **PLANT, **EAR}
 # Split at random in two, a parent's progeny agree with each other in these traits (correlation
-# 0.47 to 0.73, company, pool and period taken out). Kernels per row, ear height, tassel branches and
-# kernel weight agree less (0.09 to 0.42), and maturity is chosen by the breeder.
+# 0.49 to 0.72, company, pool and period taken out). Kernels per row, ear height, tassel branches and
+# kernel weight agree less (0.08 to 0.44), and maturity is chosen by the breeder.
 PASSED_ON = ("plant_height", "days_to_pollen", "leaf_length", "leaf_width", "ear_length", "ear_diameter",
              "kernel_rows", "ear_weight", "cob_diameter")
 MIN_PROGENY = 5
