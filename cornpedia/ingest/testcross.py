@@ -35,6 +35,20 @@ def placed(text: str) -> List[list]:
             for line in text.split("\n") if line.strip()]
 
 
+def laid_out(lines: Sequence[Sequence[list]]) -> str:
+    """Words with their places on the page as text in which the columns still stand apart."""
+    out = []
+    for words in lines:
+        text, end = "", None
+        for x, width, *_, token in sorted(words):
+            letter = max(8.0, width / max(1, len(str(token))))
+            gap = 0 if end is None else x - end
+            text += " " * (0 if end is None else 1 if gap < 1.6 * letter else round(gap / 14)) + str(token)
+            end = x + width
+        out.append(" " * round(min((w[0] for w in words), default=0) / 14) + text)
+    return "\n".join(out)
+
+
 def _label(printed: str, line: str) -> tuple:
     printed = printed.strip()
     if re.search(r"(?i)hyb", printed):
@@ -76,7 +90,8 @@ def ratio_trials(readings: Sequence[str], line: str) -> List[Row]:
 def deviation_trials(readings: Sequence[str]) -> List[Row]:
     found = {}
     for text in readings:
-        own = re.search(r"Comparative Data for (CH[O0-9]+)", text)
+        own = re.search(r"Comparative Data for ([A-Z]{2}\s?[O0-9]{4,8}|\S*\d\S*?),? a Hybrid", text) \
+            or re.search(r"Comparative Data for (CH[O0-9]+)", text)
         if not own:
             continue
         for r in selected_table(placed(text), hybrid_name(own.group(1))):
@@ -304,6 +319,111 @@ def plain_rows(readings: Sequence[str], line: str) -> List[Row]:
     return out if any(r.own for r in out) else []
 
 
+_CROSS = re.compile(r"\W*([A-Z][A-Z0-9]{2,}(?:-\d+)?)\s*[xX]\s*([A-Z]{1,3}[0-9][A-Z0-9]*|\d{2,4}[A-Z]*)?(?=[\s.,\W])")
+
+
+def _spread(token: str, signed: bool) -> List[float]:
+    """What a printed number may have been: as read, or with a lost point put back."""
+    token = token.strip("|«=~()“”\"'’:").replace("—", "-").rstrip(".,:)")
+    whole = re.fullmatch(r"([+-]?)(\d{1,4}(?:[.,]\d{1,2})?)", token)
+    if not whole or signed is False and whole.group(1):
+        return []
+    size = float(whole.group(2).replace(",", "."))
+    sizes = [size] if re.search(r"[.,]", token) else [size, size / 10, size / 100]
+    return [-v for v in sizes] if whole.group(1) == "-" else sizes
+
+
+def _fits(tokens: Sequence[str], own: Optional[tuple]) -> Optional[tuple]:
+    """Yield, moisture and their ratio, or the differences from ``own``, if exactly one reading of them adds up."""
+    found = set()
+    for grain in _spread(tokens[0], own is not None):
+        if "." not in tokens[0] and grain != int(grain):
+            continue
+        for water in _spread(tokens[1], own is not None):
+            for ratio in _spread(tokens[2], own is not None):
+                one, two = (grain, water) if own is None else (own[0] - grain, own[1] - water)
+                if not (70 <= one <= 320 and 11 <= two <= 36):
+                    continue
+                miss = one / two - ratio if own is None else own[0] / own[1] - one / two - ratio
+                if abs(miss) <= (0.12 if own is None else 0.09):
+                    found.add((round(one, 1), round(two, 2)))
+    return found.pop() if len(found) == 1 else None
+
+
+def crosses(readings: Sequence[str], line: str) -> List[Row]:
+    """Holden's: a cross of the line, then "Compared to:" other crosses, printed as the line's cross less the other.
+
+    The parents of every hybrid are printed. Yield, moisture and their ratio must add up in each row;
+    lodging, heights and test weight count when two readings agree.
+    """
+    votes: Dict[tuple, Counter] = {}
+    rest: Dict[tuple, Dict[str, Counter]] = {}
+    for text in readings:
+        lines = text.split("\n")
+        own, mine = None, ""
+        inside = False
+        for i, raw in enumerate(lines):
+            if re.search(r"(?i)Y/M|a hybrid having|hybrids having|as one inbred", raw):
+                inside = True
+            found = _CROSS.match(raw)
+            sold = re.match(r"\W*P[il]oneer\s+(\d{4})", raw) if not found else None
+            if not inside or not found and not sold:
+                continue
+            tail = raw[(found or sold).end():]
+            if sold:
+                name = "P" + sold.group(1)
+            else:
+                male = found.group(2)
+                if not male or number(male) and not re.match(r"\s*[xX]", tail) and len(tail.split()) < 7:
+                    tail = raw[found.end(1):].lstrip().lstrip("xX")
+                    male = next((m.group(1) for later in lines[i + 1:i + 3]
+                                 if (m := re.match(r"[\W_]*(?:\w\s)?([A-Z]{2,3}\d+[A-Z0-9]*)\b", later))), "")
+                if not male:
+                    continue
+                name = hybrid_name(found.group(1)) + " x " + hybrid_name(male)
+            tokens = [t for t in re.sub(r"[«=~|_]|(?<=\d)[.,]?[—-]s:?|(?<=\d)(?=[-—+]\d)", " ", tail).split() if re.search(r"\d|^[—-]$|^O$", t)]
+            if len(tokens) < 3:
+                continue
+            first = _fits(tokens, None) if not re.match(r"[+-]", tokens[0]) else None
+            if first and line.upper() in name.upper():
+                own, mine, key = first, name, (name, "", *first)
+                base = tokens
+            elif own:
+                other = _fits(tokens, own)
+                if not other:
+                    continue
+                key = mine, name, *own, *other
+            else:
+                continue
+            votes.setdefault(key, Counter())[1] += 1
+            if len(tokens) >= 8:
+                for code, token, top in zip(("stalk_lodging", "root_lodging", "dropped_ears", "plant_height", "ear_height", "test_weight"),
+                                            tokens[3:9], base[3:9] if len(base) >= 9 or len(tokens) < 9 else ()):
+                    a, b = number(top.replace("O", "0")), number(token.replace("O", "0"))
+                    if a and b and not (code == "test_weight" and "." not in token):
+                        value = a[0] if key[1] == "" else round(a[0] - b[0], 1)
+                        rest.setdefault(key, {}).setdefault(code, Counter())[value] += 1
+    out, seen = [], set()
+    for key in votes:
+        entry, mine = (key[1], False) if key[1] else (key[0], True)
+        trial = f"{key[0]} at {key[2]:g} bu/ac"
+        grain, water = key[-2:]
+        if (trial, entry, grain) in seen:
+            continue
+        seen.add((trial, entry, grain))
+        out += [Row(trial, entry, mine, True, "yield", grain, "bu/ac", 0), Row(trial, entry, mine, True, "moisture", water, "%", 0)]
+        for code, counts in rest.get(key, {}).items():
+            value, n = counts.most_common(1)[0]
+            low, high = {"plant_height": (60, 145), "ear_height": (20, 75), "test_weight": (45, 65)}.get(code, (0, 60))
+            if n < 2 or not low <= value <= high:
+                continue
+            tall = code.endswith("height")  # printed in inches, though some headings say cm
+            out.append(Row(trial, entry, mine, True, code, round(value * 2.54, 1) if tall else value,
+                           "cm" if tall else "lb/bu" if code == "test_weight" else "%", 0))
+    return out if any(not r.own for r in out) else []
+
+
 def testcross(readings: Sequence[str], line: str) -> List[Row]:
     return (ratio_trials(readings, line) or deviation_trials(readings) or paired_hybrids(readings, line)
-            or commercial_columns(readings, line) or plain_rows(readings, line))
+            or commercial_columns(readings, line) or crosses(readings, line)
+            or plain_rows(readings, line))

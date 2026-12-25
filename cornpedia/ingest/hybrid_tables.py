@@ -65,15 +65,19 @@ BAYER = {
     "PHT": ("plant_height", "cm", _INCH), "EHT": ("ear_height", "cm", _INCH), "TWT": ("test_weight", "lb/bu", _SAME),
     "STG": ("stay_green", "score", _FLIP), "GSPP": ("brittle_snap", "%", _SAME), "GDU": ("gdu_pollen", "GDU", _SAME),
     "SLK": ("gdu_silk", "GDU", _SAME), "DRP": ("dropped_ears", "%", _SAME),
-    # Older tables head moisture "PTS": about 8 lower than percent moisture, and the base is not stated.
-    "MSTPTS": ("moisture_points", "points", _SAME), "FNSP": ("", "", _SAME), "SI": ("", "", _SAME),
+    # Older tables head a column "MST PTS" and call it moisture, but its values (about 8 to 12) rise with yield, and
+    # yield divided by them gives 19.6 on average, the usual percent moisture: it is yield per point of moisture.
+    "MSTPTS": ("yield_per_moisture", "bu/ac per %", _SAME), "YM": ("yield_per_moisture", "bu/ac per %", _SAME),
+    "FNSP": ("", "", _SAME), "SI": ("", "", _SAME),
 }
+# A head no trait is known for still takes up a column, so that its numbers do not land in the next one.
+_OTHER_HEAD = re.compile(r"(?!HYBRID|VARIET|ENTR|COMPAR|TABLE|SIG|LEGEND|DEV)[A-Z][A-Z0-9_%]{1,7}")
 # Lowest and highest value as Bayer prints it.
-_PRINTED = {"YLD": (40, 330), "MST": (5, 45), "TWT": (45, 67), "PHT": (55, 150), "EHT": (15, 80), "SDV": (1, 9), "STG": (1, 9)}
+_PRINTED = {"YLD": (40, 330), "MST": (5, 45), "YM": (4, 20), "TWT": (45, 67), "PHT": (55, 150), "EHT": (15, 80), "SDV": (1, 9), "STG": (1, 9)}
 _BAYER_NAMES = {"YLD_BE": "YLD", "YLD_B": "YLD", "YLD": "YLD", "MST": "MST", "STLP": "STLP", "STL%": "STLP", "STL": "STLP", "RTLP": "RTLP", "RTL": "RTLP", "RTILP": "RTLP", "RITLP": "RTLP", "RIL": "RTLP", "RIL%": "RTLP",
                 "DRP": "DRP", "FLSTD": "FNSP",
                 "RILP": "RTLP", "RTL%": "RTLP", "FNSP": "FNSP", "SDV": "SDV", "SV": "SDV", "PHT": "PHT", "EHT": "EHT",
-                "TWT": "TWT", "TST": "TWT", "STG": "STG", "SG": "STG", "STGR": "STG", "TWIT": "TWT", "ELSTD": "FNSP", "NSP": "FNSP", "GSPP": "GSPP", "GDU": "GDU", "SLK": "SLK", "SI": "SI"}
+                "TWT": "TWT", "TST": "TWT", "STG": "STG", "SG": "STG", "STGR": "STG", "TWIT": "TWT", "ELSTD": "FNSP", "NSP": "FNSP", "GSPP": "GSPP", "GDU": "GDU", "SLK": "SLK", "SI": "SI", "YM": "YM"}
 MYCOGEN = (
     (r"^yield", "yield", "bu/ac"), (r"^moisture", "moisture", "%"), (r"^stalk lodg", "stalk_lodging", "%"),
     (r"^root lodg", "root_lodging", "%"), (r"^adjusted test", "test_weight", "lb/bu"),
@@ -344,7 +348,7 @@ def paired_table(lines: Sequence[Sequence[Word]], own: str, other: str = "") -> 
 def selected_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[list] = None) -> List[Result]:
     """Bayer: a trait counts only when the printed deviation is the difference."""
     out: List[Result] = []
-    columns, reach, every = [], 0.0, False
+    columns, reach, every, headed = [], 0.0, False, False
 
     def cells(words: Sequence[Word]) -> Dict[object, str]:
         numbers = [w for w in words if number(str(w[4])) is not None]
@@ -361,7 +365,22 @@ def selected_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[lis
             token = re.sub(r"[^A-Z%_]", "", str(w[4]).upper()).strip("_")
             if token in _BAYER_NAMES and str(w[4]).upper() == str(w[4]):
                 codes.append((middle(w), _BAYER_NAMES[token]))
-        if len(codes) >= 4:
+            elif _OTHER_HEAD.fullmatch(str(w[4])) and not re.search(r"\d{2}", str(w[4])):
+                codes.append((middle(w), f"?{len(codes)}"))
+        known = [c for _, c in codes if c[0] != "?"]
+        if columns and headed and codes and len(codes) == sum(bool(re.search(r"[A-Z%]", str(w[4]))) for w in words[1:]) \
+                and not any(number(str(w[4])) for w in words):
+            # Heads on two lines: a trait on the second one stands between those of the first.
+            for x, code in codes:
+                if code[0] != "?" and code not in {c for _, c in columns} \
+                        and all(abs(x - at) > 0.5 * reach for at, _ in columns):
+                    columns = sorted(columns + [(x, code)])
+            gaps = [b[0] - a[0] for a, b in zip(columns, columns[1:])]
+            reach, every, headed = 0.5 * min(gaps), False, False
+            continue
+        headed = False
+        if len(known) >= 4:
+            headed = True
             whole = [str(w[4]) for w in words if re.search(r"[A-Z]{2}", str(w[4]))]
             every = len(whole) == len(codes)
             if len({c for _, c in codes}) == len(codes):
@@ -380,7 +399,7 @@ def selected_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[lis
                     (a, first), (b, second) = (b, second), (a, first)
                 proven = {}
                 for _, code in columns:
-                    if not BAYER[code][0]:
+                    if code[0] == "?" or not BAYER[code][0]:
                         continue
                     if code in ("GDU", "SLK"):
                         x, y, d = (number(r.get(code, "")) for r in (first, second, dev))

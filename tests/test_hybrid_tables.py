@@ -2,7 +2,7 @@
 
 from cornpedia.ingest.hybrid_tables import (_blocks, agreed, blup_table, common, hybrid_name, paired_table, same_hybrid,
                                             selected_table, settle)
-from cornpedia.ingest.testcross import placed, plain_rows, ratio_trials
+from cornpedia.ingest.testcross import crosses, deviation_trials, placed, plain_rows, ratio_trials
 
 
 def rows(text):
@@ -107,3 +107,25 @@ def test_ratio_before_moisture_is_not_taken_for_moisture():
     BHH069 232.5 10.9 218 0.0 56.5"""
     water = [r.value for r in plain_rows([page, page], "BHH069") if r.trait == "moisture"]
     assert water == [20.3, 21.8]
+
+
+def test_a_cross_is_compared_with_other_crosses_by_difference():
+    page = """Comparative Data for a Hybrid Having LH249
+    as One Inbred Parent
+    LH249 X LH273 193 17.4 11.04 3 2 0 114
+    LH236 X LH273 1 -2.6 1.49 -1 -1 0 3
+    LH245 X LH279 -9 -0.7 0.96 -2 0 0 9"""
+    rows = {(r.entry, r.trait): r.value for r in crosses([page, page], "LH249")}
+    assert rows[("LH249 x LH273", "yield")] == 193
+    assert (rows[("LH236 x LH273", "yield")], rows[("LH236 x LH273", "moisture")]) == (192, 20.0)
+    assert ("LH245 x LH279", "yield") not in rows  # its ratio does not add up
+
+
+def test_an_unknown_head_keeps_its_column():
+    page = """Comparative Data for NB4101, a Hybrid Having I226276 as One Inbred Parent
+    Compared YLD ZZQ STLP RTLP PHT
+    NB4101 171.05 8.54 3.36 1.54 95.6
+    DKC40-56 168.38 8.30 2.46 1.34 96.9
+    Dev. 2.67 0.24 0.9 0.2 -1.3"""
+    rows = {(r.entry, r.trait): r.value for r in deviation_trials([page])}
+    assert rows[("NB4101", "stalk_lodging")] == 3.36 and rows[("DKC40-56", "yield")] == 168.38
