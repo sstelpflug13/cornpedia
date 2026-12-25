@@ -1,0 +1,29 @@
+source_ref,line,trait,value,mark,reason
+PVP200000290,22DHQ3,cob_diameter,,"doubtful, could not be confirmed",The page prints 40.5 mm for both the cob and the ear; the patent gives 24.0 mm for the cob
+PVP200400302,NP2460,leaf_length,,"doubtful, could not be confirmed","Three different measures all read 40; the patent gives 75.1 cm, 113.8 g, 6.9 mm and 22.9 g"
+PVP200400302,NP2460,ear_diameter,,"doubtful, could not be confirmed","Three different measures all read 40; the patent gives 75.1 cm, 113.8 g, 6.9 mm and 22.9 g"
+PVP200400302,NP2460,ear_weight,,"doubtful, could not be confirmed","Three different measures all read 40; the patent gives 75.1 cm, 113.8 g, 6.9 mm and 22.9 g"
+PVP200400302,NP2460,kernel_width,,"doubtful, could not be confirmed","Three different measures all read 40; the patent gives 75.1 cm, 113.8 g, 6.9 mm and 22.9 g"
+PVP200400302,NP2460,kernel_weight_100,,"doubtful, could not be confirmed","Three different measures all read 40; the patent gives 75.1 cm, 113.8 g, 6.9 mm and 22.9 g"
+PVP201600253,PH251H,kernel_rows,,"doubtful, could not be confirmed",Read as 8; the patent gives 14.8
+PVP200900353,PH13GH,cob_diameter,1.98,,Certificate page: 19.8 mm cob diameter
+PVP201600228,PH17TB,ear_diameter,,"doubtful, could not be confirmed",Read as 20 mm around a cob of 23.6 mm; the patent gives 36.7 mm
+PVP200900205,PHHAR,ear_length,17.1,,Certificate page: 17.1 cm ear length
+PVP200900359,PHV9Z,ear_length,14.0,,Certificate page: 14.0 cm ear length
+PVP200900449,PH11SN,shank_length,,"doubtful, could not be confirmed",Read as 1 cm; the patent gives 8.0 cm
+PVP201500101,CV163018,shank_length,,"doubtful, could not be confirmed",The reading ran the certificate's columns together
+PVP201500101,CV163018,ear_diameter,,"doubtful, could not be confirmed",The reading ran the certificate's columns together
+PVP201000249,CV986779,tassel_peduncle_length,,"doubtful, could not be confirmed",1 cm on the page; the patent gives 10.3 cm
+US12805471,DWID3721,days_to_silk,,"doubtful, could not be confirmed","45 days with 1,351 heat units, and 77 days to pollen: the two do not fit"
+US10785939,BHH069,shank_length,,"doubtful, could not be confirmed","1.5 cm printed, a tenth of its sister lines"
+US6040506,HX621,slb,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6040506,HX621,nlb,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6040506,HX621,southern_rust,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6040506,HX621,mdmv,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6040507,HX622,slb,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6040507,HX622,nlb,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6040507,HX622,southern_rust,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6040507,HX622,mdmv,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6043416,HX740,slb,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6043416,HX740,nlb,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"
+US6043416,HX740,mdmv,,rated on another scale,"The patent rates 1 = susceptible, 2 = resistant"

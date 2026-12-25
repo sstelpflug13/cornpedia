@@ -217,7 +217,8 @@ elif panel == "Measured traits":
         st.caption(
             "The yellow dot is this line. The bar holds the middle 90% of lines on file and the tick is "
             "the median. In ratings, 9 is the most resistant. Lines were grown in different trials, "
-            "so read small differences lightly."
+            "so read small differences lightly. Where the line's patent and certificate disagree, the second "
+            "value is printed underneath and never averaged in."
         )
     if in_hybrids:
         st.subheader("Its test hybrids")
@@ -234,7 +235,8 @@ elif panel == "Measured traits":
     tr = traits_for(conn, rec["id"])
     if not tr.empty:
         with st.expander("Every number read from its documents ({:,})".format(len(tr))):
-            st.caption("Some belong to a check line or repeat across patents. Where they conflict, no value is shown above.")
+            st.caption("Some belong to a check line or repeat across patents. Where they conflict, no value is shown above. "
+                       "The environment column says why a number is left out of the ranking.")
             theme.table(tr)
 
 elif panel == "G2F trials":

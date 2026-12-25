@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 
 from cornpedia.ingest.patent_tables import COMBINING, agreed, combining_ability, hybrid_trials, line_traits, number
-from cornpedia.ingest.trait_repair import IN_HYBRIDS
+from cornpedia.ingest.marks import DOUBTFUL, FROM_PLANTING, IN_HYBRIDS
 from scripts.ingest_patent_tables import CSV_PATH, TRAITS, load
 
 TABLE = """TABLE 1
@@ -133,4 +133,4 @@ def test_the_list_is_clean():
     keys = [(r["patent"], r["line"], r["trait"], r["environment"]) for r in rows]
     assert len(keys) == len(set(keys))
     assert {r["trait"] for r in rows} <= set(TRAITS)
-    assert {r["environment"] for r in rows} <= {"", IN_HYBRIDS, COMBINING}
+    assert {r["environment"] for r in rows} <= {"", IN_HYBRIDS, COMBINING, FROM_PLANTING, DOUBTFUL}
