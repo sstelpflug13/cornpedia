@@ -11,10 +11,12 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import require_conn
+from cornpedia.hybrid_trials import comparisons_of, on_file, ranks_of
 from cornpedia.parent_roles import VERDICTS, infer_roles
 from cornpedia.product_names import names_for, source_link
 from cornpedia.queries import get_hybrid, get_inbred, hybrid_catalog
 from cornpedia.viz.family_tree import build_ancestor_tree, render_zoomable_tree
+from cornpedia.viz.measured import ranks_html
 
 theme.apply("Hybrid · Cornpedia")
 conn = require_conn()
@@ -73,6 +75,21 @@ if rec.get("female_slug") and b1.button("Open {}".format(fem), width="stretch"):
     theme.open_inbred(rec["female_slug"])
 if rec.get("male_slug") and b2.button("Open {}".format(male), width="stretch"):
     theme.open_inbred(rec["male_slug"])
+
+if on_file(conn):
+    placed, printed = ranks_of(conn, rec["name"]), comparisons_of(conn, hybrid=rec["name"])
+    if placed or not printed.empty:
+        st.subheader("In patent trials")
+    if placed:
+        st.markdown(ranks_html(placed), unsafe_allow_html=True)
+        st.caption("Estimates against the company's other hybrids, worked out through the check hybrids their patents share. The dot is "
+                   "this hybrid, the bar holds the middle 90% and the tick is the median. Later hybrids tend to yield more, so "
+                   "read yield beside moisture.")
+    if not printed.empty:
+        with st.expander("The printed comparisons"):
+            theme.table(printed)
+            st.caption("Hybrids with the same comparison number were grown side by side. Ratings run 1 to 9 with 9 best and heights "
+                       "are in cm, whichever way the patent printed them.")
 
 st.subheader("Parents' family trees")
 depth = st.slider("Generations back", 2, 6, 4, key="hyb_depth")

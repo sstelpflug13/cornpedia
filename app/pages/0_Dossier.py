@@ -35,6 +35,7 @@ from cornpedia.viz.family_tree import (
     render_zoomable_tree,
     tree_nodes,
 )
+from cornpedia.hybrid_trials import comparisons_of, on_file
 from cornpedia.viz.measured import hybrids_html, measured_html
 from cornpedia.viz.timeline import protection_timeline
 
@@ -210,7 +211,7 @@ elif panel == "Measured traits":
     measured = cached_measured()
     profile, in_hybrids = measured.profile(rec["id"]), measured.in_hybrids(rec["id"])
     ability = measured.combining_ability(rec["id"])
-    if not (profile or in_hybrids or ability):
+    if not (profile or in_hybrids or ability or on_file(conn) and not comparisons_of(conn, line=rec["display_name"]).empty):
         st.info("No patent or certificate on file gives a usable measurement for this line.")
     if profile:
         st.markdown(measured_html(profile), unsafe_allow_html=True)
@@ -223,6 +224,11 @@ elif panel == "Measured traits":
         st.subheader("Its test hybrids")
         st.markdown(hybrids_html(in_hybrids), unsafe_allow_html=True)
         st.caption("Printed in its patent. Other patents used other trials, so these do not compare across lines.")
+    crossed = comparisons_of(conn, line=rec["display_name"]) if on_file(conn) else None
+    if crossed is not None and not crossed.empty:
+        with st.expander("Its hybrids beside other hybrids, as printed in its patent"):
+            theme.table(crossed.drop(columns="patent"))
+            st.caption("Hybrids with the same comparison number were grown side by side. Many patents name them only by number.")
     if ability:
         st.subheader("General combining ability")
         st.markdown(hybrids_html(ability, signed=True), unsafe_allow_html=True)
