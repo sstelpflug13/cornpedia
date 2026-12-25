@@ -46,6 +46,13 @@ MISREAD = (
 )
 _MISREAD = [(codes.split(), re.compile(pattern), why) for codes, pattern, why in MISREAD]
 
+# Patents whose only table describes other lines, read page by page: the Bt11 field corn lines sit
+# in patents that tabulate the sweet corn line R327H and its sisters, and 366C beside 291B.
+NOT_THEIRS = {
+    ("US6573438", "2044BT"), ("US6437223", "2070BT"), ("US6329575", "2227BT"), ("US6399860", "2184Bt"),
+    ("US6222104", "NP948"), ("US7041884", "366C"),
+}
+
 HYBRID_ROWS = ("moisture", "test_weight", "root_lodging", "stalk_lodging", "dropped_ears")
 TWO_TABLES = re.compile(r"^(?:Internode Length|Peduncle Length|Shank Length|Cob Diameter)")
 SAME_LABEL = ("plant_height", "ear_height", "internode_length", "cob_diameter", "shank_length", "tassel_peduncle_length",
@@ -294,7 +301,9 @@ def _one_pass(conn: sqlite3.Connection) -> Counter:
     told_apart = {(r.line, r.code) for r in others if r.kind == "utility_patent_table"}
     every = [r for rows in patents.values() for r in rows] + others
     for row in every:
-        if row.environment == SEVERAL_LINES and (row.line, row.code) in told_apart:
+        if row.kind == "utility_patent" and (row.ref, names.get(row.line)) in NOT_THEIRS:
+            row.set("removed: the table describes another line", delete=True)
+        elif row.environment == SEVERAL_LINES and (row.line, row.code) in told_apart:
             row.set("removed: the line's own table has since been read", delete=True)
     for row in every:
         found = looked_up.get((row.ref, names.get(row.line), row.code), {})

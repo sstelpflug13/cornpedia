@@ -1,5 +1,8 @@
 """Patents that describe several lines: each line gets only the table that names it."""
 
+import sqlite3
+
+from scripts.ingest_patent_tables import drop_unlisted
 from scripts.read_many_line_patents import page_lines, plain, read_patent
 
 KNOWN = {plain(n): n for n in ("WKBC5", "2MA22", "01CSI2", "FBPN", "RQAA8", "BB208")}
@@ -68,3 +71,16 @@ def test_form_in_millimetres_and_ranges():
 
 def test_a_table_row_is_one_line():
     assert page_lines(b"<table><tr><td>Ear\n length</td><td>14 cm</td></tr></table>") == ["Ear length | 14 cm"]
+
+
+def test_a_value_taken_off_the_list_leaves_the_database():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE inbreds (id INTEGER, display_name TEXT)")
+    conn.execute("INSERT INTO inbreds VALUES (1, 'BB208')")
+    conn.execute("CREATE TABLE traits (id INTEGER PRIMARY KEY, inbred_id, trait_code, environment, source_kind, source_ref)")
+    conn.executemany("INSERT INTO traits (inbred_id, trait_code, source_kind, source_ref) VALUES (1, 'ear_length', ?, ?)", [
+        ("utility_patent_table", "US1"), ("utility_patent_table", "US2"), ("utility_patent", "US2")])
+    listed = [{"patent": "1", "line": "BB208", "trait": "ear_length", "environment": ""}]
+    assert drop_unlisted(conn, listed) == 1
+    assert conn.execute("SELECT source_kind, source_ref FROM traits ORDER BY id").fetchall() == [
+        ("utility_patent_table", "US1"), ("utility_patent", "US2")]

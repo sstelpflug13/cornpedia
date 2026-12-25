@@ -107,10 +107,23 @@ def load(conn: sqlite3.Connection, rows) -> dict:
     return count
 
 
+def drop_unlisted(conn: sqlite3.Connection, rows) -> int:
+    """Remove values that are no longer on the list, such as a table now credited to another patent."""
+    listed = {("US" + r["patent"], r["line"], r["trait"], r["environment"]) for r in rows}
+    on_file = conn.execute(
+        """SELECT t.id, t.source_ref, i.display_name, t.trait_code, IFNULL(t.environment, '')
+           FROM traits t JOIN inbreds i ON i.id = t.inbred_id WHERE t.source_kind = ?""", (KIND,)).fetchall()
+    gone = [(row[0],) for row in on_file if tuple(row)[1:] not in listed]
+    conn.executemany("DELETE FROM traits WHERE id = ?", gone)
+    conn.commit()
+    return len(gone)
+
+
 def main() -> None:
     conn = sqlite3.connect(DB_PATH)
     with open(CSV_PATH, newline="") as f:
-        print(load(conn, csv.DictReader(f)))
+        rows = list(csv.DictReader(f))
+    print(load(conn, rows), "no longer listed, removed:", drop_unlisted(conn, rows))
     conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
 

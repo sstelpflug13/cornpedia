@@ -10,7 +10,7 @@ from cornpedia.config import DB_PATH
 from cornpedia.ingest.day_counts import FROM_PLANTING as PLANTING
 from cornpedia.ingest.day_counts import UNCLEAR, start_of_count
 from cornpedia.ingest.marks import DOUBTFUL, FROM_PLANTING, IN_HYBRIDS, NOT_RANKED, START_UNCLEAR
-from cornpedia.ingest.trait_checks import SETTLED, check_traits
+from cornpedia.ingest.trait_checks import NOT_THEIRS, SETTLED, check_traits
 from cornpedia.ingest.trait_repair import repair_traits
 from cornpedia.viz.measured import measured_html
 
@@ -113,3 +113,14 @@ def test_ratings_need_four_points_to_be_far_apart():
     assert not far_apart("gls", 5, 8, 2, 8)
     assert far_apart("gls", 4, 8, 2, 8)
     assert far_apart("plant_height", 150, 215, 140, 260)
+
+
+def test_lines_no_longer_carry_another_lines_table(conn):
+    # R327H is 207.0 cm tall in the one table that five Bt11 field corn patents and three sister patents share.
+    for ref, line in NOT_THEIRS:
+        assert not conn.execute(
+            "SELECT 1 FROM traits t JOIN inbreds i ON i.id = t.inbred_id "
+            "WHERE source_kind = 'utility_patent' AND source_ref = ? AND display_name = ?", (ref, line)).fetchall()
+    tall = Measured.from_conn(conn).values["line", "plant_height"]
+    names = dict(conn.execute("SELECT display_name, id FROM inbreds WHERE is_stub = 0"))
+    assert [tall[names[n]] for n in ("R327H", "R372H", "R412H", "R660H")] == [207.0, 199.7, 144.0, 174.8]
