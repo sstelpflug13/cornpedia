@@ -37,3 +37,11 @@ def test_fbll_reaches_both_companies(told):
 def test_family_of_b73_counts_the_lines_it_lights(told):
     family = next(t for t in told[1] if "B73" in t["title"])["steps"][-1]
     assert "{:,} lines descend".format(len(family[1]) - 1) in family[0]
+
+
+def test_tassel_story_counts_the_lines_it_lights(told):
+    steps = next(t for t in told[1] if t["title"].startswith("Tassels"))["steps"]
+    assert len(steps) == 4
+    for text, ids in steps:
+        ss, nss = (int(n) for n in text.split("from ")[1].split(" lines")[0].split(" and "))
+        assert ss + nss == len(set(ids)) and min(ss, nss) >= 15

@@ -128,6 +128,9 @@ table.cmp th, table.cmp td { text-align: left; padding: 9px 13px; border: 0;
 table.cmp thead th { font: 400 21px "Young Serif", Georgia, serif; font-variant-numeric: lining-nums; }
 table.cmp tbody th { color: var(--soft); font-weight: 400; white-space: nowrap; width: 12rem; }
 
+table.cmp-small thead th { font: 500 15px Figtree, sans-serif; color: var(--soft); }
+table.cmp-small b { font-weight: 600; }
+
 .ear-photo { display: block; color: var(--soft) !important; font-size: 14px; }
 .ear-photo img { display: block; max-width: 100%; max-height: 150px; border-radius: 10px; margin-bottom: 6px;
   }
@@ -268,6 +271,7 @@ NAV = (
     ("Company_Flow", "Company flow"),
 )
 MORE = (
+    ("Trait_Trends", "Trait trends"),
     ("Related", "How related"),
     ("Compare", "Compare"),
     ("Founders", "Founders"),
