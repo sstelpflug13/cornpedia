@@ -96,3 +96,9 @@ def test_dekalb_heads_printed_over_their_units():
     assert got["CH892646", "yield"] == 177.88 and got["DKC41-64", "test_weight"] == 57.75
     assert got["CH892646", "yield_per_moisture"] == 9.34  # headed moisture points, but far too low for moisture
     assert got["DKC41-64", "root_lodging"] == 1.04 and got["DKC41-64", "plant_height"] == round(91.56 * 2.54, 2)
+
+
+def test_a_test_weight_far_from_its_trial_is_a_misreading():
+    rows = from_inbred_patent("1", "CB1", "Limagrain", [
+        Row("t", h, h == "own", False, "test_weight", v, "lb/bu", 0) for h, v in (("own", 53.6), ("a", 63.0), ("b", 54.8), ("c", 53.5))])
+    assert {r["hybrid"]: r.get("test_weight") for r in rows if "test_weight" in r} == {"own": "53.6", "b": "54.8", "c": "53.5"}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from statistics import median
 from typing import Dict, Iterable, List, Optional, Sequence
 
 from cornpedia.ingest.hybrid_tables import Trial
@@ -68,10 +69,23 @@ def _lines(source: str, patent: str, subject: str, cells: Iterable[tuple]) -> Li
         row.setdefault(trait, "%g" % value)
         if locations and locations > (row["locations"] or 0):
             row["locations"] = locations
+    _drop_odd_weights(rows)
     beside = defaultdict(int)
     for comparison, _ in rows:
         beside[comparison] += 1
     return [r for (comparison, _), r in rows.items() if beside[comparison] > 1]  # a value alone compares with nothing
+
+
+def _drop_odd_weights(rows: Dict[tuple, dict]) -> None:
+    """Hybrids in one trial differ by a few pounds of test weight; a 63 among 54s is a misread 53, which no arithmetic shows."""
+    groups = defaultdict(list)
+    for (comparison, _), row in rows.items():
+        if "test_weight" in row:
+            groups[comparison].append(row)
+    for group in groups.values():
+        middle = median(float(r["test_weight"]) for r in group)
+        for row in [r for r in group if abs(float(r["test_weight"]) - middle) > (4 if len(group) > 2 else 3.5)]:
+            del row["test_weight"]
 
 
 def from_hybrid_patent(patent: str, name: str, company: str, trials: Sequence[Trial]) -> List[dict]:
