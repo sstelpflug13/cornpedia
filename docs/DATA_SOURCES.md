@@ -10,6 +10,7 @@ Cornpedia is field-corn only. Sweet corn and popcorn are dropped at ingest.
 | USDA-AMS PVP Application Status Report | Official PVP applications / certificates | File dated **2026-06-03** | 3,114 **field corn** rows; 143 pending; newest issued **2026-04-03** |
 | USPTO utility patents via FreePatentsOnline | Quantitative traits + claims | Cached HTML under `data/public/patents/` | Prioritized by disclosed hybrid count, then remaining patent numbers |
 | Public founder catalog | B73, Mo17, Oh43, A632… | Curated | Completes ancestry walks; GRIN PI numbers stored as aliases |
+| Product names (`data/curated/product_names.csv`) | Links a name a hybrid was sold or registered under to its breeder's code, and so to its patent and parents | Collected **2026-12-25** | USDA and OECD seed certification lists (codes printed as synonyms) and the EU plant variety office register (breeder's reference). 154 patented hybrids, nearly all Pioneer. Bayer's CH codes are on none of these lists |
 
 ## Not comprehensively live (and why)
 

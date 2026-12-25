@@ -11,14 +11,24 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import require_conn
+from cornpedia.product_names import decode, source_link
 from cornpedia.queries import hybrid_catalog
 
 theme.apply("Hybrids · Cornpedia")
 conn = require_conn()
 st.title("Hybrids")
 
-q = st.text_input("Search by hybrid, parent or pedigree")
+q = st.text_input("Search by product name (P1197), hybrid, parent or pedigree")
 df = hybrid_catalog(conn, q=q)
+how, records = decode(q)
+if how == "other version":
+    st.info("{} is not on the public lists, but these versions of it are. Trait versions usually share one hybrid, "
+            "though some do not, so check before relying on it.".format(q.strip().upper()))
+for product, code, hybrid in sorted({(r["product"], r["code"], r["hybrid"]) for r in records}):
+    links = ", ".join("[{}]({})".format(*source_link(r)) for r in records
+                      if (r["product"], r["code"]) == (product, code))
+    st.markdown("**{}** is {} ({}){}".format(
+        product, code, links, "" if hybrid else ". No US hybrid patent on file here has that code."))
 n_pat = int((df["patent_no"].fillna("") != "").sum()) if not df.empty else 0
 st.caption("{:,} commercial hybrids, {:,} with a patent number. Select a row to open the hybrid or a parent. "
            "Test crosses from the G2F trials are left out.".format(len(df), n_pat))

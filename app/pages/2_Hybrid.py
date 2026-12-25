@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import require_conn
+from cornpedia.product_names import names_for, source_link
 from cornpedia.queries import get_hybrid, get_inbred, hybrid_catalog
 from cornpedia.viz.family_tree import build_ancestor_tree, render_zoomable_tree
 
@@ -46,6 +47,12 @@ st.caption(" · ".join(filter(None, [
     if rec.get("term_ends") and not rec.get("expiration_date") else None,
     rec.get("patent_no"),
 ])))
+sold = {}
+for r in names_for(rec["name"]):
+    sold.setdefault(r["product"], []).append("[{}]({})".format(*source_link(r)))
+if sold:
+    st.markdown("**Sold or registered as** " + "; ".join(
+        "{} ({})".format(product, ", ".join(links)) for product, links in sorted(sold.items())))
 p1, p2, p3 = st.columns(3)
 fem = rec.get("female_name") or "—"
 male = rec.get("male_name") or "—"
