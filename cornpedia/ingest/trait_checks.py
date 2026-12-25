@@ -291,7 +291,11 @@ def _one_pass(conn: sqlite3.Connection) -> Counter:
         elif row.kind == "pvp" and not row.text.startswith("PVP certificate"):
             certificate_row(row)
     looked_up = settled()
+    told_apart = {(r.line, r.code) for r in others if r.kind == "utility_patent_table"}
     every = [r for rows in patents.values() for r in rows] + others
+    for row in every:
+        if row.environment == SEVERAL_LINES and (row.line, row.code) in told_apart:
+            row.set("removed: the line's own table has since been read", delete=True)
     for row in every:
         found = looked_up.get((row.ref, names.get(row.line), row.code), {})
         if found.get("value") and not row.changes.get("delete"):
