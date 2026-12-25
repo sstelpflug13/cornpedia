@@ -1,0 +1,79 @@
+"""Trial tables of hybrid patents: the four layouts and the common scale."""
+
+from cornpedia.ingest.hybrid_tables import (agreed, blup_table, common, hybrid_name, paired_table, same_hybrid,
+                                            selected_table, settle)
+from cornpedia.ingest.testcross import placed, ratio_trials
+
+
+def rows(text):
+    return placed(text)
+
+
+def test_scales_run_the_same_way():
+    assert common("SDV", "10 minus", 3.0) == 7.0      # Bayer: 1 is best
+    assert common("STLPCN", "100 minus", 96.0) == 4.0  # Pioneer: percent not lodged
+    assert common("PHT", "inches", 100.0) == 254.0
+    assert common("GDUSHD", "times 10", 131.8) == 1318.0
+
+
+def test_names():
+    assert hybrid_name("PO825") == "P0825"
+    assert hybrid_name("DKCS5-12") == "DKC55-12"
+    assert hybrid_name("34FO7") == "34F07"
+    assert same_hybrid("XO8H824", "X08H824") and not same_hybrid("X08H825", "X08H824")
+
+
+def test_lost_decimal_points_need_one_answer():
+    assert settle("105", "106", "-01", 5, 45) == (10.5, 10.6)
+    assert settle("20.0", "19.6", "9.9") is None
+
+
+def test_bayer_rows_need_the_deviation():
+    table = rows("""HYBRID       YLD     MST     STLP    PHT     EHT     SDV
+CH565013     206.7   10.5    5.9     92.6    41.5    3.7
+DKC54-53     195.1   10.6    7.9     93.3    41.0    4.2
+Deviation    11.6    -0.1    -2.0    -0.7    9.9     -0.5""")
+    found = {(r.entry, r.code): r.printed for r in selected_table(table, "CH565013")}
+    assert found[("DKC54-53", "YLD")] == 195.1
+    assert ("DKC54-53", "EHT") not in found  # 41.5 - 41.0 is not 9.9
+
+
+def test_paired_report_keeps_locations():
+    table = rows("""Variety #1: X7H292
+Variety #2: 33H25
+          YIELD    GLFSPT   MST
+          BU/A     SCORE    PCT
+Stat      ABS      ABS      ABS
+Mean1     207.0    4.3      20.0
+Mean2     209.7    5.0      19.6
+Locs      73       4        73
+Diff      -2.7     -0.8     -0.3""")
+    found, other = paired_table(table, "X7H292")
+    assert other == "33H25"
+    assert ("33H25", "YIELD", 209.7, 73) in {(r.entry, r.code, r.printed, r.locations) for r in found}
+
+
+def test_blup_needs_two_readings_or_a_clear_one():
+    text = """             PLTHT          MST
+             BLUP    SE     BLUP    SE
+X08H824      98.3    0.6    19.0    0.2
+P0909        102.3   0.4    208     0.1"""
+    one = blup_table(rows(text), "X08H824")
+    for line in one:
+        assert line.layout == "blup"
+    trials = {(t.entry, t.trait): t for t in agreed({"halves": one}, "X08H824")}
+    assert trials[("P0909", "plant_height")].value == 259.84
+    assert ("P0909", "moisture") not in trials
+    trials = {(t.entry, t.trait): t for t in agreed({"halves": one, "cut": one}, "X08H824")}
+    assert trials[("P0909", "moisture")].value == 20.8
+
+
+def test_testcross_rows_prove_themselves():
+    text = """Overall comparisons: Year 1, field trials, 25 reps
+DKC55-20RIB          209.6 17.0    12.3 55.7 0.2     4.2 4.1      9.5     4.7
+Control Hybrid 1        198.4 18.0    15.2 56.7 04 0.2 4.0      9.7     5.0
+Experimental Hybrid 1 207.5 18.1     11.5 57.5 0.5     0.6 3.8     9.8     5.6"""
+    found = {(r.entry, r.trait): r for r in ratio_trials([text, text], "KL5")}
+    assert found[("DKC55-20RIB", "yield")].value == 209.6 and found[("DKC55-20RIB", "yield")].named
+    assert found[("Experimental hybrid 1", "moisture")].own
+    assert ("Control hybrid 1", "yield") not in found  # the ratio does not work out
