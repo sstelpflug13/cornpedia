@@ -423,6 +423,7 @@ LABELS = {
     "display_name": "inbred",
     "name": "hybrid",
     "hybrid_name": "hybrid",
+    "sold_as": "sold as",
     "pedigree_raw": "pedigree",
     "protection_status": "status",
     "partner_status": "partner status",
