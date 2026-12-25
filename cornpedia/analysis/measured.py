@@ -12,8 +12,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
 from cornpedia.ingest.patent_tables import COMBINING
-from cornpedia.ingest.inches import UNIT_UNCLEAR
-from cornpedia.ingest.trait_repair import FROM_PLANTING, IN_HYBRIDS
+from cornpedia.ingest.marks import IN_HYBRIDS, NOT_RANKED
 
 
 class Trait(NamedTuple):
@@ -82,6 +81,11 @@ def best_value(found: List[Tuple[float, str]]) -> Optional[float]:
     return certificate.pop() if len(certificate) == 1 else None
 
 
+def far_apart(code: str, one: float, other: float, p5: float, p95: float) -> bool:
+    """Two trials of one line rarely differ by more than half the range of the middle 90% of lines."""
+    return abs(one - other) >= (4 if code in DISEASE else 0.5 * (p95 - p5))
+
+
 class Measured:
     """Every line's picked values, held in memory. Build once per database."""
 
@@ -89,8 +93,8 @@ class Measured:
         raw = defaultdict(list)
         source = {}
         for iid, code, value, unit, environment, kind, ref, against in rows:
-            if environment in (FROM_PLANTING, UNIT_UNCLEAR):
-                continue  # a week or two longer than the counts from emergence it would be ranked with
+            if environment in NOT_RANKED:
+                continue
             place, table = PLACES.get(environment, ("line", {}))
             table = table or next((t for _, t in GROUPS if code in t), {})
             trait = table.get(code)
@@ -101,8 +105,13 @@ class Measured:
                 source.setdefault((place, code, iid, value), (kind, ref, against))
         self.values: Dict[Tuple[str, str], Dict[int, float]] = defaultdict(dict)
         self._source = {}
+        self._other = {}
         for (place, code, iid), found in raw.items():
             value = best_value(found)
+            sides = {kind: best_value([f for f in found if f[1] == kind]) for kind in ("patent", "pvp")}
+            for kind, side in sides.items():
+                if place == "line" and side is not None and value is not None and abs(side - value) > 0.01 * abs(value):
+                    self._other[code, iid] = (side, *source[place, code, iid, side][:2])
             if value is not None:
                 self.values[place, code][iid] = value
                 self._source[place, code, iid] = source[place, code, iid, value]
@@ -126,11 +135,16 @@ class Measured:
             below = (bisect_left(ranked, value) + bisect_right(ranked, value)) / 2
             n = len(ranked)
             kind, ref, against = self._source[place, code, iid]
+            p5, p95 = ranked[int(0.05 * (n - 1))], ranked[int(0.95 * (n - 1))]
+            other = self._other.get((code, iid)) if place == "line" else None
             out.append({
                 "code": code, "name": trait.name, "unit": trait.unit, "value": value,
-                "p5": ranked[int(0.05 * (n - 1))], "median": ranked[n // 2],
-                "p95": ranked[int(0.95 * (n - 1))],
+                "p5": p5, "median": ranked[n // 2], "p95": p95,
                 "percentile": below / n, "n_lines": n, "kind": kind, "ref": ref, "against": against,
+                "other": other and {
+                    "value": other[0], "kind": other[1], "ref": other[2], "unit": trait.unit,
+                    "far_apart": far_apart(code, value, other[0], p5, p95),
+                },
             })
         return out
 

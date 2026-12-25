@@ -45,15 +45,24 @@ def _rating(record: dict) -> str:
     )
 
 
+def _other(record: dict) -> str:
+    """What the line's other document says, where it does not agree with the value above."""
+    other = record.get("other")
+    if not other:
+        return ""
+    flag = '<b class="ms-far">Far apart</b>' if other["far_apart"] else ""
+    return '<span class="ms-other">{} gives {}{}</span>'.format(_link(other), _value(other), flag)
+
+
 def measured_html(profile: Dict[str, List[dict]]) -> str:
     parts = []
     for title, records in profile.items():
         ratings = title.startswith("Disease")
         rows = "".join(
             '<div class="ms-row"><span class="ms-name">{}</span><span class="ms-value">{}</span>{}'
-            '<span class="ms-note">{}</span><span class="ms-src">{}</span></div>'.format(
+            '<span class="ms-note">{}</span><span class="ms-src">{}</span>{}</div>'.format(
                 html.escape(r["name"]), "{:g} of 9".format(r["value"]) if ratings else _value(r),
-                _rating(r) if ratings else _strip(r), _rank(r), _link(r),
+                _rating(r) if ratings else _strip(r), _rank(r), _link(r), _other(r),
             )
             for r in records
         )

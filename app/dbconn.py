@@ -90,6 +90,14 @@ def cached_measured():
 
 
 @st.cache_resource(show_spinner=False)
+def cached_families():
+    """Lines beside their parents, what parents pass on, and look-alikes."""
+    from cornpedia.analysis.families import Families
+
+    return Families.from_conn(get_conn(), cached_measured())
+
+
+@st.cache_resource(show_spinner=False)
 def cached_trait_layers():
     """The traits the map can be coloured by, for colouring a family tree the same way."""
     from cornpedia.viz.galaxy import trait_layers

@@ -128,6 +128,9 @@ table.cmp th, table.cmp td { text-align: left; padding: 9px 13px; border: 0;
 table.cmp thead th { font: 400 21px "Young Serif", Georgia, serif; font-variant-numeric: lining-nums; }
 table.cmp tbody th { color: var(--soft); font-weight: 400; white-space: nowrap; width: 12rem; }
 
+table.cmp-small thead th { font: 500 15px Figtree, sans-serif; color: var(--soft); }
+table.cmp-small b { font-weight: 600; }
+
 .ear-photo { display: block; color: var(--soft) !important; font-size: 14px; }
 .ear-photo img { display: block; max-width: 100%; max-height: 150px; border-radius: 10px; margin-bottom: 6px;
   }
@@ -164,6 +167,10 @@ table.cmp tbody th { color: var(--soft); font-weight: 400; white-space: nowrap; 
 .ms-plain { grid-template-columns: 260px 120px 1fr auto; }
 .ms-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ms-note, .ms-src, .ms-src a { color: var(--soft); font-size: 14px; }
+.ms-other { grid-column: 2 / -1; color: var(--soft); font-size: 14px; }
+.ms-other a { color: var(--soft); }
+.ms-far { margin-left: 10px; padding: 1px 9px; border: 1px solid #f0c23c; border-radius: 99px; color: var(--ink);
+  font-weight: 600; font-size: 13px; }
 .ms-track { position: relative; height: 16px; }
 .ms-track u { position: absolute; top: 6px; height: 4px; border-radius: 4px; background: var(--line); }
 .ms-track s { position: absolute; top: 1px; width: 2px; height: 14px; margin-left: -1px; background: var(--soft); }
@@ -204,7 +211,7 @@ span[data-tag], span[data-tag] *, span[data-baseweb="tag"], span[data-baseweb="t
   .rel-side i { flex: none; width: 2px; height: 14px; max-width: none; align-self: center; }
   .rel-card { text-align: center; }
   .ms-row, .ms-plain { grid-template-columns: 1fr auto; }
-  .ms-track, .ms-nine { grid-column: 1 / -1; max-width: none; }
+  .ms-track, .ms-nine, .ms-other { grid-column: 1 / -1; max-width: none; }
   .ms-src { text-align: right; }
 }
 @media (max-width: 640px) {
@@ -264,6 +271,7 @@ NAV = (
     ("Company_Flow", "Company flow"),
 )
 MORE = (
+    ("Trait_Trends", "Trait trends"),
     ("Related", "How related"),
     ("Compare", "Compare"),
     ("Founders", "Founders"),

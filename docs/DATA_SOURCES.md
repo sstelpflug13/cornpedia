@@ -71,3 +71,14 @@ python -m cornpedia.ingest.build
 ```
 
 Drop newer AMS monthly XLSX into `data/public/` and re-run the field-corn filter + build.
+
+## Checks on trait values
+
+`python -m cornpedia.ingest.trait_checks` applies them and can be run again safely.
+
+- Lengths and heights are in centimetres, yields in bu/ac, and every rating runs 1 to 9 with 9 the most resistant.
+- Misreadings are corrected or removed. A number printed for a hybrid is filed under "test hybrids", not under its parent.
+- A printed number that could not be settled stays on file with a mark in `traits.environment` (`cornpedia/ingest/marks.py`) and is not ranked. Values looked up one by one are in `data/curated/trait_checks.csv`, with reasons.
+- Days and heat units are ranked only when counted from emergence. `scripts/check_day_counts.py` works out which certificates counted from planting.
+- A patent and a certificate are never averaged. One value is ranked, and the line's page shows the other where they differ by more than 1%, marked "Far apart" past half the usual range (4 points for ratings).
+- Patents on several lines: `scripts/read_many_line_patents.py FOLDER --write` gives each line only the table headed with its name. A table reprinted in several patents counts once.

@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 from cornpedia.db import connect  # noqa: E402
 from cornpedia.names import name_key  # noqa: E402
+from cornpedia.ingest.trait_checks import check_traits  # noqa: E402
 from cornpedia.ingest.trait_repair import repair_traits  # noqa: E402
 from cornpedia.traits import _PLAUSIBLE  # noqa: E402
 
@@ -436,6 +437,7 @@ def main() -> None:
     print("QC cleanup starting")
     t = clean_traits(conn)
     print("trait repair", dict(repair_traits(conn)))
+    print("trait checks", dict(check_traits(conn)))
     a = clean_aliases(conn)
     m = fold_synonyms(conn)
     conn.commit()
