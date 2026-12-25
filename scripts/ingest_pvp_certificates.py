@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cornpedia.config import DB_PATH, ROOT  # noqa: E402
 from cornpedia.analysis.measured import DISEASE  # noqa: E402
-from cornpedia.ingest.trait_repair import FROM_PLANTING  # noqa: E402
+from cornpedia.ingest.marks import DOUBTFUL, FROM_PLANTING, START_UNCLEAR  # noqa: E402
+from cornpedia.ingest.trait_checks import believable, settled_marks  # noqa: E402
 from scripts.ingest_patent_tables import TRAITS  # noqa: E402
 
 CSV_PATH = ROOT / "data" / "curated" / "pvp_traits.csv"
@@ -38,9 +39,12 @@ def record(row: dict) -> tuple:
         name, unit, category = TRAITS[code]
         said = f"{printed:g} {'mm' if code in IN_CM else unit}"
     value = round(printed / 10, 2) if code in IN_CM else printed
-    environment = FROM_PLANTING if row["basis"] == "from planting" else None
+    environment = {"from planting": FROM_PLANTING, "start unclear": START_UNCLEAR}.get(row["basis"])
+    if environment is None and not believable(code, value):
+        environment = DOUBTFUL
     page = f", page {row['page']}" if row["page"] else ""
-    counted = f", counted {row['basis']}" if row["basis"].startswith("from ") else ""
+    counted = {"start unclear": ", printed as from emergence"}.get(
+        row["basis"], f", counted {row['basis']}" if row["basis"].startswith("from ") else "")
     return code, name, value, unit, category, environment, f"{MARK}{page}: {name.lower()} {said}{counted}"
 
 
@@ -48,12 +52,13 @@ def load(conn: sqlite3.Connection, rows) -> dict:
     ids = {name: iid for name, iid in conn.execute(
         "SELECT display_name, id FROM inbreds WHERE is_stub = 0 ORDER BY id DESC")}
     source = conn.execute("SELECT id FROM sources WHERE code = 'ams_pvp_exhibit'").fetchone()
-    want, unknown = {}, 0
+    want, unknown, marks = {}, 0, settled_marks()
     for row in rows:
         if row["line"] not in ids:
             unknown += 1
             continue
         code, *rest = record(row)
+        rest[4] = marks.get(("PVP" + row["certificate"], row["line"], code), rest[4])
         want[ids[row["line"]], "PVP" + row["certificate"], code] = tuple(rest)
     have = {(iid, ref, code): (row_id, tuple(rest)) for row_id, iid, ref, code, *rest in conn.execute(
         """SELECT id, inbred_id, source_ref, trait_code, trait_name, value_num, unit, category, environment, excerpt
