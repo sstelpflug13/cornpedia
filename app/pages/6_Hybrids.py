@@ -40,7 +40,12 @@ if on_file(conn) and st.segmented_control("Show", VIEWS, default=VIEWS[0], label
         one = ranked.iloc[picked.selection.rows[0]]
         if one["slug"] and st.button("Open {}".format(one["hybrid"]), type="primary"):
             theme.open_hybrid(one["slug"])
-    st.download_button("Download this ranking (CSV)", ranked.drop(columns="slug").to_csv(index=False),
+        if one["line_slug"] and st.button("Open {}".format(one["hybrid"][12:].split(" ")[0]), type="primary"):
+            theme.open_inbred(one["line_slug"])
+    if ranked["line_slug"].notna().any():
+        st.caption("\"Hybrid with PH123\" is a cross that the patent of that line tested without naming its other parent; "
+                   "(2) marks a second one.")
+    st.download_button("Download this ranking (CSV)", ranked.drop(columns=["slug", "line_slug"]).to_csv(index=False),
                        "cornpedia_{}_{}.csv".format(company.lower(), trait), "text/csv")
     st.stop()
 

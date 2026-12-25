@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from typing import Dict, List, Optional
 
@@ -50,6 +51,8 @@ def ranking(conn: sqlite3.Connection, family: str, trait: str) -> pd.DataFrame:
         "WHERE r.family = ? AND r.trait = ? AND r.grp = 1 ORDER BY r.rank", conn, params=(family, trait))
     df[["estimate", "error", "moisture"]] = df[["estimate", "error", "moisture"]].astype(float).round(1)
     df[["female_name", "male_name"]] = df[["female_name", "male_name"]].fillna("")
+    slugs = dict(conn.execute("SELECT display_name, slug FROM inbreds"))
+    df["line_slug"] = [slugs.get(re.sub(r" \(\d\)$", "", h[12:])) if h.startswith("Hybrid with ") else None for h in df["hybrid"]]
     if TRAITS[trait][2] is False:  # the lowest is the best
         df = df.iloc[::-1].reset_index(drop=True)
         df["rank"] = range(1, len(df) + 1)

@@ -13,8 +13,8 @@ from collections import Counter
 from difflib import get_close_matches
 from typing import Dict, List, NamedTuple, Optional, Sequence
 
-from cornpedia.ingest.hybrid_tables import (BAYER, MYCOGEN, RANGE, column_table, common, hybrid_name, number,
-                                            selected_table, settle)
+from cornpedia.ingest.hybrid_tables import (_sides, _slip, agreed, BAYER, MYCOGEN, paired_table, RANGE, report_table, column_table,
+                                            common, hybrid_name, number, selected_table, settle, text_of)
 from cornpedia.ingest.patent_tables import hybrid_trials
 
 
@@ -87,14 +87,58 @@ def ratio_trials(readings: Sequence[str], line: str) -> List[Row]:
     return rows
 
 
-def deviation_trials(readings: Sequence[str]) -> List[Row]:
+_UNIT_HEAD = re.compile(r"BU|PTS|%C?|%M|RAT|INCH|LBS|DAYS|[A-Z]{2,5}%C?|YLDBU|MSTPTS|FLSTD%M|ELSTD%M|SVRAT|PHTINCH|EHTINCH|SGRAT|TSTLBS")
+_MEANING = (("YLD", "YLD"), ("MST", "MST"), ("STL", "STL%"), ("R[TI]L", "RTL%"), ("DRP", "DRP"), ("SV", "SV"), ("PHT", "PHT"),
+            ("EHT", "EHT"), ("SG", "SG"), ("TST", "TST"), ("BU", "YLD"), ("PTS", "MST"), ("LBS", "TST"))
+
+
+def single_heads(lines: Sequence[Sequence[list]]) -> List[list]:
+    """DeKalb and Monsanto's older tables print YLD over BU, MST over PTS: one head per column instead."""
+    out: List[list] = []
+    for words in lines:
+        words = sorted(w for w in words if re.search(r"\w|%", str(w[4])))
+        tokens = [re.sub(r"[^A-Z%]", "", str(w[4])) for w in words]
+        if not tokens or tokens[0] != "HYBRID" or sum(bool(_UNIT_HEAD.fullmatch(t)) for t in tokens) < 4:
+            out.append(list(words))
+            continue
+        above = [w for w in out[-1] if re.fullmatch(r"[A-Z]{2,5}", str(w[4]))] if out else []
+        columns: List[tuple] = []
+        for w, token in zip(words[1:], tokens[1:]):
+            x = w[0] + w[1] / 2
+            over = min(above, key=lambda a: abs(a[0] + a[1] / 2 - x), default=None)
+            if over and abs(over[0] + over[1] / 2 - x) <= 50:
+                token = str(over[4]) + token
+            if columns and token in ("RAT", "INCH", "LBS", "%M", "C") and x - columns[-1][0] < 85 \
+                    and re.fullmatch(r"SV|SG|PHT|EHT|TST|FLSTD|ELSTD|SI%?", columns[-1][1]):
+                columns[-1] = ((x + columns[-1][0]) / 2, columns[-1][1])
+            else:
+                columns.append((x, token))
+        inches = [k for k, (_, t) in enumerate(columns) if t == "INCH"]
+        if len(inches) == 2:
+            for k, name in zip(inches, ("PHT", "EHT")):
+                columns[k] = (columns[k][0], name)
+        heads = [[0, 60, 0, 96, "HYBRID"]]
+        for k, (x, token) in enumerate(columns):
+            name = next((name for start, name in _MEANING if re.match(start, token)), "") or "OTHER" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[k % 26]
+            heads.append([round(x) - 20, 40, 0, 96, name])
+        # The reader looks for PTS to know that a "moisture" below 13 is yield per point of moisture.
+        out[-1:] = [[[0, 30, 0, 96, "PTS"]]] if above else [*out[-1:], [[0, 30, 0, 96, "PTS"]]]
+        out.append(heads)
+    return out
+
+
+def deviation_trials(readings: Sequence) -> List[Row]:
+    """Readings are plain pages, or lines of words with their places, which keep narrow columns apart."""
     found = {}
-    for text in readings:
-        own = re.search(r"Comparative Data for ([A-Z]{2}\s?[O0-9]{4,8}|\S*\d\S*?),? a Hybrid", text) \
-            or re.search(r"Comparative Data for (CH[O0-9]+)", text)
+    for reading in readings:
+        lines = placed(reading) if isinstance(reading, str) else reading
+        text = "\n".join(text_of(words) for words in lines)
+        said = re.sub(r"[ ]+", " ", text)
+        own = re.search(r"Comparative (?:Data|Traits) for (?:Analysis of )?([A-Z]{2}\s?[O0-9]{4,8}|\S*\d\S*?),? a Hybrid", said) \
+            or re.search(r"Comparative Data (?:for|of) (?:Hybrid )?([A-Z]{2}[O0-9]{4,8}|\S*\d\S*)", said)
         if not own:
             continue
-        for r in selected_table(placed(text), hybrid_name(own.group(1))):
+        for r in selected_table(single_heads(lines), hybrid_name(own.group(1))):
             trait, unit, how = BAYER[r.code]
             found.setdefault((r.table, r.entry, trait), Row(
                 "beside " + r.table, r.entry, r.own, True, trait, common(r.code, how, r.printed), unit, 0))
@@ -423,7 +467,100 @@ def crosses(readings: Sequence[str], line: str) -> List[Row]:
     return out if any(not r.own for r in out) else []
 
 
-def testcross(readings: Sequence[str], line: str) -> List[Row]:
-    return (ratio_trials(readings, line) or deviation_trials(readings) or paired_hybrids(readings, line)
+_VARIETY = re.compile(r"(?i)variet[yv] ?[#4]{1,2} ?([12])\W*(.*)")
+
+
+def _parent(printed: str, line: str, lines: frozenset) -> str:
+    """An inbred's name, put right when it is one misread letter from the patented line or one other known line."""
+    printed = re.sub(r"[^A-Z0-9]", "", printed.upper())
+    if printed == line.upper() or _slip(printed, line.upper()):
+        return line
+    if printed in lines:
+        return printed
+    near = [n for n in lines if abs(len(n) - len(printed)) <= 1 and _slip(printed, n)]
+    return near[0] if len(near) == 1 else ""
+
+
+def pioneer_pairs(pages: dict, line: str, lines: frozenset = frozenset()) -> List[Row]:
+    """Pioneer's "Inbreds in hybrid combination report": a hybrid of the line beside a sold hybrid or another cross.
+
+    The same patents print inbred beside inbred in the same form, so a table counts only when its first
+    variety is a hybrid. "Hybrid containing PH123" names one parent; it stays one entry for the whole patent.
+    """
+    def entry(said: str, first: bool) -> str:
+        if re.search(r"(?i)contain", said):
+            return f"Hybrid with {line}" if first else ""
+        if "/" in said:
+            pair = [_parent(half, line, lines) for half in re.split(r" ?/ ?", said.split("  ")[0])[:2]]
+            return " x ".join(sorted(pair, key=lambda n: (n != line, n))) if all(pair) else ""
+        token = hybrid_name(re.split(r"\s", said.strip())[0]) if said.strip() else ""
+        return "" if first or not re.match(r"(3\d|P\d{4}|X\d)", token) else token
+
+    found: Dict[str, Dict[str, list]] = {}
+    for way, sheets in _sides(pages).items():
+        one = two = ""
+        part: list = []
+
+        def close() -> None:
+            if not (one and two and part):
+                return
+            for reader in (paired_table, report_table):
+                rows, _ = reader(part, one, two)
+                found.setdefault(one, {}).setdefault(way, []).extend(rows)
+
+        for _, lines_ in sheets:
+            for words in lines_:
+                said = _VARIETY.search(text_of(words))
+                if said:
+                    close()
+                    part = []
+                    if said.group(1) == "1":
+                        one, two = entry(said.group(2), True), ""
+                    else:
+                        two = entry(said.group(2), False)
+                elif re.search(r"(?i)paired inbred|inbred by tester|combining ability", text_of(words)):
+                    close()
+                    one, two, part = "", "", []
+                else:
+                    part.append(words)
+        close()
+    out = []
+    for own, readings in found.items():
+        trials = agreed(readings, own)
+        alike = _same_cross(trials) if own.startswith("Hybrid with") else {}
+        for t in trials:
+            name = own + (f" ({alike[t.block]})" if alike.get(t.block, 1) > 1 else "")
+            out.append(Row(f"{name} and {t.block}", name if t.own else t.entry, t.own, not (t.own and alike),
+                           t.trait, t.value, t.unit, t.locations or 0))
+    return out
+
+
+def _same_cross(trials: Sequence) -> Dict[str, int]:
+    """Which tables show the same hybrid of the line: the ones that print the same means for it.
+
+    A patent calls every one of them "hybrid containing PH123", also where it tested two. A score says
+    little when it is equal, so it counts half; a zero counts nothing.
+    """
+    means: Dict[str, dict] = {}
+    for t in trials:
+        if t.own:
+            means.setdefault(t.block, {})[t.trait] = (t.value, t.unit)
+    group: Dict[str, int] = {}
+    for block in means:
+        if block in group:
+            continue
+        number_, todo = max(group.values(), default=0) + 1, [block]
+        while todo:
+            at = todo.pop()
+            group[at] = number_
+            for other in means:
+                if other not in group and sum((0.5 if unit == "score" else 1) for trait, (value, unit) in means[at].items()
+                                              if value and means[other].get(trait) == (value, unit)) >= 2:
+                    todo.append(other)
+    return group
+
+
+def testcross(readings: Sequence[str], line: str, words: Optional[Sequence] = None) -> List[Row]:
+    return (ratio_trials(readings, line) or deviation_trials(words or readings) or paired_hybrids(readings, line)
             or commercial_columns(readings, line) or crosses(readings, line)
             or plain_rows(readings, line))

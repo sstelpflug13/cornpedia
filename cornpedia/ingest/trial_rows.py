@@ -38,7 +38,7 @@ FIELDS = ("source", "patent", "subject", "comparison", "hybrid", "own", "named",
 
 _NAMES = {
     "Bayer": r"(DKC\d\d-\d\d|DK[A-Z]*\d{3}|(?!DK)[A-Z]{2}\d{4,6}|[A-Z0-9]+ x [A-Z0-9]+)\w*",
-    "Pioneer": r"(3\d{3}|3\d[A-Z]\d\d|P\d{4}|X\w{5,8})[A-Z]{0,5}\d?",
+    "Pioneer": r"(3\d{3}|3\d[A-Z]\d\d|P\d{4}|X\w{5,8})[A-Z]{0,5}\d?|PH\w+ x PH\w+",
 }
 _FAMILY = (("Bayer", r"dekalb|holden|asgrow|monsanto|bayer"), ("Pioneer", r"pioneer"), ("Mycogen", r"mycogen|dow|agrigenetics|corteva"),
            ("Syngenta", r"ciba|golden harvest|garst|northrup|novartis|syngenta|zeneca"))

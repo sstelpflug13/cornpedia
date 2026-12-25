@@ -277,6 +277,8 @@ def settle(one: str, two: str, gap: str, low: float = 0, high: float = 2000) -> 
         if not pointed and re.match(r"\W*0\d$", token or ""):  # "09" can only be 0.9
             value, pointed = value / 10, True
         ways.append([value] if pointed else [value, value / 10, value / 100])
+    if low == 0 and all(len(w) == 3 for w in ways) and any(w[0] for w in ways):
+        return None  # a percentage with no decimal point left anywhere could be ten times too high
     fits = {(a, b) for a in ways[0] for b in ways[1] for d in ways[2]
             if low <= a <= high and low <= b <= high and abs(abs(a - b) - abs(d)) <= 0.101}
     if len(fits) > 1:  # zero difference or tiny numbers: take the reading that needs least repair
