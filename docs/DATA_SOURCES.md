@@ -53,3 +53,4 @@ Drop newer AMS monthly XLSX into `data/public/` and re-run the field-corn filter
 - A printed number that could not be settled stays on file with a mark in `traits.environment` (`cornpedia/ingest/marks.py`) and is not ranked. Values looked up one by one are in `data/curated/trait_checks.csv`, with reasons.
 - Days and heat units are ranked only when counted from emergence. `scripts/check_day_counts.py` works out which certificates counted from planting.
 - A patent and a certificate are never averaged. One value is ranked, and the line's page shows the other where they differ by more than 1%, marked "Far apart" past half the usual range (4 points for ratings).
+- Patents on several lines: `scripts/read_many_line_patents.py FOLDER --write` gives each line only the table headed with its name. A table reprinted in several patents counts once.

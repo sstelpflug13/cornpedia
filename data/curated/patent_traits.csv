@@ -16707,13 +16707,869 @@ patent,line,trait,value,environment,comparator,excerpt
 12834953,1PMGK01,plant_height,246,,,Plant Height (to flag leaf) (cm) 246
 12834953,1PMGK01,relative_maturity,106,,,yarative Relative Maturity (CRM) 106
 12834953,1PMGK01,tassel_length,58.6,,,Tassel Length: 58.6 2.7
+5576473,3087,plant_height,203,,,Plant height (to tassel tip): 203 cm
+5576473,3087,internode_length,11,,,Length of top ear internode: 11 cm
+5576473,3087,ears_per_stalk,1,,,Number of ears/stalk: 1
+5576473,3087,ear_height,70,,,Ear height (to base of top ear): 70 cm
+5576473,3087,leaf_length,62,,,Length (ear node leaf): 62 cm
+5576473,3087,leaf_width,6,,,Width 6.0 cm
+5576473,3087,tassel_peduncle_length,14,,,Peduncle length (top leaf to basal branch): 14 cm
+5576473,3087,ear_length,20,,,Length: 20 cm
+5576473,3087,ear_weight,95,,,Weight: 95 g
+5576473,3087,ear_diameter,4,,,Midpoint diameter: 40 mm
+5576473,3087,shank_length,9,,,Shank length: 9 cm
+5576473,3087,kernel_length,10,,,Length: 10 mm
+5576473,3087,kernel_width,7,,,Width: 7 mm
+5576473,3087,kernel_thickness,5,,,Thick: 5 mm
+5576473,3087,kernel_weight_100,30,,,Gm Wt/100 seeds (unsized): 30 g
+5576473,3087,cob_diameter,2.5,,,Diameter at midpoint: 2.5 cm
+5576473,5720,plant_height,220,,,Plant height (to tassel tip): 220 cm
+5576473,5720,internode_length,17,,,Length of top ear internode: 17 cm
+5576473,5720,ears_per_stalk,1,,,Number of ears/stalk: 1
+5576473,5720,ear_height,83,,,Ear height (to base of top ear): 83 cm
+5576473,5720,leaf_length,80,,,Length (ear node leaf): 80 cm
+5576473,5720,leaf_width,9,,,Width: 9 cm
+5576473,5720,ear_length,14,,,Length: 14 cm
+5576473,5720,ear_weight,68,,,Weight: 68 gm
+5576473,5720,kernel_rows,12,,,Kernel row number: 12
+5576473,5720,shank_length,18,,,Shank length: 18 cm
+5576473,5720,kernel_length,12,,,Length: 12 mm
+5576473,5720,kernel_width,8,,,Width: 8 mm
+5576473,5720,kernel_thickness,5,,,Thick: 5 mm
+5576473,5720,kernel_weight_100,27,,,Gm Wt/100 seeds (unsized): 27 g
+5576473,5720,cob_diameter,2.3,,,Diameter at midpoint: 23 mm
+5576473,6022,plant_height,198,,,Plant height (to tassel tip): 198 cm
+5576473,6022,internode_length,75,,,Length of top ear internode: 75 cm
+5576473,6022,ear_height,70,,,Ear height (to base of top ear): 70 cm
+5576473,6022,leaf_length,74,,,Length (ear node leaf): 74 cm
+5576473,6022,leaf_width,7.9,,,Width: 79 mm
+5576473,6022,tassel_branches,5,,,Number of lateral branches: 5
+5576473,6022,tassel_peduncle_length,5,,,Peduncle length (top leaf to basal branch): 5 cm
+5576473,6022,ear_length,16.3,,,Length: 16.3 cm
+5576473,6022,ear_weight,110,,,Weight: 110 g
+5576473,6022,ear_diameter,3.75,,,Midpoint diameter: 3.75 cm
+5576473,6022,kernel_length,10,,,Length: 10 mm
+5576473,6022,kernel_width,9,,,Width: 9 mm
+5576473,6022,kernel_thickness,5,,,Thick: 5 mm
+5576473,6022,kernel_weight_100,25,,,Gm Wt/100 seeds (unsized): 25 g
+5576473,6022,cob_diameter,2.5,,,Diameter at midpoint: 2.5 cm
+5576473,7054,plant_height,200,,,Plant height (to tassel tip): 200 cm
+5576473,7054,internode_length,12,,,Length of top ear internode: 12 cm
+5576473,7054,ears_per_stalk,1,,,Number of ears/stalk: 1
+5576473,7054,ear_height,80,,,Ear height (to base of top ear): 80 cm
+5576473,7054,leaf_length,72,,,Length (ear node leaf): 72 cm
+5576473,7054,leaf_width,8.3,,,Width: 83 mm
+5576473,7054,tassel_peduncle_length,12,,,Peduncle length (top leaf to basal branch): 12 cm
+5576473,7054,ear_length,15,,,Length: 15 cm
+5576473,7054,ear_weight,85,,,Weight: 85 g
+5576473,7054,ear_diameter,4.25,,,Midpoint diameter: 4.25 cm
+5576473,7054,shank_length,7,,,Shank length: 7 cm
+5576473,7054,kernel_length,10,,,Length: 10 mm
+5576473,7054,kernel_width,8,,,Width: 8 mm
+5576473,7054,kernel_thickness,4,,,Thick: 4 mm
+5576473,7054,kernel_weight_100,25,,,Gm Wt/100 seeds (unsized): 25 g
+5576473,7054,cob_diameter,2.6,,,Diameter at midpoint: 2.6 cm
 5731501,CG4NU15,ear_height,79,,,Ear height cm. 79 66 58 4
 5731501,CG4NU15,plant_height,170,,,Plant height cm. 170 155 140 4
+5910625,3AZA1,internode_length,14,,,Internode Length cm. 14.0 12.1 11.3 13.3
+5910625,3AZA1,leaf_length,66.2,,,Length cm. 66.2 65.5 67.9 68.9
+5910625,3AZA1,leaf_width,7.9,,,Width cm. 7.9 8.4 8.3 8.0
+5910625,3AZA1,tassel_length,33,,,Length cm. 33.0 32.0 33.0 29.2
+5910625,3AZA1,tassel_spike_length,24.4,,,Spike Length cm. 24.4 23.2 23.1 23.0
+5910625,3AZA1,tassel_peduncle_length,3.6,,,Peduncle Length cm. 3.6 7.7 3.6 7.1
+5910625,3AZA1,ear_length,16.4,,,Length cm. 16.4 13.5 16.3 13.2
+5910625,3AZA1,ear_weight,89.8,,,Weight gm. 89.8 92.5 93.1 99.5
+5910625,3AZA1,shank_length,20.7,,,Shank Length cm. 20.7 13.9 14.9 16.1
+5910625,3AZA1,cob_diameter,1.72,,,Cob Diameter cm. 17.2 2.0 2.1 2.3
+5910625,85CSO1,internode_length,11.1,,,Internode Length cm. 11.1 13.7 17.9 14.2 12.4
+5910625,85CSO1,leaf_length,77.8,,,Length cm. 77.8 75.3 83.7 70.1 70.7
+5910625,85CSO1,leaf_width,9.5,,,Width cm. 9.5 9.3 8.8 8.6 10.4
+5910625,85CSO1,tassel_length,47.4,,,Length cm. 47.4 33.7 43.9 39.8 26.8
+5910625,85CSO1,tassel_peduncle_length,8.5,,,Peduncle Length cm. 8.5 7.5 11.4 10.2 7.6
+5910625,RQAA8,internode_length,12.9,,,Internode Length cm. 12.9 12.7 14.6 12.3
+5910625,RQAA8,leaf_length,81.4,,,Length cm. 81.4 72.8 72.2 79.5
+5910625,RQAA8,leaf_width,9.7,,,Width cm. 9.7 8.6 8.8 8.3
+5910625,RQAA8,tassel_length,36.3,,,Length cm. 36.3 27.4 26.7 41.7
+5910625,RQAA8,tassel_spike_length,25.8,,,Spike Length cm. 25.8 20.1 17.9 24.9
+5910625,RQAA8,tassel_peduncle_length,6.4,,,Peduncle Length cm. 6.4 6.5 9.5 10.5
+5910625,RQAA8,ear_length,15.6,,,Length cm. 15.6 13.6 14.4 13.5
+5910625,RQAA8,ear_weight,124,,,Weight gm. 124.0 108.0 122.4 117.2
+5910625,RQAA8,shank_length,9.1,,,Shank Length cm. 9.1 13.8 9.0 10.0
+5910625,RQAA8,cob_diameter,2.12,,,Cob Diameter cm. 21.2 23.0 24.0 24.1
+5910625,RQAA8,kernel_length,10.8,,,Length (Depth) mm. 10.8 11.2 11.4 11.0
+5910625,FBPN,internode_length,15,,,Internode Length cm. 15.0 15.8 12.7 14.6 12.3
+5910625,FBPN,leaf_length,81.4,,,Length cm. 81.4 84.1 72.8 72.2 79.5
+5910625,FBPN,leaf_width,9.5,,,Width cm. 9.5 9.7 8.6 8.8 8.3
+5910625,FBPN,tassel_length,43.8,,,Length cm. 43.8 36.0 27.4 26.7 41.7
+5910625,FBPN,tassel_spike_length,21.4,,,Spike Length cm. 21.4 26.7 20.1 17.9 24.9
+5910625,FBPN,ear_length,14.3,,,Length cm. 14.3 19.9 13.6 14.4 13.5
+5910625,FBPN,ear_diameter,4.4,,,Diameter cm. 4.4 4.8 4.1 4.1 4.1
+5910625,FBPN,ear_weight,142.4,,,Weight gm. 142.4 216.4 108.0 122.4 117.2
+5910625,FBPN,shank_length,12.7,,,Shank Length cm. 12.7 18.4 13.8 9.0 10.0
+5910625,85DGD1,internode_length,15,,,Internode Length cm. 15.0
+5910625,85DGD1,leaf_length,77.6,,,Length cm. 77.6
+5910625,85DGD1,leaf_width,9.2,,,Width cm. 9.2
+5910625,85DGD1,tassel_length,36.3,,,Length cm. 36.3
+5910625,85DGD1,tassel_spike_length,21.3,,,Spike Length cm. 21.3
+5910625,85DGD1,tassel_peduncle_length,11.8,,,Peduncle Length cm. 11.8
+5910625,85DGD1,tassel_branches,6.8,,,Branch Number 6.8
+5910625,85DGD1,ears_per_stalk,1.3,,,Number Per Stalk 1.3
+5910625,85DGD1,ear_length,13.4,,,Length cm. 13.4
+5910625,85DGD1,ear_weight,106.3,,,Weight gm. 106.3
+5910625,85DGD1,shank_length,12.4,,,Shank Length cm. 12.4
+5910625,85DGD1,cob_diameter,2.44,,,Cob Diameter cm. 24.4
+5910625,85DGD1,kernel_rows,15.6,,,Row Number 15.6
+5910625,85DGD1,kernels_per_row,27,,,Number Per Row 27.0
+5910625,85DGD1,kernel_length,11,,,Length (Depth) mm. 11.0
+5910625,85DGD1,kernel_width,7.4,,,Width mm. 7.4
+5910625,MBZA,internode_length,12.5,,,Internode Length cm. 12.5
+5910625,MBZA,leaf_length,82.2,,,Length cm. 82.2
+5910625,MBZA,leaf_width,9.8,,,Width cm. 9.8
+5910625,MBZA,tassel_length,35.4,,,Length cm. 35.4
+5910625,MBZA,tassel_spike_length,26,,,Spike Length cm. 26.0
+5910625,MBZA,tassel_peduncle_length,5.4,,,Peduncle Length cm. 5.4
+5910625,MBZA,tassel_branches,9.3,,,Branch Number 9.3
+5910625,MBZA,ears_per_stalk,1.5,,,Number Per Stalk 1.5
+5910625,MBZA,ear_length,16.6,,,Length cm. 16.6
+5910625,MBZA,ear_diameter,4,,,Diameter cm. 4.0
+5910625,MBZA,ear_weight,114.2,,,Weight gm. 114.2
+5910625,MBZA,shank_length,14.5,,,Shank Length cm. 14.5
+5910625,MBZA,kernel_rows,14.9,,,Row Number 14.9
+5910625,MBZA,kernels_per_row,35.5,,,Number Per Row 35.5
+5910625,MBZA,kernel_length,10.7,,,Length (Depth) mm. 10.7
+5910625,MBZA,kernel_width,7.9,,,Width mm. 7.9
+5910625,MBWZ,internode_length,14.9,,,Internode Length cm. 14.9
+5910625,MBWZ,leaf_length,83.9,,,Length cm. 83.9
+5910625,MBWZ,leaf_width,9,,,Width cm. 9.0
+5910625,MBWZ,tassel_length,32.6,,,Length cm. 32.6
+5910625,MBWZ,tassel_spike_length,25.9,,,Spike Length cm. 25.9
+5910625,MBWZ,tassel_peduncle_length,9.1,,,Peduncle Length cm. 9.1
+5910625,MBWZ,tassel_branches,4.8,,,Branch Number 4.8
+5910625,MBWZ,ears_per_stalk,1.4,,,Number Per Stalk 1.4
+5910625,MBWZ,ear_length,15.7,,,Length cm. 15.7
+5910625,MBWZ,ear_diameter,4,,,Diameter cm. 4.0
+5910625,MBWZ,ear_weight,110.9,,,Weight gm. 110.9
+5910625,MBWZ,shank_length,10.2,,,Shank Length cm. 10.2
+5910625,MBWZ,cob_diameter,2.4,,,Cob Diameter cm. 2.4
+5910625,MBWZ,kernel_rows,15.7,,,Row Number 15.7
+5910625,MBWZ,kernels_per_row,30.4,,,Number Per Row 30.4
+5910625,MBWZ,kernel_length,10.1,,,Length (Depth) mm. 10.1
+5910625,MBWZ,kernel_width,7.6,,,Width mm. 7.6
+5910625,3IJI1,internode_length,11.9,,,Internode Length cm. 11.9
+5910625,3IJI1,leaf_length,69.8,,,Length cm. 69.8
+5910625,3IJI1,leaf_width,9.7,,,Width cm. 9.7
+5910625,3IJI1,tassel_length,33.9,,,Length cm. 33.9
+5910625,3IJI1,tassel_spike_length,25.9,,,Spike Length cm. 25.9
+5910625,3IJI1,tassel_peduncle_length,3,,,Peduncle Length cm. 3.0
+5910625,3IJI1,tassel_branches,5.9,,,Branch Number 5.9
+5910625,3IJI1,ears_per_stalk,1.1,,,Number Per Stalk 1.1
+5910625,3IJI1,ear_length,13.5,,,Length cm. 13.5
+5910625,3IJI1,ear_diameter,4.1,,,Diameter cm. 4.1
+5910625,3IJI1,ear_weight,99.6,,,Weight gm. 99.6
+5910625,3IJI1,shank_length,15.2,,,Shank Length cm. 15.2
+5910625,3IJI1,cob_diameter,2.5,,,Cob Diameter cm. 2.5
+5910625,3IJI1,kernel_rows,16.1,,,Row Number 16.1
+5910625,3IJI1,kernels_per_row,25,,,Number Per Row 25.0
+5910625,3IJI1,kernel_length,10.8,,,Length (Depth) mm. 10.8
+5910625,3IJI1,kernel_width,8.4,,,Width mm. 8.4
+5977455,WKBC5,internode_length,14.5,,,Internode Length cm. 14.5 13.6 15.5 15.0 14.9
+5977455,WKBC5,leaf_length,83.6,,,Length cm. 83.6 77.5 80.0 76.2 83.9
+5977455,WKBC5,leaf_width,9.1,,,Width cm. 9.1 8.0 9.3 9.6 9.0
+5977455,WKBC5,tassel_length,46,,,Length cm. 46.0 39.0 36.7 45.3 32.6
+5977455,WKBC5,tassel_spike_length,30.7,,,Spike Length cm. 30.7 28.9 27.6 32.3 25.9
+5977455,WKBC5,tassel_peduncle_length,8.1,,,Peduncle Length cm. 8.1 9.9 12.2 7.0 9.1
+5977455,WKBC5,tassel_branches,5.9,,,Branch Number 5.9 4.2 5.5 6.8 4.8
+5977455,WKBC5,ears_per_stalk,1.2,,,Number Per Stalk 1.2 1.1 1.8 1.0 1.4
+5977455,WKBC5,ear_length,16,,,Length cm. 16.0 13.2 16.4 18.5 15.7
+5977455,WKBC5,ear_diameter,3.8,,,Diameter cm. 3.8 3.9 4.1 3.4 4.0
+5977455,WKBC5,ear_weight,125.6,,,Weight gm. 125.6 80.2 109.3 102.1 110.9
+5977455,WKBC5,shank_length,9.3,,,Shank Length cm. 9.3 11.6 8.5 9.4 10.2
+5977455,WKBC5,cob_diameter,2,,,Cob Diameter cm. 2.0 2.1 2.2 2.0 2.4
+5977455,WKBC5,kernel_rows,13.3,,,Row Number 13.3 14.7 15.0 11.9 15.7
+5977455,WKBC5,kernels_per_row,30.4,,,Number Per Row 30.4 24.3 32.1 32.2 30.4
+5977455,WKBC5,kernel_width,8,,,Width mm. 8.0 8.0 8.0 8.2 7.6
+5977455,01CSI2,internode_length,12.8,,,Internode Length cm. 12.8 14.2 15.3
+5977455,01CSI2,leaf_width,8.9,,,Width cm. 8.9 9.5 9.0
+5977455,01CSI2,tassel_length,31.2,,,Length cm. 31.2 38.3 31.6
+5977455,01CSI2,tassel_spike_length,23.2,,,Spike Length cm. 23.2 30.2 23.7
+5977455,01CSI2,tassel_peduncle_length,3.9,,,Peduncle Length cm. 3.9 6.7 7.1
+5977455,01CSI2,tassel_branches,7.4,,,Branch Number 7.4 -- 5.7
+5977455,01CSI2,ears_per_stalk,1,,,Number Per Stalk 1.0 1.2 1.1
+5977455,01CSI2,ear_length,16,,,Length cm. 16.0 17.8 14.5
+5977455,01CSI2,ear_diameter,3.8,,,Diameter cm. 3.8 3.8 40.8
+5977455,01CSI2,ear_weight,100.6,,,Weight gm. 100.6 98.6 102.8
+5977455,01CSI2,shank_length,14.1,,,Shank Length cm. 14.1 13.3 10.8
+5977455,01CSI2,cob_diameter,2.4,,,Cob Diameter cm. 2.4 2.2 2.3
+5977455,01CSI2,kernel_rows,14.8,,,Row Number 14.8 12.0 13.5
+5977455,01CSI2,kernels_per_row,27.1,,,Number Per Row 27.1 27.7 27.4
+5977455,01CSI2,kernel_length,9.4,,,Length (Depth) mm. 9.4 10.2 9.8
+5977455,01CSI2,kernel_width,8,,,Width mm. 8.0 8.8 8.7
+5977455,01DFA3,internode_length,11.9,,,Internode Length cm. 11.9 14.0 10.0
+5977455,01DFA3,leaf_length,69.5,,,Length cm. 69.5 67.3 70.4
+5977455,01DFA3,leaf_width,8.6,,,Width cm. 8.6 8.3 8.1
+5977455,01DFA3,tassel_length,29.1,,,Length cm. 29.1 29.3 29.8
+5977455,01DFA3,tassel_spike_length,21,,,Spike Length cm. 21.0 20.8 21.0
+5977455,01DFA3,tassel_peduncle_length,6.2,,,Peduncle Length cm. 6.2 8.1 4.5
+5977455,01DFA3,tassel_branches,4.1,,,Branch Number 4.1 5.4 5.9
+5977455,01DFA3,ears_per_stalk,1.1,,,Number Per Stalk 1.1 1.1 1.2
+5977455,01DFA3,ear_length,13.4,,,Length cm. 13.4 14.6 14.0
+5977455,01DFA3,ear_diameter,4.3,,,Diameter cm. 4.3 3.7 4.3
+5977455,01DFA3,ear_weight,94.2,,,Weight gm. 94.2 97.1 105.2
+5977455,01DFA3,shank_length,10,,,Shank Length cm. 10.0 12.6 9.7
+5977455,01DFA3,cob_diameter,2.4,,,Cob Diameter cm. 2.4 2.1 2.6
+5977455,01DFA3,kernel_rows,14.7,,,Row Number 14.7 13.8 16.6
+5977455,01DFA3,kernels_per_row,23.6,,,Number Per Row 23.6 26.3 23.4
+5977455,01DFA3,kernel_length,10.5,,,Length (Depth) mm. 10.5 9.9 11.2
+5977455,01DFA3,kernel_width,7.4,,,Width mm. 7.4 7.9 8.1
+5977455,FBPL,plant_height,215.5,,,Plant Height cm. 215.5 201.2 -- -- 203.3
+5977455,FBPL,ear_height,72.3,,,Ear Height cm. 72.3 80.6 -- -- 73.4
+5977455,FBPL,internode_length,13.4,,,Internode Length cm. 13.4 12.7
+5977455,FBPL,leaf_length,77.6,,,Length cm. 77.6 71.1 72.8 72.2 74.5
+5977455,FBPL,leaf_width,8.8,,,Width cm. 8.8 8.7 8.6 8.8 8.3
+5977455,FBPL,tassel_spike_length,19,,,Spike Length cm. 19.0 19.1 20.1 17.9 21.9
+5977455,FBPL,tassel_peduncle_length,7.7,,,Peduncle Length cm. 7.7 5.2 6.5 9.5 4.4
+5977455,FBPL,tassel_branches,4.7,,,Branch Number 4.7 7.7 7.8 5.9 4.4
+5977455,FBPL,ears_per_stalk,1.2,,,Number Per Stalk 1.2 1.1 1.2 1.1 1.1
+5977455,FBPL,ear_length,14.9,,,Length cm. 14.9 13.9 13.6 14.4 17.1
+5977455,FBPL,ear_diameter,3.9,,,Diameter cm. 3.9 4.2 4.1 4.1 3.8
+5977455,FBPL,ear_weight,100.7,,,Weight gm. 100.7 116.3 108.0 122.4 113.8
+5977455,FBPL,shank_length,10.4,,,Shank Length cm. 10.4 14.8 13.8 9.0 14.7
+5977455,FBPL,cob_diameter,2.2,,,Cob Diameter cm. 2.2 2.6 2.3 2.4 2.2
+5977455,FBPL,kernel_rows,15.9,,,Row Number 15.9 14.7 14.4 17.3 14.4
+5977455,FBPL,kernels_per_row,29.2,,,Number Per Row 29.2 25.5 27.4 28.9 31.5
+5977455,FBPL,kernel_length,10.8,,,Length (Depth) mm. 10.8 10.7 11.2 11.4 10.2
+5977455,FBPL,kernel_width,6.7,,,Width mm. 6.7 8.1 8.2 6.9 7.7
+5977455,3DHA9,internode_length,13.5,,,Internode Length cm. 13.5 12.7 1.3 1.5
+5977455,3DHA9,leaf_length,69.6,,,Length cm. 69.6 71.1 68.9 72.2
+5977455,3DHA9,leaf_width,8.9,,,Width cm. 8.9 8.7 8.0 8.8
+5977455,3DHA9,tassel_length,27.4,,,Length cm. 27.4 26.7 29.2 26.7
+5977455,3DHA9,tassel_spike_length,16.7,,,Spike Length cm. 16.7 19.l 23.0 17.9
+5977455,3DHA9,tassel_peduncle_length,7.7,,,Peduncle Length cm. 7.7 5.2 7.1 9.5
+5977455,3DHA9,tassel_branches,3.5,,,Branch Number 3.5 7.7 4.4 5.9
+5977455,3DHA9,ears_per_stalk,1,,,Number Per Stalk 1.0 1.1 1.1 1.1
+5977455,3DHA9,ear_length,11.4,,,Length cm. 11.4 13.9 13.2 14.4
+5977455,3DHA9,ear_diameter,4.1,,,Diameter cm. 4.1 4.2 3.8 4.1
+5977455,3DHA9,ear_weight,98,,,Weight gm. 98.0 116.3 99.5 122.4
+5977455,3DHA9,shank_length,7.4,,,Shank Length cm. 7.4 14.8 16.0 9.0
+5977455,3DHA9,cob_diameter,2.8,,,Cob Diameter cm. 2.8 2.6 2.3 2.4
+5977455,3DHA9,kernel_rows,15.4,,,Row Number 15.4 14.7 14.1 17.3
+5977455,3DHA9,kernels_per_row,23.8,,,Number Per Row 23.8 25.5 26.4 28.9
+5977455,3DHA9,kernel_length,10.7,,,Length (Depth) mm. 10.7 10.7 10.3 11.4
+5977455,3DHA9,kernel_width,7.4,,,Width mm. 7.4 8.1 8.0 6.9
+5977455,WDDQ1,internode_length,12.8,,,Internode Length cm. 12.8
+5977455,WDDQ1,leaf_length,77,,,Length cm. 77.0
+5977455,WDDQ1,leaf_width,9.6,,,Width cm. 9.6
+5977455,WDDQ1,tassel_length,37.9,,,Length cm. 37.9
+5977455,WDDQ1,tassel_spike_length,24.4,,,Spike Length cm. 24.4
+5977455,WDDQ1,tassel_peduncle_length,9.8,,,Peduncle Length cm. 9.8
+5977455,WDDQ1,tassel_branches,5.7,,,Branch Number 5.7
+5977455,WDDQ1,ears_per_stalk,1,,,Number Per Stalk 1.0
+5977455,WDDQ1,ear_length,16.7,,,Length cm. 16.7
+5977455,WDDQ1,ear_diameter,3.8,,,Diameter cm. 3.8
+5977455,WDDQ1,ear_weight,124.9,,,Weight gm. 124.9
+5977455,WDDQ1,shank_length,9.5,,,Shank Length cm. 9.5
+5977455,WDDQ1,cob_diameter,2.1,,,Cob Diameter cm. 2.1
+5977455,WDDQ1,kernel_rows,14.5,,,Row Number 14.5
+5977455,WDDQ1,kernels_per_row,33.3,,,Number Per Row 33.3
+5977455,WDDQ1,kernel_length,10.4,,,Length (Depth) mm. 10.4
+5977455,WDDQ1,kernel_width,7.3,,,Width mm. 7.3
+5977455,PHEI4,ear_diameter,4,,,Diameter cm. 4.0
+5977455,MBZA,cob_diameter,2.2,,,Cob Diameter cm. 2.2
+5977455,3IIH6,internode_length,13.1,,,Internode Length cm. 13.1
+5977455,3IIH6,leaf_length,70.5,,,Length cm. 70.5
+5977455,3IIH6,leaf_width,8,,,Width cm. 8.0
+5977455,3IIH6,tassel_length,35.3,,,Length cm. 35.3
+5977455,3IIH6,tassel_spike_length,25.2,,,Spike Length cm. 25.2
+5977455,3IIH6,tassel_peduncle_length,7.6,,,Peduncle Length cm. 7.6
+5977455,3IIH6,tassel_branches,12.9,,,Branch Number 12.9
+5977455,3IIH6,ears_per_stalk,1.4,,,Number Per Stalk 1.4
+5977455,3IIH6,ear_length,15.6,,,Length cm. 15.6
+5977455,3IIH6,ear_diameter,3.9,,,Diameter cm. 3.9
+5977455,3IIH6,ear_weight,107.6,,,Weight gm. 107.6
+5977455,3IIH6,shank_length,9.6,,,Shank Length cm. 9.6
+5977455,3IIH6,cob_diameter,2.1,,,Cob Diameter cm. 2.1
+5977455,3IIH6,kernel_rows,15.3,,,Row Number 15.3
+5977455,3IIH6,kernels_per_row,29.7,,,Number Per Row 29.7
+5977455,3IIH6,kernel_length,10.3,,,Length (Depth) mm. 10.3
+5977455,3IIH6,kernel_width,7.8,,,Width mm. 7.8
+6130369,WQCD10,internode_length,11.8,,,Internode Length cm. 11.8 12.7 12.7 14.6
+6130369,WQCD10,leaf_length,74.6,,,Length cm. 74.6 71.1 72.8 72.2
+6130369,WQCD10,leaf_width,8.6,,,Width cm. 8.6 8.7 8.6 8.8
+6130369,WQCD10,tassel_length,34,,,Length cm. 34.0 26.7 27.4 26.7
+6130369,WQCD10,tassel_spike_length,21.7,,,Spike Length cm. 21.7 19.1 20.1 17.9
+6130369,WQCD10,tassel_peduncle_length,8.1,,,Peduncle Length cm. 8.1 5.2 6.5 9.5
+6130369,WQCD10,tassel_branches,6.1,,,Branch Number 6.1 7.7 7.8 5.9
+6130369,WQCD10,ears_per_stalk,1.1,,,Number Per Stalk 1.1 1.1 1.2 1.1
+6130369,WQCD10,ear_length,15,,,Length cm. 15.0 13.9 13.6 14.4
+6130369,WQCD10,ear_diameter,4.2,,,Diameter cm. 4.2 4.2 4.1 4.1
+6130369,WQCD10,ear_weight,113,,,Weight gm. 113.0 116.3 108.0 122.4
+6130369,WQCD10,shank_length,14.1,,,Shank Length cm. 14.1 14.8. 13.8 9.0
+6130369,WQCD10,cob_diameter,2.5,,,Cob Diameter cm. 2.5 2.6 2.3 2.4
+6130369,WQCD10,kernel_rows,15,,,Row Number 15.0 14.7 14.4 17.3
+6130369,WQCD10,kernels_per_row,27.7,,,Number Per Row 27.7 25.5 77.4 28.9
+6130369,WQCD10,kernel_length,9.9,,,Length (Depth) mm. 9.9 10.7 11.2 11.4
+6130369,WQCD10,kernel_width,8,,,Width mm. 8.0 8.1 8.2 6.9
+6130369,WKBC5,kernel_length,10.7,,,Length (Depth) mm. 10.7 10.4 10.6 9.5 10.1
+6169231,RQAB7,internode_length,12.9,,,Internode Length cm. | 12.9 | 14.5 | 16.7
+6169231,RQAB7,leaf_length,75.2,,,Length cm. | 75.2 | 72.9 | 83.7
+6169231,RQAB7,leaf_width,10.7,,,Width cm. | 10.7 | 8.5 | 9.3
+6169231,RQAB7,tassel_length,39.5,,,Length cm. | 39.5 | 37.1 | 50.5
+6169231,RQAB7,tassel_spike_length,24.9,,,Spike Length cm. | 24.9 | 28.5 | 24.0
+6169231,RQAB7,tassel_peduncle_length,9.5,,,Peduncle Length cm. | 9.5 | 9.8 | 15.7
+6169231,RQAB7,tassel_branches,4.7,,,Branch Number | 4.7 | 6.0 | 7.6
+6169231,RQAB7,ears_per_stalk,1.4,,,Number Per Stalk | 1.4 | 1.5 | 1.0
+6169231,RQAB7,ear_length,13.8,,,Length cm. | 13.8 | 17.5 | 16.4
+6169231,RQAB7,ear_diameter,4,,,Diameter cm. | 4.0 | 4.0 | 4.2
+6169231,RQAB7,ear_weight,86.8,,,Weight gm. | 86.8 | 129.2 | 157.6
+6169231,RQAB7,shank_length,9.5,,,Shank Length cm. | 9.5 | 15.5 | 9.8
+6169231,RQAB7,cob_diameter,2.2,,,Cob Diameter cm. | 2.2 | 2.3 | 2.3
+6169231,RQAB7,kernel_rows,16.9,,,Row Number | 16.9 | 16.1 | 17.7
+6169231,RQAB7,kernels_per_row,25,,,Number Per Row | 25.0 | 30.5 | 35.7
+6169231,RQAB7,kernel_length,10.5,,,Length (depth) mm. | 10.5 | 11.0 | 11.8
+6169231,RQAB7,kernel_width,7.1,,,Width mm. | 7.1 | 7.8 | 7.3
+6169231,82IUH1,internode_length,13.9,,,Internode Length cm. | 13.9 | 14.4 | 14.9 | 13.9
+6169231,82IUH1,leaf_length,69.4,,,Length cm. | 69.4 | 68.2 | 83.9 | 79.0
+6169231,82IUH1,leaf_width,8.3,,,Width cm. | 8.3 | 8.9 | 9.0 | 8.8
+6169231,82IUH1,tassel_length,35.3,,,Length cm. | 35.3 | 33.6 | 32.6 | 30.6
+6169231,82IUH1,tassel_spike_length,18.9,,,Spike Length cm. | 18.9 | 23.1 | 25.9 | 18.6
+6169231,82IUH1,tassel_peduncle_length,7.9,,,Peduncle Length cm. | 7.9 | 8.2 | 9.1 | 5.1
+6169231,82IUH1,tassel_branches,10.1,,,Branch Number | 10.1 | 7.8 | 4.8 | 10.5
+6169231,82IUH1,ears_per_stalk,1.7,,,Number Per Stalk | 1.7 | 1.0 | 1.4 | 1.6
+6169231,82IUH1,ear_length,12.8,,,Length cm. | 12.8 | 14.6 | 15.7 | 15.8
+6169231,82IUH1,ear_diameter,4.5,,,Diameter cm. | 4.5 | 4.0 | 4.0 | 4.0
+6169231,82IUH1,ear_weight,102.4,,,Weight gm. | 102.4 | 103.2 | 110.9 | 97.5
+6169231,82IUH1,shank_length,9.2,,,Shank Length cm. | 9.2 | 10.1 | 10.2 | 9.8
+6169231,82IUH1,cob_diameter,2.7,,,Cob Diameter cm. | 2.7 | 2.3 | 2.4 | 2.5
+6169231,82IUH1,kernel_rows,14.3,,,Row Number | 14.3 | 16.3 | 15.7 | 13.9
+6169231,82IUH1,kernels_per_row,20.4,,,Number Per row | 20.4 | 29.3 | 30.4 | 26.5
+6169231,82IUH1,kernel_length,11.2,,,Length (depth) mm. | 11.2 | 10.9 | 10.1 | 10.0
+6169231,82IUH1,kernel_width,9,,,Width mm. | 9.0 | 7.4 | 7.6 | 8.6
+6372969,GMLEA,internode_length,18.9,,,Internode Length cm. | 18.9
+6372969,GMLEA,leaf_length,73.8,,,Length cm. | 73.8
+6372969,GMLEA,leaf_width,9.8,,,Width cm. | 9.8
+6372969,GMLEA,tassel_length,35.6,,,Length cm. | 35.6
+6372969,GMLEA,tassel_spike_length,19.3,,,Spike Length cm. | 19.3
+6372969,GMLEA,tassel_peduncle_length,9.5,,,Peduncle Length cm. | 9.5
+6372969,GMLEA,tassel_branches,6.7,,,Branch Number | 6.7
+6372969,GMLEA,ears_per_stalk,1.1,,,Number Per Stalk | 1.1
+6372969,GMLEA,ear_length,18.3,,,Length cm. | 18.3
+6372969,GMLEA,ear_weight,126.8,,,Weight gm. | 126.8
+6372969,GMLEA,shank_length,10.8,,,Shank Length cm. | 10.8
+6372969,GMLEA,cob_diameter,2.2,,,Cob Diameter cm. | 22.0
+6372969,GMLEA,kernel_rows,14.4,,,Row Number | 14.4
+6372969,GMLEA,kernels_per_row,33.3,,,Number Per Row | 33.3
+6372969,GMLEA,kernel_length,10.1,,,Length (Depth) mm. | 10.1
+6372969,GMLEA,kernel_width,7.4,,,Width mm. | 7.4
+6372969,6F905,internode_length,15.2,,,Internode Length cm. | 15.2
+6372969,6F905,leaf_width,10.1,,,Width cm. | 10.1
+6372969,6F905,tassel_length,36.9,,,Length cm. | 36.9
+6372969,6F905,tassel_spike_length,22,,,Spike Length cm. | 22.0
+6372969,6F905,tassel_peduncle_length,8.8,,,Peduncle Length cm. | 8.8
+6372969,6F905,tassel_branches,9,,,Branch Number | 9.0
+6372969,6F905,ears_per_stalk,1.1,,,Number Per Stalk | 1.1
+6372969,6F905,ear_length,14.8,,,Length cm. | 14.8
+6372969,6F905,ear_weight,159.4,,,Weight gm. | 159.4
+6372969,6F905,shank_length,8.7,,,Shank Length cm. | 8.7
+6372969,6F905,cob_diameter,2.72,,,Cob Diameter cm. | 27.2
+6372969,6F905,kernel_rows,15.7,,,Row Number | 15.7
+6372969,6F905,kernels_per_row,34.5,,,Number Per Row | 34.5
+6372969,6F905,kernel_length,12.2,,,Length (Depth) mm. | 12.2
+6372969,6F905,kernel_width,8,,,Width mm. | 8.0
+6372969,91CSV-1,internode_length,13.1,,,Internode Length cm. | 13.1
+6372969,91CSV-1,leaf_length,75.7,,,Length cm. | 75.7
+6372969,91CSV-1,leaf_width,8.7,,,Width cm. | 8.7
+6372969,91CSV-1,tassel_length,32.3,,,Length cm. | 32.3
+6372969,91CSV-1,tassel_spike_length,25.3,,,Spike Length cm. | 25.3
+6372969,91CSV-1,tassel_peduncle_length,8.4,,,Peduncle Length cm. | 8.4
+6372969,91CSV-1,tassel_branches,7.4,,,Branch Number | 7.4
+6372969,91CSV-1,ears_per_stalk,1.1,,,Number Per Stalk | 1.1
+6372969,91CSV-1,ear_length,15.9,,,Length cm. | 15.9
+6372969,91CSV-1,ear_weight,84.9,,,Weight gm. | 84.9
+6372969,91CSV-1,shank_length,14,,,Shank Length cm. | 14.0
+6372969,91CSV-1,cob_diameter,2.04,,,Cob Diameter cm. | 20.4
+6372969,91CSV-1,kernel_rows,13.3,,,Row Number | 13.3
+6372969,91CSV-1,kernels_per_row,33.6,,,Number Per Row | 33.6
+6372969,91CSV-1,kernel_length,9.4,,,Length (Depth) mm. | 9.4
+6372969,91CSV-1,kernel_width,8.3,,,Width mm. | 8.3
+6372969,WDAQ2,internode_length,16.7,,,Internode Length cm. | 16.7
+6372969,WDAQ2,leaf_length,83.7,,,Length cm. | 83.7
+6372969,WDAQ2,leaf_width,9.3,,,Width cm. | 9.3
+6372969,WDAQ2,tassel_length,50.5,,,Length cm. | 50.5
+6372969,WDAQ2,tassel_spike_length,24,,,Spike Length cm. | 24.0
+6372969,WDAQ2,tassel_peduncle_length,15.7,,,Peduncle Length cm. | 15.7
+6372969,WDAQ2,tassel_branches,7.6,,,Branch Number | 7.6
+6372969,WDAQ2,ears_per_stalk,1,,,Number Per Stalk | 1.0
+6372969,WDAQ2,ear_length,16.4,,,Length cm. | 16.4
+6372969,WDAQ2,ear_weight,157.6,,,Weight gm. | 157.6
+6372969,WDAQ2,shank_length,9.8,,,Shank Length cm. | 9.8
+6372969,WDAQ2,cob_diameter,2.3,,,Cob Diameter cm. | 23.0
+6372969,WDAQ2,kernel_rows,17.7,,,Row Number | 17.7
+6372969,WDAQ2,kernels_per_row,35.7,,,Number Per Row | 35.7
+6372969,WDAQ2,kernel_length,11.8,,,Length (Depth) mm. | 11.8
+6372969,WDAQ2,kernel_width,7.3,,,Width mm. | 7.3
+6372969,PHEI4,internode_length,13.9,,,Internode Length cm. | 13.9
+6372969,PHEI4,leaf_length,79,,,Length cm. | 79.0
+6372969,PHEI4,leaf_width,8.8,,,Width cm. | 8.8
+6372969,PHEI4,tassel_length,30.6,,,Length cm. | 30.6
+6372969,PHEI4,tassel_spike_length,18.6,,,Spike Length cm. | 18.6
+6372969,PHEI4,tassel_peduncle_length,5.1,,,Peduncle Length cm. | 5.1
+6372969,PHEI4,tassel_branches,10.5,,,Branch Number | 10.5
+6372969,PHEI4,ears_per_stalk,1.6,,,Number Per Stalk | 1.6
+6372969,PHEI4,ear_length,15.8,,,Length cm. | 15.8
+6372969,PHEI4,ear_weight,97.5,,,Weight gm. | 97.5
+6372969,PHEI4,shank_length,9.8,,,Shank Length cm. | 9.8
+6372969,PHEI4,cob_diameter,2.53,,,Cob Diameter cm. | 25.3
+6372969,PHEI4,kernel_rows,13.9,,,Row Number | 13.9
+6372969,PHEI4,kernels_per_row,26.5,,,Number Per Row | 26.5
+6372969,PHEI4,kernel_length,10,,,Length (Depth) mm. | 10.0
+6372969,PHEI4,kernel_width,8.6,,,Width mm. | 8.6
+6372969,01ASB1,internode_length,11.2,,,Internode Length cm. | 11.2
+6372969,01ASB1,leaf_length,73.9,,,Length cm. | 73.9
+6372969,01ASB1,leaf_width,6.6,,,Width cm. | 6.6
+6372969,01ASB1,tassel_length,32.1,,,Length cm. | 32.1
+6372969,01ASB1,tassel_spike_length,22.5,,,Spike Length cm. | 22.5
+6372969,01ASB1,tassel_peduncle_length,6.6,,,Peduncle Length cm. | 6.6
+6372969,01ASB1,tassel_branches,4.5,,,Branch Number | 4.5
+6372969,01ASB1,ears_per_stalk,1,,,Number Per Stalk | 1.0
+6372969,01ASB1,ear_length,12.1,,,Length cm. | 12.1
+6372969,01ASB1,ear_weight,68.1,,,Weight gm. | 68.1
+6372969,01ASB1,shank_length,11.9,,,Shank Length cm. | 11.9
+6372969,01ASB1,cob_diameter,1.77,,,Cob Diameter cm. | 17.7
+6372969,01ASB1,kernel_rows,11.9,,,Row Number | 11.9
+6372969,01ASB1,kernels_per_row,25.1,,,Number Per Row | 25.1
+6372969,01ASB1,kernel_length,9.5,,,Length (Depth) mm. | 9.5
+6372969,01ASB1,kernel_width,8,,,Width mm. | 8.0
+6372969,01IBH2,internode_length,14.4,,,Internode Length cm. | 14.4
+6372969,01IBH2,leaf_length,68.2,,,Length cm. | 68.2
+6372969,01IBH2,leaf_width,8.9,,,Width cm. | 8.9
+6372969,01IBH2,tassel_length,33.6,,,Length cm. | 33.6
+6372969,01IBH2,tassel_spike_length,23.1,,,Spike Length cm. | 23.1
+6372969,01IBH2,tassel_peduncle_length,8.2,,,Peduncle Length cm. | 8.2
+6372969,01IBH2,tassel_branches,7.8,,,Branch Number | 7.8
+6372969,01IBH2,ears_per_stalk,1,,,Number Per Stalk | 1.0
+6372969,01IBH2,ear_length,14.6,,,Length cm. | 14.6
+6372969,01IBH2,ear_weight,103.2,,,Weight gm. | 103.2
+6372969,01IBH2,shank_length,10.1,,,Shank Length cm. | 10.1
+6372969,01IBH2,cob_diameter,2.29,,,Cob Diameter cm. | 22.9
+6372969,01IBH2,kernel_rows,16.3,,,Row Number | 16.3
+6372969,01IBH2,kernels_per_row,29.3,,,Number Per Row | 29.3
+6372969,01IBH2,kernel_length,10.9,,,Length (Depth) mm. | 10.9
+6372969,01IBH2,kernel_width,7.4,,,Width mm. | 7.4
+6372969,NL054B,internode_length,10.8,,,Internode Length cm. | 10.8
+6372969,NL054B,leaf_length,76.5,,,Length cm. | 76.5
+6372969,NL054B,leaf_width,9.5,,,Width cm. | 9.5
+6372969,NL054B,tassel_length,34.9,,,Length cm. | 34.9
+6372969,NL054B,tassel_spike_length,18.1,,,Spike Length cm. | 18.1
+6372969,NL054B,tassel_peduncle_length,11.2,,,Peduncle Length cm. | 11.2
+6372969,NL054B,tassel_branches,7,,,Branch Number | 7.0
+6372969,NL054B,ears_per_stalk,1.1,,,Number Per Stalk | 1.1
+6372969,NL054B,ear_length,17,,,Length cm. | 17.0
+6372969,NL054B,ear_weight,155.6,,,Weight gm. | 155.6
+6372969,NL054B,shank_length,8,,,Shank Length cm. | 8.0
+6372969,NL054B,cob_diameter,2.48,,,Cob Diameter cm. | 24.8
+6372969,NL054B,kernel_rows,16,,,Row Number | 16.0
+6372969,NL054B,kernels_per_row,32.5,,,Number Per Row | 32.5
+6372969,NL054B,kernel_length,11.4,,,Length (Depth) mm. | 11.4
+6372969,NL054B,kernel_width,7.5,,,Width mm. | 7.5
+6372969,FBMU,internode_length,12.5,,,Internode Length cm. | 12.5
+6372969,FBMU,leaf_length,71.4,,,Length cm. | 71.4
+6372969,FBMU,leaf_width,9.3,,,Width cm. | 9.3
+6372969,FBMU,tassel_length,30,,,Length cm. | 30.0
+6372969,FBMU,tassel_spike_length,19,,,Spike Length cm. | 19.0
+6372969,FBMU,tassel_peduncle_length,9.3,,,Peduncle Length cm. | 9.3
+6372969,FBMU,tassel_branches,5.2,,,Branch Number | 5.2
+6372969,FBMU,ears_per_stalk,1.1,,,Number Per Stalk | 1.1
+6372969,FBMU,ear_length,17.1,,,Length cm. | 17.1
+6372969,FBMU,ear_weight,135.1,,,Weight gm. | 135.1
+6372969,FBMU,shank_length,12.2,,,Shank Length cm. | 12.2
+6372969,FBMU,cob_diameter,2.32,,,Cob Diameter cm. | 23.2
+6372969,FBMU,kernel_rows,13.5,,,Row Number | 13.5
+6372969,FBMU,kernels_per_row,32,,,Number Per Row | 32.0
+6372969,FBMU,kernel_length,11,,,Length (Depth) mm. | 11.0
+6372969,FBMU,kernel_width,8.8,,,Width mm. | 8.8
+6372969,78551S,internode_length,14.2,,,Internode Length cm. | 14.2
+6372969,78551S,leaf_length,72.6,,,Length cm. | 72.6
+6372969,78551S,leaf_width,9.5,,,Width cm. | 9.5
+6372969,78551S,tassel_length,38.3,,,Length cm. | 38.3
+6372969,78551S,tassel_spike_length,30.2,,,Spike Length cm. | 30.2
+6372969,78551S,tassel_peduncle_length,6.7,,,Peduncle Length cm. | 6.7
+6372969,78551S,tassel_branches,5.4,,,Branch Number | 5.4
+6372969,78551S,ears_per_stalk,1.2,,,Number Per Stalk | 1.2
+6372969,78551S,ear_length,17.8,,,Length cm. | 17.8
+6372969,78551S,ear_diameter,3.8,,,Diameter cm. | 3.8
+6372969,78551S,ear_weight,98.6,,,Weight gm. | 98.6
+6372969,78551S,shank_length,13.3,,,Shank Length cm. | 13.3
+6372969,78551S,cob_diameter,2.2,,,Cob Diameter cm. | 2.2
+6372969,78551S,kernel_rows,12,,,Row Number | 12.0
+6372969,78551S,kernels_per_row,27.7,,,Number Per Row | 27.7
+6372969,78551S,kernel_length,10.2,,,Length (Depth) mm. | 10.2
+6372969,78551S,kernel_width,8.8,,,Width mm. | 8.8
+6372969,MM402A,internode_length,13.4,,,Internode Length cm. | 13.4
+6372969,MM402A,leaf_length,77.2,,,Length cm. | 77.2
+6372969,MM402A,leaf_width,10,,,Width cm. | 10.0
+6372969,MM402A,tassel_spike_length,24.6,,,Spike Length cm. | 24.6
+6372969,MM402A,tassel_peduncle_length,7,,,Peduncle Length cm. | 7.0
+6372969,MM402A,tassel_branches,1.8,,,Branch Number | 1.8
+6372969,MM402A,ears_per_stalk,1,,,Number Per Stalk | 1.0
+6372969,MM402A,ear_length,17.6,,,Length cm. | 17.6
+6372969,MM402A,ear_diameter,4.3,,,Diameter cm. | 4.3
+6372969,MM402A,ear_weight,131.3,,,Weight gm. | 131.3
+6372969,MM402A,shank_length,11.2,,,Shank Length cm. | 11.2
+6372969,MM402A,cob_diameter,2.5,,,Cob Diameter cm. | 2.5
+6372969,MM402A,kernel_rows,18.1,,,Row Number | 18.1
+6372969,MM402A,kernels_per_row,30.2,,,Number Per Row | 30.2
+6372969,MM402A,kernel_length,11.1,,,Length (Depth) mm. | 11.1
+6372969,MM402A,kernel_width,7.9,,,Width mm. | 7.9
+6372969,2FADB,internode_length,12.7,,,Internode Length cm. | 12.7
+6372969,2FADB,leaf_length,72.8,,,Length cm. | 72.8
+6372969,2FADB,leaf_width,8.6,,,Width cm. | 8.6
+6372969,2FADB,tassel_length,27.4,,,Length cm. | 27.4
+6372969,2FADB,tassel_spike_length,20.1,,,Spike Length cm. | 20.1
+6372969,2FADB,tassel_peduncle_length,6.5,,,Peduncle Length cm. | 6.5
+6372969,2FADB,tassel_branches,7.8,,,Branch Number | 7.8
+6372969,2FADB,ears_per_stalk,1.2,,,Number Per Stalk | 1.2
+6372969,2FADB,ear_length,13.6,,,Length cm. | 13.6
+6372969,2FADB,ear_diameter,4.1,,,Diameter cm. | 4.1
+6372969,2FADB,ear_weight,108,,,Weight gm. | 108.0
+6372969,2FADB,shank_length,13.8,,,Shank Length cm. | 13.8
+6372969,2FADB,cob_diameter,2.3,,,Cob Diameter cm. | 2.3
+6372969,2FADB,kernel_rows,14.4,,,Row Number | 14.4
+6372969,2FADB,kernels_per_row,27.4,,,Number Per Row | 27.4
+6372969,2FADB,kernel_length,11.2,,,Length (Depth) mm. | 11.2
+6372969,2FADB,kernel_width,8.2,,,Width mm. | 8.2
+6372969,91BMA2,internode_length,12.1,,,Internode Length cm. | 12.1
+6372969,91BMA2,leaf_length,65.5,,,Length cm. | 65.5
+6372969,91BMA2,leaf_width,8.4,,,Width cm. | 8.4
+6372969,91BMA2,tassel_length,32,,,Length cm. | 32.0
+6372969,91BMA2,tassel_spike_length,23.2,,,Spike Length cm. | 23.2
+6372969,91BMA2,tassel_peduncle_length,7.7,,,Peduncle Length cm. | 7.7
+6372969,91BMA2,tassel_branches,4,,,Branch Number | 4.0
+6372969,91BMA2,ears_per_stalk,1.1,,,Number Per Stalk | 1.1
+6372969,91BMA2,ear_length,13.5,,,Length cm. | 13.5
+6372969,91BMA2,ear_diameter,3.4,,,Diameter cm. | 3.4
+6372969,91BMA2,ear_weight,92.5,,,Weight gm. | 92.5
+6372969,91BMA2,shank_length,13.9,,,Shank Length cm. | 13.9
+6372969,91BMA2,cob_diameter,2,,,Cob Diameter cm. | 2.0
+6372969,91BMA2,kernel_rows,12.7,,,Row Number | 12.7
+6372969,91BMA2,kernels_per_row,27.8,,,Number Per Row | 27.8
+6372969,91BMA2,kernel_length,9.6,,,Length (Depth) mm. | 9.6
+6372969,91BMA2,kernel_width,7.4,,,Width mm. | 7.4
 6600095,PH8W4,tassel_branches,1.29,,,06.3 Number of Primary Lateral Branches 1.29 15
 6600095,PH8W4,tillers_per_plant,0.03,,,Number of Tillers 0.03 3
+7164068,I113752,internode_length,12.3,,,Internode Length cm. | 12.3 | 12.3 | 13.3
+7164068,I113752,leaf_length,67.6,,,Length cm. | 67.6 | 69.3 | 72.8
+7164068,I113752,leaf_width,9.2,,,Width cm. | 9.2 | 9.5 | 9.1
+7164068,I113752,tassel_length,31.9,,,Length cm. | 31.9 | 37.8 | 39.3
+7164068,I113752,tassel_spike_length,24.4,,,Spike Length cm. | 24.4 | 24.8 | —
+7164068,I113752,tassel_peduncle_length,3.1,,,Peduncle Length cm. | 3.1 | 5.2 | —
+7164068,I113752,tassel_branches,3.7,,,Branch Number | 3.7 | 5.7 | 5.0
+7164068,I113752,ears_per_stalk,2,,,Number Per Stalk | 2.0 | 1.0 | 1.1
+7164068,I113752,ear_length,13.1,,,Length cm. | 13.1 | 15.4 | 9.9
+7164068,I113752,ear_diameter,4.2,,,Diameter cm. | 4.2 | 4.2 | 3.8
+7164068,I113752,shank_length,5.6,,,Shank Length cm. | 5.6 | 10.5 | 12.7
+7164068,I113752,cob_diameter,2.4,,,Cob Diameter cm. | 2.4 | 2.4 | 2.7
+7164068,I113752,kernel_rows,14,,,Row Number | 14.0 | 16.2 | 15.0
+7164068,I113752,kernels_per_row,23.3,,,Number Per Row | 23.3 | 32.7 | —
+7164068,I113752,kernel_length,10.1,,,Length (depth) mm. | 10.1 | 11.5 | 9.7
+7164068,I113752,kernel_width,8.5,,,Width mm. | 8.5 | 7.1 | 8.2
+7294772,I002573,internode_length,14.6,,,Internode Length cm. | 14.6 | 12.0 | 13.8
+7294772,I002573,leaf_length,73.9,,,Length cm. | 73.9 | 64.5 | 75.1
+7294772,I002573,leaf_width,7.6,,,Width cm. | 7.6 | 8.5 | 7.9
+7294772,I002573,tassel_length,37.9,,,Length cm. | 37.9 | 27.2 | 44.2
+7294772,I002573,tassel_spike_length,25.6,,,Spike Length cm. | 25.6 | 14.1 | 25.8
+7294772,I002573,tassel_peduncle_length,7.7,,,Peduncle Length cm. | 7.7 | 6.9 | 10.2
+7294772,I002573,tassel_branches,5.1,,,Branch Number | 5.1 | 5.9 | 6.1
+7294772,I002573,ears_per_stalk,1,,,Number Per Stalk | 1.0 | 1.2 | 1.2
+7294772,I002573,ear_length,14.4,,,Length cm. | 14.4 | 14.0 | 16.6
+7294772,I002573,ear_diameter,4.1,,,Diameter cm. | 4.1 | 3.9 | 4.0
+7294772,I002573,shank_length,5.4,,,Shank Length cm. | 5.4 | 9.2 | 8.2
+7294772,I002573,cob_diameter,2.3,,,Cob Diameter cm. | 2.3 | 2.3 | 2.3
+7294772,I002573,kernel_rows,14.7,,,Row Number | 14.7 | 15.0 | 14.4
+7294772,I002573,kernels_per_row,31.4,,,Number Per Row | 31.4 | 28.2 | 37.1
+7294772,I002573,kernel_length,10.6,,,Length (depth) mm. | 10.6 | 10.4 | 10.7
+7294772,I002573,kernel_width,7.9,,,Width mm. | 7.9 | 7.3 | 7.3
 8153866,FAR045,tassel_branches,3,,,14 tassel: number of lateral branches 3 3
+8502024,SEY-6RNTB001,leaf_width,7.26,,,width of ear node leaf | 7.26 cm | 7.48 cm
+8502024,SEY-6RNTB001,leaf_length,59.8,,,length of ear node leaf in | 59.8 cm | 73.77 cm
+8502024,SEY-6RNTB001,ear_height,21.26,,,ear height (to base of top ear | 21.26 cm | 29.94 cm
+8502024,SEY-6RNTB001,internode_length,8.1,,,length of top ear internode | 8.1 cm | 11.6 cm
+8502024,SEY-6RNTB001,ears_per_stalk,1.4,,,average number of ears per | 1.4 avg | 1.46 avg
+8502024,SEY-6RNTB001,tassel_branches,20.5,,,number of primary lateral | 20.5 | 33.7
+8502024,SEY-6RNTB001,tassel_length,19.86,,,length (from top leaf collar to | 19.86 cm | 29.78 cm
+8502024,SEY084-SESM1709,leaf_width,8.5,,,width of ear node leaf | 8.5 cm | 7.48 cm
+8502024,SEY084-SESM1709,leaf_length,57.4,,,length of ear node leaf in | 57.4 cm | 73.77 cm
+8502024,SEY084-SESM1709,ear_height,25.6,,,ear height (to base of top ear | 25.6 cm | 29.94 cm
+8502024,SEY084-SESM1709,internode_length,10.73,,,length of top ear internode | 10.73 cm | 11.6 cm
+8502024,SEY084-SESM1709,tillers_per_plant,2.6,,,average number of tillers | 2.6 avg | 2.8 avg
+8502024,SEY084-SESM1709,ears_per_stalk,1.7,,,average number of ears per | 1.7 avg | 1.46 avg
+8502024,SEY084-SESM1709,tassel_branches,15.6,,,number of primary lateral | 15.6 | 33.7
+8502024,SEY084-SESM1709,tassel_length,28.53,,,length (from top leaf collar to | 28.53 cm | 29.78 cm
 8642847,FAR601,tassel_branches,3,,,14. tassel: number of lateral branches 3 3
 8742237,AX6012,ear_length,12,,,Ear Length (cm) 12
 8742237,AX6012,ears_per_stalk,1,,,# Ears Per Stalk 1
 8742237,AX6012,gdu_silk,1326,,,50% of plants silking (GDU) 1326
 8742237,AX6012,tassel_length,37,,,35 Tassel Length (cm) 37
+9867344,BB208,gdu_silk,1562,counted from planting,,From planting to 50% of plants in silk: | 1562 GDD
+9867344,BB208,gdu_pollen,1507,counted from planting,,From planting to 50% of plants in pollen: | 1507 GDD
+9867344,BB208,plant_height,197.5,,,1. Plant height to tassel tip: 197.5 cm
+9867344,BB208,ear_height,57,,,2. Ear height to base of top ear: 57.0 cm
+9867344,BB208,internode_length,14,,,3. Average length of top ear internode: 14.0 cm
+9867344,BB208,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,BB208,ears_per_stalk,1.6,,,5. Average number of ears per stalk: 1.6
+9867344,BB208,leaf_width,6.7,,,1. Width of ear node leaf: 6.7 cm
+9867344,BB208,leaf_length,82.2,,,2. Length of ear node leaf: 82.2 cm
+9867344,BB208,tassel_branches,5.4,,,1. Number of lateral branches: 5.4
+9867344,BB208,tassel_length,38,,,3. Tassel length (from top leaf collar to tassel top): 38.0 cm
+9867344,BB208,ear_length,10.1,,,1. Ear length: 10.1 cm
+9867344,BB208,ear_diameter,3.7,,,2. Ear diameter at mid-point: 3.7 cm
+9867344,BB208,ear_weight,47.8,,,3. Ear weight: 47.8 g
+9867344,BB208,kernel_rows,14,,,4. Number of kernel rows: 14
+9867344,BB208,kernel_length,10.5,,,1. Kernel length: 10.5 mm
+9867344,BB208,kernel_width,7,,,2. Kernel width: 7.0 mm
+9867344,BB208,kernel_thickness,5,,,3. Kernel thickness: 5.0 mm
+9867344,BB208,kernel_weight_100,25.3,,,6. Weight per 100 kernels (unsized sample): 25.3 g
+9867344,BB208,cob_diameter,2.14,,,1. Cob diameter at mid-point: 21.4 mm
+9867344,BB209,gdu_silk,1511,counted from planting,,From planting to 50% of plants in silk: | 1511
+9867344,BB209,gdu_pollen,1511,counted from planting,,From planting to 50% of plants in pollen: | 1511
+9867344,BB209,plant_height,200,,,1. Plant height to tassel tip: 200.0 cm
+9867344,BB209,ear_height,55,,,2. Ear height to base of top ear: 55.0 cm
+9867344,BB209,internode_length,13,,,3. Average length of top ear internode: 13.0 cm
+9867344,BB209,tillers_per_plant,0,,,4. Average number of tillers: 0.0
+9867344,BB209,ears_per_stalk,1.5,,,5. Average number of ears per stalk: 1.5
+9867344,BB209,leaf_width,9,,,1. Width of ear node leaf: 9.0 cm
+9867344,BB209,leaf_length,84,,,2. Length of ear node leaf: 84.0 cm
+9867344,BB209,tassel_branches,8,,,1. Number of lateral branches: 8.0
+9867344,BB209,tassel_length,47,,,3. Tassel length (from top leaf collar to tassel top): 47.0 cm
+9867344,BB209,ear_length,15,,,1. Ear length: 15.0 cm
+9867344,BB209,ear_diameter,4.3,,,2. Ear diameter at mid-point: 4.3 cm
+9867344,BB209,ear_weight,146,,,3. Ear weight: 146.0 g
+9867344,BB209,kernel_length,12,,,1. Kernel length: 12.0 mm
+9867344,BB209,kernel_width,7,,,2. Kernel width: 7.0 mm
+9867344,BB209,kernel_thickness,4,,,3. Kernel thickness: 4.0 mm
+9867344,BB209,kernel_weight_100,31,,,6. Weight per 100 kernels (unsized sample): 31.0 g
+9867344,BB209,cob_diameter,2.2,,,1. Cob diameter at mid-point: 22.0 mm
+9867344,BB210,gdu_silk,1488,counted from planting,,From planting to 50% of plants in silk: | 1488 GDD
+9867344,BB210,gdu_pollen,1511,counted from planting,,From planting to 50% of plants in pollen: | 1511 GDD
+9867344,BB210,plant_height,215,,,1. Plant height to tassel tip: 215.0 cm
+9867344,BB210,ear_height,60,,,2. Ear height to base of top ear: 60.0 cm
+9867344,BB210,internode_length,15,,,3. Average length of top ear internode: 15.0 cm
+9867344,BB210,tillers_per_plant,0,,,4. Average number of tillers: 0.0
+9867344,BB210,ears_per_stalk,1.9,,,5. Average number of ears per stalk: 1.9
+9867344,BB210,leaf_width,8,,,1. Width of ear node leaf: 8.0 cm
+9867344,BB210,leaf_length,88,,,2. Length of ear node leaf: 88.0 cm
+9867344,BB210,tassel_branches,9,,,1. Number of lateral branches: 9.0
+9867344,BB210,tassel_length,49,,,3. Tassel length (from top leaf collar to tassel top): 49.0 cm
+9867344,BB210,ear_length,15,,,1. Ear length: 15.0 cm
+9867344,BB210,ear_diameter,4.4,,,2. Ear diameter at mid-point: 4.4 cm
+9867344,BB210,ear_weight,147,,,3. Ear weight: 147.0 g
+9867344,BB210,kernel_length,12,,,1. Kernel length: 12.0 mm
+9867344,BB210,kernel_width,8,,,2. Kernel width: 8.0 mm
+9867344,BB210,kernel_thickness,4,,,3. Kernel thickness: 4.0 mm
+9867344,BB210,kernel_weight_100,34,,,6. Weight per 100 kernels (unsized sample): 34.0 g
+9867344,BB210,cob_diameter,2.1,,,1. Cob diameter at mid-point: 21.0 mm
+9867344,BB211,gdu_silk,1488,counted from planting,,From planting to 50% of plants in silk: | 1488 GDD
+9867344,BB211,gdu_pollen,1488,counted from planting,,From planting to 50% of plants in pollen: | 1488 GDD
+9867344,BB211,plant_height,225,,,1. Plant height to tassel tip: 225.0 cm
+9867344,BB211,ear_height,65,,,2. Ear height to base of top ear: 65.0 cm
+9867344,BB211,internode_length,13,,,3. Average length of top ear internode: 13.0 cm
+9867344,BB211,tillers_per_plant,0,,,4. Average number of tillers: 0.0
+9867344,BB211,ears_per_stalk,1.7,,,5. Average number of ears per stalk: 1.7
+9867344,BB211,leaf_width,8,,,1. Width of ear node leaf: 8.0 cm
+9867344,BB211,leaf_length,90,,,2. Length of ear node leaf: 90.0 cm
+9867344,BB211,tassel_branches,8,,,1. Number of lateral branches: 8.0
+9867344,BB211,tassel_length,40,,,3. Tassel length (from top leaf collar to tassel top): 40.0 cm
+9867344,BB211,ear_length,15,,,1. Ear length: 15.0 cm
+9867344,BB211,ear_diameter,4.3,,,2. Ear diameter at mid-point: 4.3 cm
+9867344,BB211,ear_weight,151,,,3. Ear weight: 151.0 g
+9867344,BB211,kernel_length,12,,,1. Kernel length: 12.0 mm
+9867344,BB211,kernel_width,7,,,2. Kernel width: 7.0 mm
+9867344,BB211,kernel_thickness,4,,,3. Kernel thickness: 4.0 mm
+9867344,BB211,kernel_weight_100,28,,,6. Weight per 100 kernels (unsized sample): 28.0 g
+9867344,BB211,cob_diameter,2,,,1. Cob diameter at mid-point: 20.0 mm
+9867344,BC146,gdu_silk,1461,counted from planting,,From planting to 50% of plants in silk: | 1461 GDD
+9867344,BC146,gdu_pollen,1461,counted from planting,,From planting to 50% of plants in pollen: | 1461 GDD
+9867344,BC146,plant_height,249.9,,,1. Plant height to tassel tip: 249.9 cm
+9867344,BC146,ear_height,70.5,,,2. Ear height to base of top ear: 70.5 cm
+9867344,BC146,internode_length,14.1,,,3. Average length of top ear internode: 14.1 cm
+9867344,BC146,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,BC146,ears_per_stalk,1.1,,,5. Average number of ears per stalk: 1.1
+9867344,BC146,leaf_width,9.2,,,1. Width of ear node leaf: 9.2 cm
+9867344,BC146,leaf_length,80.7,,,2. Length of ear node leaf: 80.7 cm
+9867344,BC146,tassel_branches,6.3,,,1. Number of lateral branches: 6.3
+9867344,BC146,tassel_length,49.1,,,3. Tassel length (from top leaf collar to tassel top): 49.1 cm
+9867344,BC146,ear_length,13.3,,,1. Ear length: 13.3 cm
+9867344,BC146,ear_diameter,4.64,,,2. Ear diameter at mid-point: 46.4 mm
+9867344,BC146,ear_weight,134.4,,,3. Ear weight: 134.4 g
+9867344,BC146,kernel_length,13.4,,,1. Kernel length: 13.4 mm
+9867344,BC146,kernel_width,8.9,,,2. Kernel width: 8.9 mm
+9867344,BC146,kernel_weight_100,28,,,6. Weight per 100 kernels (unsized sample): 28.0 g
+9867344,BC146,cob_diameter,2.37,,,1. Cob diameter at mid-point: 23.7 mm
+9867344,BC147,gdu_silk,1461,counted from planting,,From planting to 50% of plants in silk: | 1461 GDD
+9867344,BC147,gdu_pollen,1438,counted from planting,,From planting to 50% of plants in pollen: | 1438 GDD
+9867344,BC147,plant_height,241.7,,,1. Plant height to tassel tip: 241.7 cm
+9867344,BC147,ear_height,76.2,,,2. Ear height to base of top ear: 76.2 cm
+9867344,BC147,internode_length,15.4,,,3. Average length of top ear internode: 15.4 cm
+9867344,BC147,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,BC147,ears_per_stalk,1.7,,,5. Average number of ears per stalk: 1.7
+9867344,BC147,leaf_width,9.8,,,1. Width of ear node leaf: 9.8 cm
+9867344,BC147,leaf_length,85,,,2. Length of ear node leaf: 85.0 cm
+9867344,BC147,tassel_branches,6.3,,,1. Number of lateral branches: 6.3
+9867344,BC147,tassel_length,44.1,,,3. Tassel length (from top leaf collar to tassel top): 44.1 cm
+9867344,BC147,ear_length,14,,,1. Ear length: 14.0 cm
+9867344,BC147,ear_diameter,4.59,,,2. Ear diameter at mid-point: 45.9 mm
+9867344,BC147,ear_weight,134.3,,,3. Ear weight: 134.3 g
+9867344,BC147,kernel_rows,16,,,4. Number of kernel rows: 16
+9867344,BC147,kernel_length,12.3,,,1. Kernel length: 12.3 mm
+9867344,BC147,kernel_width,8.7,,,2. Kernel width: 8.7 mm
+9867344,BC147,kernel_thickness,4.3,,,3. Kernel thickness: 4.3 mm
+9867344,BC147,kernel_weight_100,26.8,,,6. Weight per 100 kernels (unsized sample): 26.8 g
+9867344,BC147,cob_diameter,2.3,,,1. Cob diameter at mid-point: 23.0 mm
+9867344,CB21,gdu_silk,1565,counted from planting,,From planting to 50% of plants in silk: | 1565 GDD
+9867344,CB21,gdu_pollen,1573,counted from planting,,From planting to 50% of plants in pollen: | 1573 GDD
+9867344,CB21,plant_height,181.5,,,1. Plant height to tassel tip: 181.5 cm
+9867344,CB21,ear_height,77.5,,,2. Ear height to base of top ear: 77.5 cm
+9867344,CB21,internode_length,12.75,,,3. Average length of top ear internode: 12.75 cm
+9867344,CB21,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,CB21,ears_per_stalk,2,,,5. Average number of ears per stalk: 2.0
+9867344,CB21,leaf_width,8.25,,,1. Width of ear node leaf: 8.25 cm
+9867344,CB21,leaf_length,68.5,,,2. Length of ear node leaf: 68.5 cm
+9867344,CB21,tassel_branches,5,,,1. Number of lateral branches: 5
+9867344,CB21,tassel_length,33,,,3. Tassel length (from top leaf collar to tassel top): 33 cm
+9867344,CB21,ear_length,11.27,,,1. Ear length: 11.27 cm
+9867344,CB21,ear_diameter,3.89,,,2. Ear diameter at mid-point: 3.89 cm
+9867344,CB21,ear_weight,86.28,,,3. Ear weight: 86.28 g
+9867344,CB21,kernel_rows,16,,,4. Number of kernel rows: 16
+9867344,CB21,kernel_length,11.25,,,1. Kernel length: 11.25 mm
+9867344,CB21,kernel_width,7.7,,,2. Kernel width: 7.7 mm
+9867344,CB21,kernel_thickness,3.17,,,3. Kernel thickness: 3.175 mm
+9867344,CB21,kernel_weight_100,22.9,,,6. Weight per 100 kernels (unsized sample): 22.9 g
+9867344,CB21,cob_diameter,1.91,,,1. Cob diameter at mid-point: 19.05 mm
+9867344,CB34,gdu_silk,1511,counted from planting,,From planting to 50% of plants in silk: | 1511 GDD
+9867344,CB34,gdu_pollen,1536,counted from planting,,From planting to 50% of plants in pollen: | 1536 GDD
+9867344,CB34,plant_height,225,,,1. Plant height to tassel tip: 225.0 cm
+9867344,CB34,ear_height,75,,,2. Ear height to base of top ear: 75.0 cm
+9867344,CB34,internode_length,15,,,3. Average length of top ear internode: 15.0 cm
+9867344,CB34,tillers_per_plant,0,,,4. Average number of tillers: 0.0
+9867344,CB34,ears_per_stalk,1.8,,,5. Average number of ears per stalk: 1.8
+9867344,CB34,leaf_width,10,,,1. Width of ear node leaf: 10.0 cm
+9867344,CB34,leaf_length,80,,,2. Length of ear node leaf: 80.0 cm
+9867344,CB34,tassel_branches,4,,,1. Number of lateral branches: 4.0
+9867344,CB34,tassel_length,40,,,3. Tassel length (from top leaf collar to tassel top): 40.0 cm
+9867344,CB34,ear_length,14,,,1. Ear length: 14.0 cm
+9867344,CB34,ear_diameter,4.3,,,2. Ear diameter at mid-point: 4.3 cm
+9867344,CB34,ear_weight,128,,,3. Ear weight: 128.0 g
+9867344,CB34,kernel_length,12,,,1. Kernel length: 12.0 mm
+9867344,CB34,kernel_width,8,,,2. Kernel width: 8.0 mm
+9867344,CB34,kernel_thickness,4,,,3. Kernel thickness: 4.0 mm
+9867344,CB34,kernel_weight_100,33,,,6. Weight per 100 kernels (unsized sample): 33.0 g
+9867344,CB34,cob_diameter,2.1,,,1. Cob diameter at mid-point: 21.0 mm
+9867344,CB39,gdu_silk,1557.5,counted from planting,,From planting to 50% of plants in silk: | 1557.5 GDD
+9867344,CB39,gdu_pollen,1494,counted from planting,,From planting to 50% of plants in pollen: | 1494.0 GDD
+9867344,CB39,plant_height,184,,,1. Plant height to tassel tip: 184.0 cm
+9867344,CB39,ear_height,54,,,2. Ear height to base of top ear: 54.0 cm
+9867344,CB39,internode_length,12.3,,,3. Average length of top ear internode: 12.3 cm
+9867344,CB39,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,CB39,ears_per_stalk,1.7,,,5. Average number of ears per stalk: 1.7
+9867344,CB39,leaf_width,8.63,,,1. Width of ear node leaf: 8.63 cm
+9867344,CB39,leaf_length,75.2,,,2. Length of ear node leaf: 75.2 cm
+9867344,CB39,tassel_branches,5.2,,,1. Number of lateral branches: 5.2
+9867344,CB39,tassel_length,42.5,,,3. Tassel length (from top leaf collar to tassel top): 42.5 cm
+9867344,CB39,ear_length,15.8,,,1. Ear length: 15.8 cm
+9867344,CB39,ear_weight,131.42,,,3. Ear weight: 131.42 g
+9867344,CB39,kernel_rows,16,,,4. Number of kernel rows: 16
+9867344,CB39,shank_length,14.15,,,6. Shank length: 14.15 cm
+9867344,CB39,kernel_length,11.55,,,1. Kernel length: 11.55 mm
+9867344,CB39,kernel_width,8.1,,,2. Kernel width: 8.1 mm
+9867344,CB39,kernel_thickness,4.1,,,3. Kernel thickness: 4.1 mm
+9867344,CB39,kernel_weight_100,30.7,,,6. Weight per 100 kernels (unsized sample): 30.7 g
+9867344,II17,gdu_silk,1470,counted from planting,,From planting to 50% of plants in silk: | 1470
+9867344,II17,gdu_pollen,1470,counted from planting,,From planting to 50% of plants in pollen: | 1470
+9867344,II17,plant_height,193,,,1. Plant height to tassel tip: 193 cm
+9867344,II17,ear_height,101,,,2. Ear height to base of top ear: 101 cm
+9867344,II17,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,II17,ears_per_stalk,1,,,5. Average number of ears per stalk: 1
+9867344,II17,kernel_length,10,,,1. Kernel length: 10 mm
+9867344,II17,kernel_width,8,,,2. Kernel width: 8 mm
+9867344,II17,kernel_thickness,8,,,3. Kernel thickness: 8 mm
+9867344,II17,kernel_weight_100,21,,,6. Weight per 100 kernels (unsized sample): 21 g
+9867344,IM5,gdu_silk,1446.5,counted from planting,,From planting to 50% of plants in silk: | 1446.5
+9867344,IM5,gdu_pollen,1416.35,counted from planting,,From planting to 50% of plants in pollen: | 1416.35
+9867344,IM5,plant_height,212.5,,,1. Plant height to tassel tip: 212.5 cm
+9867344,IM5,ear_height,81,,,2. Ear height to base of top ear: 81.0 cm
+9867344,IM5,internode_length,12.65,,,3. Average length of top ear internode: 12.65 cm
+9867344,IM5,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,IM5,ears_per_stalk,1.6,,,5. Average number of ears per stalk: 1.6 (average of 10 plants)
+9867344,IM5,leaf_width,7.05,,,1. Width of ear node leaf: 7.05 cm
+9867344,IM5,leaf_length,83.35,,,2. Length of ear node leaf: 83.35 cm
+9867344,IM5,tassel_branches,8,,,1. Number of lateral branches: 8
+9867344,IM5,tassel_length,46.5,,,3. Tassel length (from top leaf collar to tassel top): 46.5 cm
+9867344,IM5,ear_length,13.3,,,1. Ear length: 13.3 cm
+9867344,IM5,ear_diameter,4.27,,,2. Ear diameter at mid-point: 42.7 mm
+9867344,IM5,ear_weight,111.2,,,3. Ear weight: 111.2 g
+9867344,IM5,kernel_rows,16,,,4. Number of kernel rows: 16
+9867344,IM5,shank_length,10.2,,,6. Shank length: 10.2 cm
+9867344,IM5,kernel_length,11.7,,,1. Kernel length: 11.7 mm
+9867344,IM5,kernel_width,7.25,,,2. Kernel width: 7.25 mm
+9867344,IM5,kernel_thickness,3.65,,,3. Kernel thickness: 3.65 mm
+9867344,IM5,kernel_weight_100,26,,,6. Weight per 100 kernels (unsized sample): 26.0 g
+9867344,IM5,cob_diameter,2.23,,,1. Cob diameter at mid-point: 22.3 mm
+9867344,MM65,gdu_silk,1570.5,counted from planting,,From planting to 50% of plants in silk: | 1570.5 GDD
+9867344,MM65,gdu_pollen,1570.5,counted from planting,,From planting to 50% of plants in pollen: | 1570.5 GDD
+9867344,MM65,plant_height,201,,,1. Plant height to tassel tip: 201 cm
+9867344,MM65,ear_height,50.5,,,2. Ear height to base of top ear: 50.5 cm
+9867344,MM65,internode_length,7.2,,,3. Average length of top ear internode: 7.2 cm
+9867344,MM65,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,MM65,ears_per_stalk,1.3,,,5. Average number of ears per stalk: 1.3
+9867344,MM65,leaf_width,9.5,,,1. Width of ear node leaf: 9.5 cm
+9867344,MM65,leaf_length,68.2,,,2. Length of ear node leaf: 68.2 cm
+9867344,MM65,tassel_branches,4.2,,,1. Number of lateral branches: 4.2
+9867344,MM65,tassel_length,38.8,,,3. Tassel length (from top leaf collar to tassel top): 38.8 cm
+9867344,MM65,ear_length,17.9,,,1. Ear length: 17.9 cm
+9867344,MM65,ear_weight,119.76,,,3. Ear weight: 119.76 g
+9867344,MM65,kernel_rows,14,,,4. Number of kernel rows: 14
+9867344,MM65,kernel_length,11.2,,,1. Kernel length: 11.2 mm
+9867344,MM65,kernel_width,8.5,,,2. Kernel width: 8.5 mm
+9867344,MM65,kernel_thickness,4.5,,,3. Kernel thickness: 4.5 mm
+9867344,MM65,kernel_weight_100,29.95,,,6. Weight per 100 kernels (unsized sample): 29.95 g
+9867344,MM65,cob_diameter,2.57,,,1. Cob diameter at mid-point: 25.7 mm
+9867344,II15,gdu_silk,1357.8,counted from planting,,From planting to 50% of plants in silk: | 1357.8
+9867344,II15,gdu_pollen,1320.6,counted from planting,,From planting to 50% of plants in pollen: | 1320.6
+9867344,II15,plant_height,201.5,,,1. Plant height to tassel tip: 201.5 cm
+9867344,II15,ear_height,76,,,2. Ear height to base of top ear: 76.0 cm
+9867344,II15,internode_length,17,,,3. Average length of top ear internode: 17.0 cm
+9867344,II15,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,II15,ears_per_stalk,1.1,,,5. Average number of ears per stalk: 1.1 (average of 10 plants)
+9867344,II15,leaf_width,6.6,,,1. Width of ear node leaf: 6.6 cm
+9867344,II15,leaf_length,75.6,,,2. Length of ear node leaf: 75.6 cm
+9867344,II15,tassel_branches,7.1,,,1. Number of lateral branches: 7.1 (average of 10 plants)
+9867344,II15,tassel_length,45.25,,,3. Tassel length (from top leaf collar to tassel top): 45.25 cm
+9867344,II15,ear_length,14.15,,,1. Ear length: 14.15 cm
+9867344,II15,ear_diameter,3.56,,,2. Ear diameter at mid-point: 35.6 mm
+9867344,II15,ear_weight,99.5,,,3. Ear weight: 99.5 g
+9867344,II15,kernel_rows,13.1,,,4. Number of kernel rows: 13.1
+9867344,II15,shank_length,14.6,,,6. Shank length: 14.6 cm
+9867344,II15,kernel_length,12.75,,,1. Kernel length: 12.75 mm
+9867344,II15,kernel_width,8.7,,,2. Kernel width: 8.7 mm
+9867344,II15,kernel_thickness,4.55,,,3. Kernel thickness: 4.55 mm
+9867344,II15,kernel_weight_100,34,,,6. Weight per 100 kernels (unsized sample): 34.0 g
+9867344,II15,cob_diameter,2.08,,,1. Cob diameter at mid-point: 20.8 mm
+9867344,LK1,gdu_silk,1444,counted from planting,,From planting to 50% of plants in silk: | 1444
+9867344,LK1,gdu_pollen,1414,counted from planting,,From planting to 50% of plants in pollen: | 1414
+9867344,LK1,plant_height,200,,,1. Plant height to tassel tip: 200.0 cm
+9867344,LK1,ear_height,65.5,,,2. Ear height to base of top ear: 65.5 cm
+9867344,LK1,internode_length,13,,,3. Average length of top ear internode: 13.0 cm
+9867344,LK1,tillers_per_plant,0,,,4. Average number of tillers: 0
+9867344,LK1,ears_per_stalk,1.1,,,5. Average number of ears per stalk: 1.1
+9867344,LK1,leaf_width,8,,,1. Width of ear node leaf: 8.0 cm
+9867344,LK1,leaf_length,68.6,,,2. Length of ear node leaf: 68.6 cm
+9867344,LK1,tassel_branches,5.4,,,1. Number of lateral branches: 5.4
+9867344,LK1,tassel_length,40,,,3. Tassel length (from top leaf collar to tassel top): 40.0 cm
+9867344,LK1,ear_length,13.7,,,1. Ear length: 13.7 cm
+9867344,LK1,ear_diameter,4.1,,,2. Ear diameter at mid-point: 4.1 cm
+9867344,LK1,ear_weight,87.9,,,3. Ear weight: 87.9 g
+9867344,LK1,kernel_rows,14,,,4. Number of kernel rows: 14
+9867344,LK1,kernel_length,11.2,,,1. Kernel length: 11.2 mm
+9867344,LK1,kernel_width,9.6,,,2. Kernel width: 9.6 mm
+9867344,LK1,kernel_thickness,5.4,,,3. Kernel thickness: 5.4 mm
+9867344,LK1,kernel_weight_100,33.4,,,6. Weight per 100 kernels (unsized sample): 33.4 g
+9867344,LK1,cob_diameter,2.47,,,1. Cob diameter at mid-point: 24.7 mm
