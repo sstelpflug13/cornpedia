@@ -193,7 +193,7 @@ CREATE TABLE IF NOT EXISTS traits (
 );
 CREATE INDEX IF NOT EXISTS idx_traits_inbred ON traits(inbred_id);
 CREATE INDEX IF NOT EXISTS idx_traits_code ON traits(trait_code);
-CREATE INDEX IF NOT EXISTS idx_traits_hybrid ON traits(hybrid_id);
+CREATE INDEX IF NOT EXISTS idx_traits_hybrid ON traits(hybrid_id) WHERE hybrid_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS claims (
     id INTEGER PRIMARY KEY,

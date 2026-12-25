@@ -78,3 +78,16 @@ def hybrids_html(records: List[dict], signed: bool = False) -> str:
             _value(r, 2 if signed else 1), html.escape(r.get("against") or ""), _link(r))
         for r in records
     ))
+
+
+def ranks_html(sections: Dict[str, List[dict]]) -> str:
+    """A hybrid's place among the hybrids that shared checks connect it to."""
+    parts = []
+    for title, records in sections.items():
+        parts.append("<h3>{}</h3>{}".format(html.escape(title), "".join(
+            '<div class="ms-row"><span class="ms-name">{}</span><span class="ms-value">{}</span>{}'
+            '<span class="ms-note">Higher than {:.0%} of {:,} hybrids</span><span class="ms-src">{}, ±{:g}</span></div>'.format(
+                html.escape(r["name"]), _value(r), _strip(r), r["above"], r["of"],
+                "1 comparison" if r["comparisons"] == 1 else "{} comparisons".format(r["comparisons"]), round(r["error"], 1))
+            for r in records)))
+    return '<div class="ms">{}</div>'.format("".join(parts))

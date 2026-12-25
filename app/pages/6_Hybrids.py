@@ -11,12 +11,43 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import require_conn
+from cornpedia.hybrid_trials import choices, on_file, ranking
+from cornpedia.ingest.trial_rows import TRAITS
 from cornpedia.product_names import decode, source_link
 from cornpedia.queries import hybrid_catalog
 
 theme.apply("Hybrids · Cornpedia")
 conn = require_conn()
 st.title("Hybrids")
+
+VIEWS = ("All hybrids", "Ranked by patent trials")
+if on_file(conn) and st.segmented_control("Show", VIEWS, default=VIEWS[0], label_visibility="collapsed") == VIEWS[1]:
+    traits = choices(conn)
+    c1, c2 = st.columns(2)
+    company = c1.selectbox("Company", list(traits))
+    trait = c2.selectbox("Trait", traits[company], format_func=lambda t: TRAITS[t][0])
+    ranked = ranking(conn, company, trait)
+    name, unit, _ = TRAITS[trait]
+    st.caption("{:,} {} hybrids that shared check hybrids connect, though most never met in one trial. The estimate comes from every "
+               "comparison a hybrid is in; with few comparisons it is pulled towards the average. Two hybrids closer than about "
+               "three times the ± are not clearly different, and hybrids of like moisture or maturity compare best, because each was "
+               "tested where it fits. Companies cannot be ranked against each other this way.".format(
+                   len(ranked), company))
+    picked = theme.table(
+        ranked.rename(columns={"estimate": "{} ({})".format(name, unit), "error": "±", "moisture": "Moisture (%)"}),
+        height=560, on_select="rerun", selection_mode="single-row", key="ranked_table")
+    if picked.selection.rows:
+        one = ranked.iloc[picked.selection.rows[0]]
+        if one["slug"] and st.button("Open {}".format(one["hybrid"]), type="primary"):
+            theme.open_hybrid(one["slug"])
+        if one["line_slug"] and st.button("Open {}".format(one["hybrid"][12:].split(" ")[0]), type="primary"):
+            theme.open_inbred(one["line_slug"])
+    if ranked["line_slug"].notna().any():
+        st.caption("\"Hybrid with PH123\" is a cross that the patent of that line tested without naming its other parent; "
+                   "(2) marks a second one.")
+    st.download_button("Download this ranking (CSV)", ranked.drop(columns=["slug", "line_slug"]).to_csv(index=False),
+                       "cornpedia_{}_{}.csv".format(company.lower(), trait), "text/csv")
+    st.stop()
 
 q = st.text_input("Search by product name (P1197), hybrid, parent or pedigree")
 df = hybrid_catalog(conn, q=q)
