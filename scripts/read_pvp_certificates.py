@@ -348,7 +348,24 @@ def named_in(name: str, readings: list) -> bool:
     return False
 
 
-def extract(folder: Path, names: dict) -> list:
+def same_line(values: dict, printed: dict) -> bool:
+    """Whether the certificate's values are the ones a line's patent prints, for certificates
+    filed under another name (Monsanto's 2014 to 2017 lines, such as T1595 for CV701635)."""
+    both = [(v[0] / 10 if t in ("ear_diameter", "cob_diameter") else v[0], printed[t]) for t, v in values.items() if t in printed]
+    same = sum(any(abs(v - q) < 0.006 * max(q, 1) for q in quoted) for v, quoted in both)
+    return same >= 5 and same >= 0.6 * len(both)
+
+
+def from_patents(conn: sqlite3.Connection) -> dict:
+    out: dict = {}
+    for line, trait, value in conn.execute(
+            """SELECT i.display_name, t.trait_code, t.value_num FROM traits t JOIN inbreds i ON i.id = t.inbred_id
+               WHERE t.source_kind = 'utility_patent' AND t.environment IS NULL AND t.value_num IS NOT NULL"""):
+        out.setdefault(line, {}).setdefault(trait, set()).add(value)
+    return out
+
+
+def extract(folder: Path, names: dict, printed: dict = {}) -> list:
     rows = []
     for number in sorted(names):
         path = folder / f"{number}.json"
@@ -359,7 +376,8 @@ def extract(folder: Path, names: dict) -> list:
                                       for k in ("text", "form", "layer", "cuts"))
         got = read_certificate(texts, forms, layers, cuts)
         for line in names[number]:
-            if not named_in(line, [*texts.values(), *layers.values(), *(t for f in forms.values() for t in f.values())]):
+            named = named_in(line, [*texts.values(), *layers.values(), *(t for f in forms.values() for t in f.values())])
+            if not named and not same_line(got["values"], printed.get(line, {})):
                 print(f"{number}: {line} is not named on the certificate, left out")
                 continue
             for trait, (value, basis, page) in sorted(got["values"].items()):
@@ -384,11 +402,12 @@ def main() -> None:
     if len(sys.argv) != 3 or sys.argv[1] not in ("fetch", "extract"):
         sys.exit(__doc__)
     folder = Path(sys.argv[2])
-    names = certificates(sqlite3.connect(DB_PATH))
+    conn = sqlite3.connect(DB_PATH)
+    names = certificates(conn)
     if sys.argv[1] == "fetch":
         fetch(folder, sorted(names))
         return
-    rows = extract(folder, names)
+    rows = extract(folder, names, from_patents(conn))
     with open(CSV_PATH, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(FIELDS)

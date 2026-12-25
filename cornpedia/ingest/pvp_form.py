@@ -227,7 +227,20 @@ def _electronic(text: str) -> Dict[str, Value]:
     return out
 
 
+def _report(text: str) -> Dict[str, Value]:
+    """The 2025 report: characteristic, then "17.9 cm Ear Length 14.4", the comparison line last."""
+    text = re.sub(r"\s+", " ", text)
+    out: Dict[str, Value] = {}
+    for code, (label, unit, low, high) in _AFTER.items():
+        m = re.search(r"(?<![\d.])(\d+(?:\.\d+)?) (?:(?:cm|mm|gm|g) )?" + label, text, re.I)
+        if m and low <= float(m.group(1)) <= high:
+            out[code] = (float(m.group(1)), unit)
+    return out
+
+
 def layout(text: str) -> str:
+    if re.search(r"official dus report", text, re.I) and re.search(r"text answer", text, re.I):
+        return "report"
     if re.search(r"application number: \d{9}", text, re.I) and re.search(r"report generated", text, re.I):
         return "electronic"
     if re.search(r"variety description information|region best adapted: ", text, re.I):
@@ -248,6 +261,10 @@ def own_pages(texts: Dict[int, str], form_pages: Iterable[int]) -> List[int]:
     Some certificates add another line's form as evidence, so stop where a second form begins.
     """
     pages = sorted(form_pages)
+    told = [p for p in pages if re.search(r"INSTRUCTIONS\W+(?:\S+\W+)?Please read|INSTRUCTIONS \(CONTINUED\)", texts[p][:900])]
+    if told:  # the blank form's own instructions stand in front of the filled one
+        pages = [p for p in pages if p > told[-1]]
+        return pages[:6] if len(pages) <= 6 else [p for p in pages if p <= pages[0] + 5]
     starts = [p for p in pages if re.search(r"objective description of|variety description information", texts[p], re.I)]
     if not starts:
         starts = [p for p in pages if _START.search(texts[p])][:1]
@@ -382,6 +399,16 @@ def _settle(pages: List[Dict[str, Value]], cuts: Dict[str, Tuple[List[str], str]
                     out[code] = (value, unit)
         elif len(backed) == 1 and backed[0][1] >= 2 and backed[0][1] == sum(votes.values()):
             out[code] = backed[0][0]
+    for code in set(out) & set(table):
+        value, (readings, _) = out[code], cuts.get(code, ([], ""))
+        if len(readings) == 2 and readings[0] == readings[1] and re.fullmatch(r"\d+\.\d+", readings[0]):
+            dotted = float(readings[0])
+            if value[0] == int(value[0]) and value[0] != dotted and _same(dotted, _spelled(value[0])):
+                low, high = _limits(code, table)[1:]  # the page reading missed the point: 28 for 2.8
+                if low <= dotted <= high:
+                    out[code] = (dotted, value[1])
+                else:
+                    del out[code]
     for stage in ("silk", "pollen"):
         days, heat = "days_to_" + stage, "gdu_" + stage
         votes = Counter((r.get(days), r.get(heat)) for r in pages if heat in r or days in r)
@@ -433,6 +460,8 @@ def read_certificate(texts: Dict[int, str], forms: Dict[int, Dict[str, str]], la
         text = re.sub(r"Application Number: \d+\s*Report Generated On:.*?Page \d+ of \d\d?", "\n", text, flags=re.S)
         text = re.sub(r"(?m)^(Page \d+ of \d\d)(?=\d ?\.)", "", text)
         return {"layout": "electronic", "values": {c: (*v, None) for c, v in _electronic(text).items()}, "unsettled": []}
+    if layout(electronic) == "report":
+        return {"layout": "report", "values": {c: (*v, None) for c, v in _report(electronic).items()}, "unsettled": []}
     pages = own_pages(texts, forms)
     names = ("raw",) + PLAIN[1:]
     readings = {p: {"raw": texts[p], **{k: v for k, v in forms[p].items() if k in names}} for p in pages}
@@ -468,7 +497,8 @@ def read_certificate(texts: Dict[int, str], forms: Dict[int, Dict[str, str]], la
             offered |= {c for c in cut if c in _BOXED or c == "gdu_silk"}
         else:
             got = [_value_first(t) for t in readings[page].values()]
-            settled = _settle(got, _typed_cuts(rows), _AFTER)
+            cut = _typed_cuts(rows)
+            settled = _settle(got, cut, _AFTER)
             table = _AFTER
         offered |= {c for r in got for c in r}
         seen = [_seen(t, table) for t in readings[page].values()]
@@ -477,7 +507,10 @@ def read_certificate(texts: Dict[int, str], forms: Dict[int, Dict[str, str]], la
             if code.startswith("days_to_") or code in _RATED or code == "gdu_silk" or code == "gdu_pollen":
                 doubt = bool(votes) and votes != {value[0]}  # a single digit read two ways, or days read two ways
             else:
-                doubt = _doubted(value[0], [r.get(code, "") for r in seen])
+                spelled = [r.get(code, "") for r in seen]
+                pointed = kind != "boxed" and re.search(r"9\.9", cut.get(code, ("", ""))[1])
+                doubt = _doubted(value[0], spelled) or bool(  # "27" where the picture has a point: 2.7
+                    pointed and value[0] == int(value[0]) and _spelled(value[0]) in spelled)
             if doubt:
                 continue
             values.setdefault(code, (*value, page))

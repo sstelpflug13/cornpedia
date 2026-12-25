@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
 from cornpedia.ingest.patent_tables import COMBINING
+from cornpedia.ingest.inches import UNIT_UNCLEAR
 from cornpedia.ingest.trait_repair import FROM_PLANTING, IN_HYBRIDS
 
 
@@ -88,7 +89,7 @@ class Measured:
         raw = defaultdict(list)
         source = {}
         for iid, code, value, unit, environment, kind, ref, against in rows:
-            if environment == FROM_PLANTING:
+            if environment in (FROM_PLANTING, UNIT_UNCLEAR):
                 continue  # a week or two longer than the counts from emergence it would be ranked with
             place, table = PLACES.get(environment, ("line", {}))
             table = table or next((t for _, t in GROUPS if code in t), {})
