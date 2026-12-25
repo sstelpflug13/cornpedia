@@ -2,7 +2,7 @@
 
 from cornpedia.ingest.hybrid_tables import (_blocks, agreed, blup_table, common, hybrid_name, paired_table, same_hybrid,
                                             selected_table, settle)
-from cornpedia.ingest.testcross import placed, ratio_trials
+from cornpedia.ingest.testcross import placed, plain_rows, ratio_trials
 
 
 def rows(text):
@@ -89,3 +89,21 @@ def test_a_missed_row_does_not_move_the_comparison():
 
 def test_a_leading_zero_is_a_tenth():
     assert settle("09", "14", "-05", 0, 110) == (0.9, 1.4)
+
+
+def test_small_breeders_print_one_hybrid_to_a_row():
+    page = """TABLE 4
+    P9998AM 46 216.0 19.2 56.5 2.2
+    TR6254 x BSQ033 44 228.8 19.8 53.9 3.1"""
+    rows = plain_rows([page, page], "BSQ033")
+    assert {(r.entry, r.own, r.trait, r.value) for r in rows} >= {
+        ("P9998AM", False, "yield", 216.0), ("Hybrid of BSQ033", True, "yield", 228.8), ("Hybrid of BSQ033", True, "moisture", 19.8)}
+    assert plain_rows([page], "BSQ033") == []  # one reading is not enough
+
+
+def test_ratio_before_moisture_is_not_taken_for_moisture():
+    page = """TABLE 2
+    EX 1742 236.0 12.0 203 0.0 57.8
+    BHH069 232.5 10.9 218 0.0 56.5"""
+    water = [r.value for r in plain_rows([page, page], "BHH069") if r.trait == "moisture"]
+    assert water == [20.3, 21.8]

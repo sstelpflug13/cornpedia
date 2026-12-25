@@ -77,10 +77,14 @@ _BAYER_NAMES = {"YLD_BE": "YLD", "YLD_B": "YLD", "YLD": "YLD", "MST": "MST", "ST
 MYCOGEN = (
     (r"^yield", "yield", "bu/ac"), (r"^moisture", "moisture", "%"), (r"^stalk lodg", "stalk_lodging", "%"),
     (r"^root lodg", "root_lodging", "%"), (r"^adjusted test", "test_weight", "lb/bu"),
-    (r"^plant height", "plant_height", "cm"), (r"^.ar height", "ear_height", "cm"))
+    (r"^plant height", "plant_height", "cm"), (r"^.ar height", "ear_height", "cm"),
+    (r"^biomass", "silage_yield", "tons/ac"), (r"^silage moist", "silage_moisture", "%"),
+    (r"^starch", "silage_starch", "%"), (r"^crude prot", "silage_protein", "%"))
 # Lowest and highest value believed, on the common scale.
 RANGE = {"yield": (40, 330), "moisture": (9, 45), "test_weight": (45, 67), "plant_height": (150, 400),
-         "ear_height": (40, 210), "gdu_pollen": (850, 1800), "gdu_silk": (850, 1800)}
+         "ear_height": (40, 210), "gdu_pollen": (850, 1800), "gdu_silk": (850, 1800),
+         # Some Mycogen patents print the silage rows one label off; these limits drop such a table's rows.
+         "silage_yield": (10, 50), "silage_moisture": (50, 80), "silage_starch": (15, 50), "silage_protein": (4, 13)}
 
 
 def common(code: str, how: str, value: float) -> float:
@@ -340,7 +344,14 @@ def paired_table(lines: Sequence[Sequence[Word]], own: str, other: str = "") -> 
 def selected_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[list] = None) -> List[Result]:
     """Bayer: a trait counts only when the printed deviation is the difference."""
     out: List[Result] = []
-    columns, reach = [], 0.0
+    columns, reach, every = [], 0.0, False
+
+    def cells(words: Sequence[Word]) -> Dict[object, str]:
+        numbers = [w for w in words if number(str(w[4])) is not None]
+        if every and len(numbers) == len(columns):  # a full row goes in order, however it was spaced
+            return {code: Cell(w[4]) for (_, code), w in zip(columns, numbers)}
+        return _place(words, columns, reach)
+
     rows = [] if rows is None else rows  # carried over when a comparison runs on to the next page
     points = any(re.search(r"\bPTS\b", text_of(line)) for line in lines)
     for line in lines:
@@ -351,6 +362,8 @@ def selected_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[lis
             if token in _BAYER_NAMES and str(w[4]).upper() == str(w[4]):
                 codes.append((middle(w), _BAYER_NAMES[token]))
         if len(codes) >= 4:
+            whole = [str(w[4]) for w in words if re.search(r"[A-Z]{2}", str(w[4]))]
+            every = len(whole) == len(codes)
             if len({c for _, c in codes}) == len(codes):
                 columns = codes
                 gaps = [b[0] - a[0] for a, b in zip(codes, codes[1:])]
@@ -360,7 +373,7 @@ def selected_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[lis
             continue
         label = str(words[0][4])
         if re.match(r"(?i)dev|diff", label):
-            dev = _place(words[1:], columns, reach)
+            dev = cells(words[1:])
             if len(rows) >= 2:
                 (a, first), (b, second) = rows[-2:]
                 if same_hybrid(b, own):
@@ -389,7 +402,7 @@ def selected_table(lines: Sequence[Sequence[Word]], own: str, rows: Optional[lis
             k = 2 if re.match(r"(?i)dkc?$", label) else 1
             name = hybrid_name("".join(str(w[4]) for w in words[:k]))
             if len(name) >= 4:
-                rows.append((name, _place(words[k:], columns, reach)))
+                rows.append((name, cells(words[k:])))
     return out
 
 
