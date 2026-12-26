@@ -15,7 +15,7 @@ from cornpedia.analysis.trends import owner
 from cornpedia.names import is_public_origin
 
 SS, NSS, UNPLACED = "#ec6486", "#4a90e8", "#968d82"
-IODENT, LANCASTER, OTHER_NSS = "#a8d8ff", NSS, "#4d55cf"
+IODENT, LANCASTER, OTHER_NSS = "#86ccff", NSS, "#4d55cf"
 
 # By the class that ``family_tree.group_class`` gives a line.
 GROUP_COLOUR = {"ft-ss": SS, "ft-iodent": IODENT, "ft-nss": NSS, "": UNPLACED}
@@ -26,7 +26,7 @@ MAP_COLOURS = (SS, IODENT, LANCASTER, OTHER_NSS, UNPLACED)
 # Shades of one group, for several founders or lines of that group side by side.
 SHADES = {
     "SS": (SS, "#f9b9c8", "#a83256", "#f58fa8", "#7d2440", "#ffdbe3"),
-    "Iodent": (IODENT, "#6fb4e0", "#d6edff", "#86c5ee"),
+    "Iodent": (IODENT, "#4fa3d1", "#c9e8ff", "#6ab4e0"),
     "NSS": (NSS, "#2a5f9e", "#7fb2f2", "#1f4678", "#5f86b8", "#3a74c4"),
     "Other NSS": (OTHER_NSS, "#8b90ea", "#353b96", "#a9adf3"),
     "": (UNPLACED, "#cfc6b8", "#665f57", "#b0a698"),
@@ -39,8 +39,6 @@ COMPANY_COLOUR = {
     "Limagrain": "#77f8df", "KWS": "#b22c2f",
     PUBLIC: "#e9dcc3", OTHER: "#8d8578", UNKNOWN: "#4a4452",
 }
-# Companies that a parent company bought, as shades of it where a chart keeps them apart.
-BOUGHT_COLOUR = {"Monsanto": COMPANY_COLOUR["Bayer"], "DeKalb": "#ffcb8f", "Holden": "#a35a10"}
 
 
 def parent_company(origin: Optional[str]) -> str:
