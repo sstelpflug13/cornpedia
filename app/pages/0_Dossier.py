@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import cached_families, cached_measured, cached_pool_mix, cached_trait_layers, require_conn
+from cornpedia import maturity
 from cornpedia.grin import accession
 from cornpedia.queries import (
     children_of,
@@ -121,7 +122,9 @@ c.metric(
         rec["n_commercial_hybrids"],
         help="{} of these hybrids carry a utility patent. G2F testers excluded.".format(rec.get("n_patented_hybrids") or 0),
     )
-d.metric("Relative maturity", "{:g}".format(rec["maturity_rm"]) if rec.get("maturity_rm") else "—")
+d.metric("Relative maturity", maturity.short(rec), help=maturity.explain(rec))
+if maturity.approximate(rec):
+    d.caption(maturity.best(rec)[1])
 mix = cached_pool_mix().makeup(rec["id"])
 if mix and mix.unknown < 0.995:
     e.metric(

@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from cornpedia.config import AS_OF
+from cornpedia.maturity import short
 from cornpedia.viz.colours import paint
 from cornpedia.viz.family_tree import group_class
 
@@ -22,7 +23,7 @@ def newly_free_html(lines: pd.DataFrame, today=AS_OF) -> str:
             "n": r["display_name"], "s": r["slug"], "e": r["ends"], "c": r["company"] or "",
             "g": _GROUP[group_class(r["pool"], r["heterotic_primary"])],
             "p": int(r["n_patented_progeny"] or 0), "h": int(r["n_commercial_hybrids"] or 0),
-            "r": int(r["maturity_rm"]) if pd.notna(r["maturity_rm"]) else 0,
+            "r": short(r) if pd.notna(r["rm"]) else "",
         }
         for r in lines.to_dict("records")
     ]}
