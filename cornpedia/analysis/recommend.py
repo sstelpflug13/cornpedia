@@ -100,7 +100,7 @@ def _load_graph(conn: sqlite3.Connection) -> dict:
     partners = defaultdict(lambda: defaultdict(int))
     for r in conn.execute(
         """
-        SELECT l.inbred_id, l.other_parent_id
+        SELECT DISTINCT l.inbred_id, l.other_parent_id, IFNULL(l.hybrid_id, l.hybrid_name)
         FROM hybrid_links l
         WHERE l.other_parent_id IS NOT NULL AND IFNULL(l.source_id, -1) != ?
         """,

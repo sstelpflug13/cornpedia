@@ -1,0 +1,104 @@
+keep,other,kind,basis
+01INL1,011NL1,misread,Letter and digit confused; DeKalb code 01INL1
+17IKI3,171KI3,misread,Letter and digit confused; the other side of hybrid 4033843 is listed as 17IKI3
+17INI20,171N120,misread,Letter and digit confused; US 7709711 prints 17INI20 as a DeKalb line
+1KNX601,KNX601,misread,US 6452076
+1PDYU21,IPDYU21,misread,Letter and digit confused; the certificate application 202500199 is for the line of US 12232473
+70LDL5,7OLDL5,misread,Letter and digit confused; DeKalb code 70LDL5
+80IDM2,I226218,alias,US 7351888 names the line I226218
+91ISI5,91IS15,misread,Letter and digit confused; DeKalb code 91ISI5
+94INK1A,941NK1A,misread,Letter and digit confused; DeKalb code 94INK1A
+A0301Z,CV044291,alias,US 9332719 names the line CV044291
+A1396Z,CV382815,alias,US 9307726 names the line CV382815
+A1601,CV856723,alias,US 8981191 names the line CV856723
+A1731,CV856087,alias,US 9072239 names the line CV856087
+A2542,CV952947,alias,US 9313970 names the line CV952947
+A3230Z,CV799972,alias,US 9167781 names the line CV799972
+A3876Z,CV422147,alias,US 9167787 names the line CV422147
+A3948Z,CV950930,alias,US 9307722 names the line CV950930
+A3988Z,CV509109,alias,US 9848554 names the line CV509109
+A4309Z,CV031874,alias,US 9675027 names the line CV031874
+A4311Z,CV023001,alias,US 9332722 names the line CV023001
+A4427,CV721761,alias,US 8969677 names the line CV721761
+A4429,CV105053,alias,US 9018489 names the line CV105053
+A4586Z,CV052504,alias,US 9532537 names the line CV052504
+A4913Z,CV063063,alias,US 9485938 names the line CV063063
+A5717Z,CV890045,alias,US 9265212 names the line CV890045
+A6234Z,CV504866,alias,US 9307723 names the line CV504866
+A6662Z,CV758647,alias,US 9795103 names the line CV758647
+A6942,CV468317,alias,US 8878032 names the line CV468317
+A7354Z,CV153252,alias,US 9301474 names the line CV153252
+A7404,CV808014,alias,US 9024155 names the line CV808014
+A7476Z,CV048362,alias,US 9635821 names the line CV048362
+A7701Z,CV057074,alias,US 9629318 names the line CV057074
+A7920,CV405805,alias,US 8993860 names the line CV405805
+A8181,CV113991,alias,US 9018488 names the line CV113991
+A8508Z,CV010778,alias,US 9485936 names the line CV010778
+A8520Z,CV209625,alias,US 9756819 names the line CV209625
+A8943Z,CV700968,alias,US 9301471 names the line CV700968
+A9026Z,CV576465,alias,US 9258966 names the line CV576465
+A9075,CV454023,alias,US 9072241 names the line CV454023
+A9278,CV794771,alias,US 9018487 names the line CV794771
+A9446Z,CV054667,alias,US 9532539 names the line CV054667
+A9455Z,CV031822,alias,US 9485941 names the line CV031822
+A9950Z,CV010962,alias,US 9480231 names the line CV010962
+CI187-2,C.I.187-2,alias,Same name with and without periods
+CV039102,R5357Z,alias,"Same pedigree, and R5357Z is recorded as its other name"
+CV045887,T6456Z,alias,"Same pedigree, and T6456Z is recorded as its other name"
+CV048912,R5841Z,alias,"Same pedigree, and R5841Z is recorded as its other name"
+CV052865,R1954Z,alias,"Same pedigree, and R1954Z is recorded as its other name"
+CV086859,R2558Z,alias,"Same pedigree, and R2558Z is recorded as its other name"
+CV091001,F5451Z,alias,"Same pedigree, and F5451Z is recorded as its other name"
+CV093813,R2846Z,alias,"Same pedigree, and R2846Z is recorded as its other name"
+CV132428,T0043Z,alias,"Same pedigree, and T0043Z is recorded as its other name"
+CV180173,T7725Z,alias,"Same pedigree, and T7725Z is recorded as its other name"
+CV193693,R6972Z,alias,"Same pedigree, and R6972Z is recorded as its other name"
+CV202746,T0481Z,alias,"Same pedigree, and T0481Z is recorded as its other name"
+CV208027,F3768Z,alias,"Same pedigree, and F3768Z is recorded as its other name"
+CV247671,T2521Z,alias,"Same pedigree, and T2521Z is recorded as its other name"
+CV297857,F1976,alias,"Same pedigree, and F1976 is recorded as its other name"
+CV309345,R2646Z,alias,"Same pedigree, and R2646Z is recorded as its other name"
+CV342520,F1634,alias,"Same pedigree, and F1634 is recorded as its other name"
+CV356454,F9158Z,alias,"Same pedigree, and F9158Z is recorded as its other name"
+CV401927,J4604,alias,"Same pedigree, and J4604 is recorded as its other name"
+CV410274,R9424Z,alias,"Same pedigree, and R9424Z is recorded as its other name"
+CV436306,T4868,alias,"Same pedigree, and T4868 is recorded as its other name"
+CV441264,T4787,alias,"Same pedigree, and T4787 is recorded as its other name"
+CV442915,T3491Z,alias,PVP 201500097 gives CV442915 as its other name
+CV464324,F2838,alias,"Same pedigree, and F2838 is recorded as its other name"
+CV492277,R4405Z,alias,"Same pedigree, and R4405Z is recorded as its other name"
+CV507905,T4812Z,alias,"Same pedigree, and T4812Z is recorded as its other name"
+CV511034,T8979Z,alias,"Same pedigree, and T8979Z is recorded as its other name"
+CV554829,T1741,alias,"Same pedigree, and T1741 is recorded as its other name"
+CV659171,F9791Z,alias,"Same two parents, and CV659171 is recorded as its other name"
+CV684080,F6018,alias,"Same pedigree, and F6018 is recorded as its other name"
+CV688253,T4502Z,alias,"Same pedigree, and T4502Z is recorded as its other name"
+CV701635,T1595,alias,"Same pedigree, and T1595 is recorded as its other name"
+CV705149,F5652,alias,"Same pedigree, and F5652 is recorded as its other name"
+CV730854,T4515Z,alias,"Same pedigree, and T4515Z is recorded as its other name"
+CV747050,R2006Z,alias,"Same pedigree, and R2006Z is recorded as its other name"
+CV780360,T3990Z,alias,"Same pedigree, and T3990Z is recorded as its other name"
+CV808659,T3828,alias,"Same pedigree, and T3828 is recorded as its other name"
+CV810262,T6494Z,alias,"Same pedigree, and T6494Z is recorded as its other name"
+CV844429,R0500Z,alias,"Same pedigree, and R0500Z is recorded as its other name"
+CV853963,T1876Z,alias,"Same pedigree, and T1876Z is recorded as its other name"
+CV858409,T9245Z,alias,PVP 201500098 gives CV858409 as its other name; T1595 is CV701635
+CV875680,F6052Z,alias,"Same pedigree, and F6052Z is recorded as its other name"
+CV888836,T3997,alias,"Same pedigree, and T3997 is recorded as its other name"
+CV907271,T9104Z,alias,"Same pedigree, and T9104Z is recorded as its other name"
+CV931026,F8514,alias,"Same pedigree, and F8514 is recorded as its other name"
+CV932863,R7226,alias,"Same pedigree, and R7226 is recorded as its other name"
+CV934423,F5514Z,alias,PVP 201500114 gives CV934423 as its other name
+CV969360,R6394Z,alias,"Same pedigree, and R6394Z is recorded as its other name"
+CV977627,F4900,alias,"Same pedigree, and F4900 is recorded as its other name"
+CV991653,R7875,alias,"Same pedigree, and R7875 is recorded as its other name"
+CV996840,F4145Z,alias,"Same pedigree, and F4145Z is recorded as its other name"
+I283669,I213669,misread,US 8575459 names I283669
+I294213,CV222697,alias,"Same pedigree, and CV222697 is recorded as its other name"
+NP2784,NR401,alias,US 6635809 names the line NR401
+PH13G0,PH13GO,misread,Letter and digit confused; Pioneer codes do not use the letter O
+PH1V5T,PH1VST,misread,Letter and digit confused; US 12453325
+PH2TRF,PH2TRFE,misread,US 12457974 names PH2TRF
+PH46V0,PH46VO,misread,Letter and digit confused; both records hold US 10820557
+PHJ0B,PHJOB,misread,Letter and digit confused; Pioneer codes do not use the letter O
+PHPAR,PHPHAR,misread,US 9426963 names PHPAR

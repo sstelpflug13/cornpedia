@@ -22,7 +22,7 @@ def newly_free_html(lines: pd.DataFrame, today=AS_OF) -> str:
         {
             "n": r["display_name"], "s": r["slug"], "e": r["ends"], "c": r["company"] or "",
             "g": _GROUP[group_class(r["pool"], r["heterotic_primary"])],
-            "p": int(r["n_patented_progeny"] or 0), "h": int(r["n_commercial_hybrids"] or 0),
+            "p": int(r["n_patented_progeny"] or 0), "h": int(r["n_patented_hybrids"] or 0),
             "r": short(r) if pd.notna(r["rm"]) else "",
         }
         for r in lines.to_dict("records")

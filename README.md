@@ -42,6 +42,8 @@ python -m cornpedia.ingest.build
 
 To add parents read from a patent, append the line to `data/curated/published_pedigrees.csv` and run `python scripts/ingest_published_pedigrees.py`. It only fills blanks.
 
+To join two records that are one line, or to correct parents or hybrid parents, edit `same_line.csv`, `pedigree_corrections.csv` or `hybrid_parents.csv` in `data/curated/`, then run `python scripts/fix_line_counts.py` and `python scripts/ingest_maturity.py`.
+
 ## What you get
 
 - Searchable catalog with protection, heterotic group, RM, assignee/origin, progeny and hybrid counts
