@@ -47,6 +47,24 @@ def test_pages_read_a_replaced_database(copy):
     assert held.execute("SELECT COUNT(*) FROM inbreds").fetchone()[0]  # a page still using the old one can finish
 
 
+def test_leftovers_of_the_old_database_do_no_harm(copy):
+    writer = sqlite3.connect(copy)
+    writer.execute("PRAGMA journal_mode = WAL")
+    writer.execute("ALTER TABLE inbreds ADD COLUMN left_over TEXT")
+    writer.commit()
+    assert copy.with_name(copy.name + "-wal").stat().st_size
+    _swap(copy, "B73 renamed")
+    conn = dbconn.get_conn()
+    assert conn.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+    assert "B73 renamed" in _names()
+    writer.close()
+
+
+def test_a_page_leaves_no_files_beside_the_database(copy):
+    dbconn.get_conn().execute("SELECT COUNT(*) FROM inbreds").fetchone()
+    assert [p.name for p in copy.parent.iterdir()] == [copy.name]
+
+
 def test_reading_does_not_look_like_an_update(copy):
     dbconn.get_conn().execute("SELECT COUNT(*) FROM inbreds").fetchone()
     first = dbconn.data_stamp()
