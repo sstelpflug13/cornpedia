@@ -14,6 +14,7 @@ from app import theme
 from app.dbconn import require_conn
 from cornpedia.config import DB_PATH
 from cornpedia.queries import db_stats, hybrid_catalog, inbred_catalog
+from cornpedia.status import today
 
 theme.apply("About · Cornpedia")
 conn = require_conn()
@@ -26,7 +27,8 @@ for col, (label, key) in zip(m, (
     ("Patent and PVP records", "protection"), ("Trait values", "traits"),
 )):
     col.metric(label, "{:,}".format(stats[key]))
-st.caption("Protection status is worked out for {}.".format(stats.get("as_of") or "an unknown date"))
+st.caption("Records run to {}. Protection status is worked out for {}.".format(
+    stats.get("as_of") or "an unknown date", today().isoformat()))
 
 st.markdown("""
 ### What this is
@@ -47,7 +49,7 @@ Field corn only. Sweet corn and popcorn are excluded.
 | `grin` / `maizegdb` | Public germplasm DBs | Wired as sources; live fetch may be blocked |
 
 ### Protection clock
-Status is computed as of the `as_of` date in `meta`. **on-patent** beats **on-pvp**.
+Status is worked out for today from the records held here, which run to the date above. **on-patent** beats **on-pvp**.
 A PVP application with no certificate yet is **pending-pvp**. Expired patents with no
 live PVP are **off-patent**. Expired PVP without a patent history is **ex-pvp**. Public
 lines with neither are **never-protected**. A company line with neither is **no-record**:

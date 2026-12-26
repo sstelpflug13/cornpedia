@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import re
+import sqlite3
+from collections import defaultdict
 from datetime import date, datetime
-from typing import Iterable, Optional, Tuple
+from functools import lru_cache
+from typing import Dict, Iterable, Optional, Tuple
 
 from cornpedia.config import AS_OF
 from cornpedia.names import is_missing
@@ -154,3 +157,71 @@ def abandoned_flag(value: object) -> bool:
     if text in {"0", "false", "no"}:
         return False
     return True
+
+
+def protection_ends(conn: sqlite3.Connection) -> Dict[int, dict]:
+    """Per line, each patent's and certificate's (end, abandoned), and whether an application is pending."""
+    by: Dict[int, dict] = defaultdict(lambda: {"patent": [], "pvp": [], "pending": False})
+    for iid, kind, abandoned, number, applied, ends, certified in conn.execute(
+        "SELECT inbred_id, kind, abandoned, number, application_date, "
+        "CASE WHEN kind='patent' THEN IFNULL(expiration_date, term_expiration_date) ELSE expiration_date END, "
+        "IFNULL(certification_date, issue_date) FROM protection WHERE inbred_id IS NOT NULL"
+    ):
+        end, gone = parse_date(ends), bool(abandoned)
+        if kind == "patent":
+            end = patent_expiry(end, number, parse_date(applied))
+        elif pvp_is_pending(end, certified, gone):
+            by[iid]["pending"] = True
+            continue
+        by[iid][kind].append((end, gone))
+    return by
+
+
+def today() -> date:
+    """The date that pages count from. Never before the records' own date, whatever the clock says."""
+    return max(AS_OF, date.today())
+
+
+@lru_cache(maxsize=4)
+def _ended(path: str, _changed: int, day: date) -> Tuple[Tuple[int, str, str, str], ...]:
+    """(line, status, patent status, certificate status) for lines whose status moved since it was stored."""
+    conn = sqlite3.connect("file:{}?mode=ro".format(path), uri=True)
+    try:
+        ends = protection_ends(conn)
+        out = []
+        for iid, *stored in conn.execute(
+            "SELECT id, protection_status, patent_status, pvp_status FROM inbreds "
+            "WHERE patent_status='on-patent' OR pvp_status='on-pvp'"
+        ):
+            rec = ends[iid]
+            now = classify_protection(rec["patent"], rec["pvp"], as_of=day, pvp_pending=rec["pending"])
+            if list(now) != stored:
+                out.append((iid, *now))
+        return tuple(out)
+    finally:
+        conn.close()
+
+
+def bring_up_to_date(conn: sqlite3.Connection, day: Optional[date] = None) -> int:
+    """Let this connection read each line's status as of ``day``. Returns how many lines moved.
+
+    The file is not changed. A temporary view named ``inbreds`` stands in front of the table, so
+    every query on this connection sees the same status. Records added after the file was built are
+    still missing.
+    """
+    from pathlib import Path
+
+    path = conn.execute("PRAGMA main.database_list").fetchone()[2]
+    moved = _ended(path, Path(path).stat().st_mtime_ns, day or today())
+    if not moved:
+        return 0
+    conn.execute("CREATE TEMP TABLE status_now (id INTEGER PRIMARY KEY, protection_status, patent_status, pvp_status)")
+    conn.executemany("INSERT INTO status_now VALUES (?,?,?,?)", moved)
+    columns = ", ".join(
+        "IFNULL((SELECT n.{0} FROM status_now n WHERE n.id=i.id), i.{0}) AS {0}".format(c)
+        if c in ("protection_status", "patent_status", "pvp_status") else "i.{0} AS {0}".format(c)
+        for c in (r[1] for r in conn.execute("PRAGMA main.table_info(inbreds)"))
+    )
+    conn.execute("CREATE TEMP VIEW inbreds AS SELECT {} FROM main.inbreds i".format(columns))
+    conn.commit()
+    return len(moved)
