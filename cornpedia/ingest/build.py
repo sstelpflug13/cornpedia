@@ -39,10 +39,9 @@ from cornpedia.pedigree import founder_contributions, opposite_admixture, parse_
 from cornpedia.status import (
     abandoned_flag,
     classify_protection,
+    protection_ends,
     iso,
     parse_date,
-    patent_expiry,
-    pvp_is_pending,
 )
 from cornpedia.traits import extract_claims, extract_traits_from_html, html_to_text
 
@@ -517,29 +516,10 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
     from cornpedia.db import ensure_columns
 
     ensure_columns(conn)
-    prot = conn.execute(
-        "SELECT inbred_id, kind, abandoned, number, application_date, "
-        "CASE WHEN kind='patent' THEN IFNULL(expiration_date, term_expiration_date) "
-        "ELSE expiration_date END AS expiration_date, "
-        "IFNULL(certification_date, issue_date) AS certified "
-        "FROM protection WHERE inbred_id IS NOT NULL"
-    ).fetchall()
-    by = defaultdict(lambda: {"patent": [], "pvp": [], "pending": False})
-    for r in prot:
-        exp = parse_date(r["expiration_date"])
-        abd = bool(r["abandoned"])
-        if r["kind"] == "patent":
-            exp = patent_expiry(exp, r["number"], parse_date(r["application_date"]))
-        elif pvp_is_pending(exp, r["certified"], abd):
-            by[r["inbred_id"]]["pending"] = True
-            continue
-        by[r["inbred_id"]][r["kind"]].append((exp, abd))
-
-    # patented set
-    patented = set()
-    for r in prot:
-        if r["kind"] == "patent" and r["number"]:
-            patented.add(r["inbred_id"])
+    by = protection_ends(conn)
+    patented = {r[0] for r in conn.execute(
+        "SELECT DISTINCT inbred_id FROM protection "
+        "WHERE inbred_id IS NOT NULL AND kind='patent' AND IFNULL(number, '') <> ''")}
 
     # children via female/male or pedigree edges
     children = defaultdict(set)

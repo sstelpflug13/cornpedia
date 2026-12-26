@@ -5,8 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import plotly.graph_objects as go
 
-from cornpedia.config import AS_OF
-from cornpedia.status import parse_date
+from cornpedia.status import parse_date, today
 
 
 def protection_timeline(df: pd.DataFrame) -> go.Figure:
@@ -24,7 +23,7 @@ def protection_timeline(df: pd.DataFrame) -> go.Figure:
         if start is None:
             start = end
         if end is None:
-            end = AS_OF
+            end = today()
         color = "#e0a51c" if rec.get("kind") == "patent" else "#d8cfc0"
         label = "{} {}".format(rec.get("kind") or "", rec.get("number") or "").strip()
         fig.add_trace(go.Scatter(
@@ -36,8 +35,8 @@ def protection_timeline(df: pd.DataFrame) -> go.Figure:
         ))
         labels.append(label)
         y += 1
-    fig.add_vline(x=AS_OF.isoformat(), line_dash="dot", line_color="#b4aca0",
-                  annotation_text="as of {}".format(AS_OF.isoformat()), annotation_position="top")
+    fig.add_vline(x=today().isoformat(), line_dash="dot", line_color="#b4aca0",
+                  annotation_text="as of {}".format(today().isoformat()), annotation_position="top")
     fig.update_layout(
         height=max(220, 80 + 36 * max(1, y)),
         yaxis=dict(tickvals=list(range(y)), ticktext=labels, range=[-0.7, y - 0.3]),

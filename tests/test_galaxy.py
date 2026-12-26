@@ -88,3 +88,9 @@ def test_year_rings_run_outward(data):
     for side in (0, 1):
         reach = [r for s, _, r in data["rings"] if s == side]
         assert len(reach) == 3 and reach == sorted(reach) and 0 < reach[0] and reach[-1] <= 1
+
+
+def test_the_search_box_knows_every_hybrid_and_its_product_names(conn, data):
+    found = {name: (sold.split(", "), slug) for name, sold, slug, _ in data["q"]}
+    assert len(found) == conn.execute("SELECT COUNT(*) FROM hybrids WHERE crop_type='field_corn'").fetchone()[0]
+    assert "P1197" in found["X08D492"][0] and found["X08D492"][1] == "x08d492"
