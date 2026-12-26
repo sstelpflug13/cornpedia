@@ -3,12 +3,17 @@
 Most certificates are scans, so each form page is read several ways: the whole page up to four
 times, then each answer's digits cut out of the picture and read on their own
 (scripts/read_pvp_certificates.py). A number counts when both kinds of reading give it: two
-readings of the same whole page often share a mistake. Four layouts are handled:
+readings of the same whole page often share a mistake. These layouts are handled:
 
 * 1974 to about 1993: one digit to a box, "| 1 | 8 | 6 | CM. HEIGHT (To tassel tip)"
 * Pioneer about 1989 to 1994: "Plant height (to tassel tip): 195 cm"
 * 1992 to about 2018: the number before the name, "194.6 cm Plant Height", comparison line on the right
 * from about 2019: an electronic form, the answer on the line below the question
+* a few of 2019: a printed list, "cm Ear Height cm Ear Height 94.3 Exhibit C"
+
+On the 2009 to 2018 form the days and heat units to flowering often stand alone at the foot of a
+page of instructions, which got one reading only. ``lone_maturity`` reads those pages; the caller
+says what confirms a value (scripts/read_pvp_certificates.py).
 """
 
 from __future__ import annotations
@@ -140,7 +145,7 @@ def _heat(text: str) -> Optional[Tuple[Optional[float], Optional[float]]]:
 def _value_first(text: str) -> Dict[str, Value]:
     out: Dict[str, Value] = {}
     for line in text.splitlines():
-        m = re.match(r"(.{0,70}?)fr[oa][mn] (emergence|planting) t[oa] 50% of plants in (silk|pollen)", line, re.I)
+        m = re.match(r"(.{0,70}?)fr[oa][mn]{1,2} (emergence|planting) t[oa] 50% of plants in (silk|pollen)", line, re.I)
         if m:
             got = _heat(m.group(1))
             for code, value in zip(("days_to_" + m.group(3).lower(), "gdu_" + m.group(3).lower()), got or ()):
@@ -227,6 +232,19 @@ def _electronic(text: str) -> Dict[str, Value]:
     return out
 
 
+def _electronic_twice(texts: Dict[int, str], forms: Dict[int, Dict[str, str]]) -> Dict[str, Value]:
+    """The electronic form from pictures of its pages: what two whole-page readings both give."""
+    out: Dict[str, Value] = {}
+    for page in sorted(forms):
+        plain = re.sub(r"(?m)^(\d+ ?\.)(cm|mm|gm|g)\b", r"\1 \2", texts[page])
+        clean = re.sub(r"(?m)^(\d+ ?\.)(cm|mm|gm|g)\b", r"\1 \2", forms[page].get("clean", ""))
+        one, other = _electronic(plain), _electronic(clean)
+        for code, value in one.items():
+            if other.get(code) == value:
+                out.setdefault(code, value)
+    return out
+
+
 def _report(text: str) -> Dict[str, Value]:
     """The 2025 report: characteristic, then "17.9 cm Ear Length 14.4", the comparison line last."""
     text = re.sub(r"\s+", " ", text)
@@ -238,9 +256,57 @@ def _report(text: str) -> Dict[str, Value]:
     return out
 
 
+def _survey(text: str) -> Dict[str, Value]:
+    """The printed list of 2019: name twice, answer, "Exhibit C". Long names are cut off, so the two
+    flowering rows look alike; the list is in alphabetical order, pollen before silk."""
+    out: Dict[str, Value] = {}
+    flowering = []
+    for line in re.sub(r"[ \t]+", " ", text).splitlines():
+        m = re.match(r"(.+?) (\d+(?:\.\d+)?) Exhibit C$", line.strip())
+        if not m:
+            continue
+        name, value = m.group(1), float(m.group(2))
+        if re.match(r"days-from emergence to 50% of pla", name, re.I):
+            flowering.append(value)
+            continue
+        for code, (label, unit, low, high) in _AFTER.items():
+            if re.match(r"(?:(?:cm|mm|gm|g) )?" + label, name, re.I) and low <= value <= high:
+                out.setdefault(code, (value, unit))
+    if len(flowering) == 2 and all(40 <= v <= 99 for v in flowering):
+        for code, value in zip(("days_to_pollen", "days_to_silk"), flowering):
+            out[code] = (value, "from emergence")
+    return out
+
+
+def lone_maturity(texts: Dict[int, str], forms: Iterable[int], layers: Dict[int, str]) -> Tuple[Optional[int], Dict[str, Value], Dict[str, Value], set]:
+    """Days and heat units on a page just before the form pages that was read only once.
+
+    Gives the page, what it says, what the PDF's own text says, and every (days, heat units) pair
+    printed on it, the comparison line's too.
+    """
+    first = min(own_pages(texts, forms) or forms, default=None)
+    for page in (first - 1, first - 2) if first is not None else ():
+        lines = [ln for ln in texts.get(page, "").splitlines() if re.search(r"50% of plants in (?:silk|pollen)", ln, re.I)]
+        if not lines or page in forms:
+            continue
+
+        def flowering(text: str) -> Dict[str, Value]:
+            return {c: v for c, v in _value_first(text).items() if c.startswith(("days_to_", "gdu_"))}
+
+        pairs = set()
+        for line in lines:
+            m = re.search(r"plants in (?:silk|pollen)\W+(\d{2,3})[\s_|—-]+(\d{4}(?:[.-]\d)?)\b", line, re.I)
+            if m:
+                pairs.add((float(m.group(1)), float(m.group(2).replace("-", "."))))
+        return page, flowering(texts[page]), flowering(layers.get(page, "")), pairs
+    return None, {}, {}, set()
+
+
 def layout(text: str) -> str:
     if re.search(r"official dus report", text, re.I) and re.search(r"text answer", text, re.I):
         return "report"
+    if re.search(r"question name text answer exhibit c", re.sub(r"\s+", " ", text), re.I):
+        return "survey"
     if re.search(r"application number: \d{9}", text, re.I) and re.search(r"report generated", text, re.I):
         return "electronic"
     if re.search(r"variety description information|region best adapted: ", text, re.I):
@@ -462,6 +528,15 @@ def read_certificate(texts: Dict[int, str], forms: Dict[int, Dict[str, str]], la
         return {"layout": "electronic", "values": {c: (*v, None) for c, v in _electronic(text).items()}, "unsettled": []}
     if layout(electronic) == "report":
         return {"layout": "report", "values": {c: (*v, None) for c, v in _report(electronic).items()}, "unsettled": []}
+    if layout(electronic) == "survey":
+        return {"layout": "survey", "values": {c: (*v, None) for c, v in _survey(electronic).items()}, "unsettled": []}
+    if layout("\n".join(texts.values())) == "survey":
+        both = [_survey("\n".join(t)) for t in ([texts[p] for p in sorted(forms)], [forms[p].get("clean", "") for p in sorted(forms)])]
+        same = {c: (*v, None) for c, v in both[0].items() if both[1].get(c) == v}
+        return {"layout": "survey", "values": same, "unsettled": sorted(set(both[0]) - set(same))}
+    if layout("\n".join(texts.values())) == "electronic":  # its own text is not legible, so use the page readings
+        got = _electronic_twice(texts, forms)
+        return {"layout": "electronic", "values": {c: (*v, None) for c, v in got.items()}, "unsettled": []}
     pages = own_pages(texts, forms)
     names = ("raw",) + PLAIN[1:]
     readings = {p: {"raw": texts[p], **{k: v for k, v in forms[p].items() if k in names}} for p in pages}
