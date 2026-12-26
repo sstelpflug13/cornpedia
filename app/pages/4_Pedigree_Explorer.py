@@ -12,6 +12,10 @@ import html
 import pandas as pd
 import streamlit as st
 
+from app.latest import load_latest
+
+load_latest()  # before the other imports
+
 from app import theme
 from app.dbconn import cached_catalog, cached_hybrid_origins, require_conn
 from cornpedia.patent_facts import facts_html, facts_of
