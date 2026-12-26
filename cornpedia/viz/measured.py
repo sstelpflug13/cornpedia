@@ -80,14 +80,24 @@ def hybrids_html(records: List[dict], signed: bool = False) -> str:
     ))
 
 
-def ranks_html(sections: Dict[str, List[dict]]) -> str:
-    """A hybrid's place among the hybrids that shared checks connect it to."""
-    parts = []
-    for title, records in sections.items():
-        parts.append("<h3>{}</h3>{}".format(html.escape(title), "".join(
-            '<div class="ms-row"><span class="ms-name">{}</span><span class="ms-value">{}</span>{}'
-            '<span class="ms-note">Higher than {:.0%} of {:,} hybrids</span><span class="ms-src">{}, ±{:g}</span></div>'.format(
-                html.escape(r["name"]), _value(r), _strip(r), r["above"], r["of"],
-                "1 comparison" if r["comparisons"] == 1 else "{} comparisons".format(r["comparisons"]), round(r["error"], 1))
-            for r in records)))
-    return '<div class="ms">{}</div>'.format("".join(parts))
+def place(r: dict) -> str:
+    """Where a line stands among its company's lines, in words."""
+    if r["above"] is None:
+        return "One hybrid only, so not ranked"
+    if not 0.005 <= r["above"] < 0.995:
+        return "Among the {} of {:,} {} lines".format("highest" if r["above"] > 0.5 else "lowest", r["of"], r["family"])
+    return "Higher than {:.0%} of {:,} {} lines".format(r["above"], r["of"], r["family"])
+
+
+def ability_html(sections: Dict[str, List[dict]]) -> str:
+    """What a line brings to its hybrids, beside the company's other lines."""
+    def source(r: dict) -> str:
+        if r["error"] is None:
+            return "{:,} plots".format(r["comparisons"]) if r["comparisons"] else ""
+        return "± {:g}".format(round(r["error"], 1))
+
+    return '<div class="ms">{}</div>'.format("".join("<h3>{}</h3>{}".format(html.escape(title), "".join(
+        '<div class="ms-row"><span class="ms-name">{}</span><span class="ms-value">{}{}</span>{}'
+        '<span class="ms-note">{}</span><span class="ms-src">{}</span></div>'.format(
+            html.escape(r["name"]), "+" if r["value"] > 0 else "", _value(r), _strip(r), place(r), source(r))
+        for r in records)) for title, records in sections.items()))

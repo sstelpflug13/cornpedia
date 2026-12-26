@@ -1,11 +1,11 @@
 import re
 import sqlite3
 
-from cornpedia.hybrid_trials import choices, comparisons_of, ranking, ranks_of
+from cornpedia.hybrid_trials import ability_of, ability_table, choices, comparisons_of, cross, hybrids_of_line
 from cornpedia.ingest.hybrid_tables import Trial
 from cornpedia.ingest.testcross import Row, deviation_trials, pioneer_pairs
 from cornpedia.ingest.trial_rows import FIELDS, check_name, from_hybrid_patent, from_inbred_patent
-from scripts.ingest_hybrid_trials import load
+from scripts.ingest_hybrid_trials import load, set_parents
 
 
 def trial(block, entry, own, value, trait="yield"):
@@ -26,28 +26,58 @@ def test_a_value_beside_nothing_is_not_kept():
         ("selected a", "CH1", "200"), ("selected a", "DKC61-72", "190")]
 
 
-def test_numbered_checks_do_not_link_patents(tmp_path):
+def database(lines):
     conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
     conn.executescript(
-        "CREATE TABLE hybrids (id INTEGER, name TEXT, slug TEXT, patent_no TEXT, origin TEXT, assignee TEXT, female_name TEXT, male_name TEXT);"
-        "CREATE TABLE protection (number TEXT, inbred_id INTEGER, kind TEXT, assignee TEXT);"
-        "CREATE TABLE inbreds (id INTEGER, display_name TEXT, slug TEXT, germplasm_origin TEXT);")
-    rows = []
-    for i in range(12):
-        conn.execute("INSERT INTO hybrids VALUES (?, ?, ?, ?, 'Monsanto', '', '', '')", (i, f"CH1000{i:02d}", f"ch{i}", str(i)))
-        rows += from_hybrid_patent(str(i), f"CH1000{i:02d}", "Bayer", [
-            trial("a", "x", True, 200 + i), trial("a", "DKC61-72", False, 200)])
-    for n in ("98", "99"):
-        rows += from_inbred_patent(n, "KW1", "KWS", [
-            Row("t", "Experimental hybrid 1", True, False, "yield", 200, "bu/ac", 0),
-            Row("t", "Control hybrid 1", False, False, "yield", 190, "bu/ac", 0)])
+        "CREATE TABLE hybrids (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, patent_no TEXT, origin TEXT, assignee TEXT, "
+        "female_id INTEGER, male_id INTEGER, female_name TEXT, male_name TEXT, pedigree_raw TEXT);"
+        "CREATE TABLE hybrid_links (inbred_id INTEGER, hybrid_id INTEGER, other_parent_id INTEGER);"
+        "CREATE TABLE hybrid_parents_found (hybrid TEXT, line TEXT);"
+        "CREATE TABLE protection (number TEXT, inbred_id INTEGER, kind TEXT, assignee TEXT, issue_date TEXT, application_date TEXT);"
+        "CREATE TABLE inbreds (id INTEGER PRIMARY KEY, display_name TEXT, slug TEXT, germplasm_origin TEXT, pool TEXT, "
+        "maturity_rm REAL, protection_status TEXT);")
+    conn.executemany("INSERT INTO inbreds VALUES (?, ?, lower(?), 'Monsanto', ?, ?, 'on-patent')",
+                     [(i, name, name, pool, rm) for i, (name, pool, rm) in enumerate(lines, 1)])
+    return conn
+
+
+def test_lines_are_ranked_by_what_they_bring_to_their_hybrids():
+    females, males = ["CV{}".format(i) for i in range(1, 7)], ["I{}".format(i) for i in range(1, 7)]
+    conn = database([(n, "SS", 105 + i) for i, n in enumerate(females)] + [(n, "NSS", 105 + i) for i, n in enumerate(males)] + [("CV99", "SS", None)])
+    rows, n = [], 0
+    crosses = [(f, m) for f in females for m in males] + [("CV99", "I1"), ("CV99", "I2")]
+    for n, (f, m) in enumerate(crosses):
+        name = "CH{}".format(100000 + n)
+        conn.execute("INSERT INTO hybrids VALUES (?, ?, lower(?), ?, 'Monsanto', '', NULL, NULL, ?, ?, ?)", (n, name, name, str(n), f, m, f + " / " + m))
+        gain = {"CV3": 12}.get(f, 0) + {"I4": -12}.get(m, 0) + n % 3
+        rows += from_hybrid_patent(str(n), name, "Bayer", [trial("a", "x", True, 200 + gain), trial("a", "DKC61-72", False, 200)])
     load(conn, [{f: str(r.get(f, "")) for f in FIELDS} for r in rows])
-    top = ranking(conn, "Bayer", "yield")
-    assert list(top["hybrid"][:2]) == ["CH100011", "CH100010"] and len(top) == 13
-    assert choices(conn) == {}  # thirteen are too few to offer
-    assert conn.execute("SELECT count(*) FROM hybrid_ranks WHERE hybrid LIKE 'Control%'").fetchone()[0] == 0
-    assert ranks_of(conn, "CH100011")["Grain"][0]["above"] > 0.9
-    assert len(comparisons_of(conn, hybrid="CH100003")) == 2 and len(comparisons_of(conn, line="KW1")) == 4
+    top = ability_table(conn, "Bayer", "trials")
+    assert top["line"].iloc[0] == "CV3" and top["line"].iloc[-1] == "I4" and len(top) == 12
+    assert "CV99" not in set(top["line"])  # no maturity on file, so no like lines to hold it against
+    basis, placed = ability_of(conn, 3)
+    assert basis == "trials" and placed["Grain"][0]["above"] > 0.9 and placed["Grain"][0]["hybrids"] == 6
+    assert choices(conn) == {}  # twelve are too few to offer
+    assert set(hybrids_of_line(conn, "CV3")["parents"]) == {"CV3 × " + m for m in males}
+    assert len(comparisons_of(conn, hybrid="CH100003")) == 2
+
+
+def test_parents_told_from_trials_replace_the_patents_codes():
+    conn = database([("PH6WA", "SS", 109), ("PH8CW", "NSS", 108), ("GE568038", None, None), ("GE616490", None, None)])
+    conn.execute("INSERT INTO hybrids VALUES (7, '34D71', '34d71', '3', 'Pioneer', '', 3, 4, 'GE568038', 'GE616490', 'GE568038 / GE616490')")
+    conn.executemany("INSERT INTO hybrid_links VALUES (?, 7, ?)", [(3, 4), (4, 3)])
+    for _ in range(2):  # running it again changes nothing
+        conn.execute("DELETE FROM hybrid_parents_found")
+        set_parents(conn, {"34D71": frozenset({"PH8CW", "PH6WA"})})
+        assert tuple(conn.execute("SELECT female_id, male_id, female_name, male_name FROM hybrids").fetchone()) == (1, 2, "PH6WA", "PH8CW")
+        assert {tuple(r) for r in conn.execute("SELECT inbred_id, other_parent_id FROM hybrid_links")} == {(1, 2), (2, 1)}
+
+
+def test_a_hybrid_is_always_called_by_its_parents():
+    assert cross("Hybrid with PH1AB", {})[1] == "PH1AB × a line the patent does not name"
+    assert cross("Hybrid with PH1AB (2)", {})[1] == "PH1AB × a line the patent does not name (no. 2)"
+    assert cross("34D71", {"34D71": ("PH6WA", "PH8CW")}) == ("34D71", "PH6WA × PH8CW")
 
 
 def words(*lines):
