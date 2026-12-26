@@ -66,3 +66,11 @@ def test_compiled_pages_can_be_dropped():
 
     assert "_script_cache" in Runtime.__init__.__code__.co_names
     assert callable(ScriptCache.clear)
+
+
+def test_pages_open_when_streamlit_keeps_no_such_cache(monkeypatch):
+    from app import latest
+
+    monkeypatch.setattr(latest.runtime, "exists", lambda: True)
+    monkeypatch.setattr(latest.runtime, "get_instance", lambda: object())
+    latest._forget_pages()
