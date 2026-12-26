@@ -40,6 +40,7 @@ from cornpedia.names import OWNERS  # noqa: E402
 
 URL = "https://apps.ams.usda.gov/CMS/AdobeImages/{}.pdf"
 CSV_PATH = ROOT / "data" / "curated" / "pvp_traits.csv"
+CHECKED_PATH = ROOT / "data" / "curated" / "pvp_flowering_checked.csv"  # read by eye off the page
 FIELDS = ("certificate", "line", "trait", "value", "basis", "page")
 FORM_WORDS = re.compile(
     r"ear height|height \(?to|kernel (?:length|rows|width|thickness)|50% of plants|leaf blight|50% silk|leaf feeding|"
@@ -371,12 +372,13 @@ def from_patents(conn: sqlite3.Connection) -> dict:
     return out
 
 
-def lone_flowering(read: dict) -> dict:
+def lone_flowering(read: dict, checked: dict = {}) -> dict:
     """Days and heat units from pages read only once, for certificates where something confirms them.
 
     That is the PDF's own text giving the same, or the same pair of days and heat units printed
     elsewhere: lines grown in one nursery flower on the same few dates, so a misread digit gives a
     pair that no other line has. ``read`` holds lone_maturity's answer for each certificate.
+    ``checked`` holds the values looked up on the page by eye, which stand over the program's.
     """
     printed: dict = {}
     pairs = {}
@@ -394,7 +396,16 @@ def lone_flowering(read: dict) -> dict:
         own = tuple(layer[c][0] for c in codes if c in layer)
         if own == pair or not own and len(printed[pair]) > 1:
             out.setdefault(number, {}).update({c: (*raw[c], page) for c in codes})
+    for number in checked.keys() & read.keys():
+        page, raw, _layer, _beside = read[number]
+        _value, start = next(iter(raw.values()))  # both rows of the form say the same start
+        out[number] = {c: (value, start, page) for c, value in checked[number].items()}
     return out
+
+
+def checked_by_eye() -> dict:
+    with open(CHECKED_PATH, newline="") as f:
+        return {r.pop("certificate"): {c: float(v) for c, v in r.items()} for r in csv.DictReader(f)}
 
 
 def extract(folder: Path, names: dict, printed: dict = {}, aliases: dict = {}) -> list:
@@ -420,7 +431,7 @@ def extract(folder: Path, names: dict, printed: dict = {}, aliases: dict = {}) -
             for trait, (value, basis, page) in sorted(got["values"].items()):
                 rows.append((number, line, trait, f"{value:g}", basis, "" if page is None else page + 1))
     have = {(number, line, trait) for number, line, trait, *_ in rows}
-    for number, values in lone_flowering(alone).items():
+    for number, values in lone_flowering(alone, checked_by_eye()).items():
         rows += [(number, line, trait, f"{value:g}", basis, page + 1) for line in texts_of[number]
                  for trait, (value, basis, page) in sorted(values.items()) if (number, line, trait) not in have]
     return sorted(rows)

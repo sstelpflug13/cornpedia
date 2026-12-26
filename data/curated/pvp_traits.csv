@@ -11976,9 +11976,11 @@ certificate,line,trait,value,basis,page
 201000152,CV468110,tassel_spike_length,18.7,cm,7
 201000153,CV508599,cob_diameter,25.3,mm,8
 201000153,CV508599,days_to_pollen,85,from planting,6
+201000153,CV508599,days_to_silk,88,from planting,6
 201000153,CV508599,ear_height,88.8,cm,7
 201000153,CV508599,ear_length,16.4,cm,8
 201000153,CV508599,gdu_pollen,1449,from planting,6
+201000153,CV508599,gdu_silk,1527,from planting,6
 201000153,CV508599,husk_extension,3.1,cm,8
 201000153,CV508599,husk_leaf_length,20.6,cm,8
 201000153,CV508599,internode_length,15.7,cm,7
@@ -12242,8 +12244,12 @@ certificate,line,trait,value,basis,page
 201000222,CV112211,tassel_branches,4,count,7
 201000222,CV112211,tassel_length,36.6,cm,7
 201000223,CV135273,cob_diameter,25.9,mm,8
+201000223,CV135273,days_to_pollen,78,from planting,6
+201000223,CV135273,days_to_silk,83,from planting,6
 201000223,CV135273,ear_diameter,44.7,mm,8
 201000223,CV135273,ear_weight,81,gm,8
+201000223,CV135273,gdu_pollen,1368.5,from planting,6
+201000223,CV135273,gdu_silk,1479,from planting,6
 201000223,CV135273,husk_extension,5.7,cm,8
 201000223,CV135273,husk_leaf_length,24.6,cm,8
 201000223,CV135273,kernel_rows,15,count,8
@@ -12269,9 +12275,11 @@ certificate,line,trait,value,basis,page
 201000224,CV165560,tassel_length,45.4,cm,8
 201000224,CV165560,tassel_peduncle_length,11.6,cm,8
 201000225,CV182838,cob_diameter,25.6,mm,8
+201000225,CV182838,days_to_pollen,72,from planting,6
 201000225,CV182838,days_to_silk,72,from planting,6
 201000225,CV182838,ear_height,79.9,cm,7
 201000225,CV182838,ear_length,15.4,cm,8
+201000225,CV182838,gdu_pollen,1359,from planting,6
 201000225,CV182838,gdu_silk,1359,from planting,6
 201000225,CV182838,husk_extension,3.9,cm,8
 201000225,CV182838,husk_leaf_length,21.1,cm,8
@@ -12288,9 +12296,11 @@ certificate,line,trait,value,basis,page
 201000225,CV182838,tassel_spike_length,22.5,cm,7
 201000226,CV193192,cob_diameter,21.5,mm,8
 201000226,CV193192,days_to_pollen,72,from planting,6
+201000226,CV193192,days_to_silk,71,from planting,6
 201000226,CV193192,ear_height,58.1,cm,7
 201000226,CV193192,ear_length,16.1,cm,8
 201000226,CV193192,gdu_pollen,1359,from planting,6
+201000226,CV193192,gdu_silk,1359,from planting,6
 201000226,CV193192,husk_extension,1.1,cm,8
 201000226,CV193192,husk_leaf_length,17.6,cm,8
 201000226,CV193192,internode_length,14.4,cm,7
@@ -12485,10 +12495,12 @@ certificate,line,trait,value,basis,page
 201000236,CV494817,tassel_peduncle_length,7.2,cm,7
 201000236,CV494817,tassel_spike_length,25.4,cm,7
 201000237,CV520536,cob_diameter,23.9,mm,9
+201000237,CV520536,days_to_pollen,66,from planting,7
 201000237,CV520536,days_to_silk,69,from planting,7
 201000237,CV520536,ear_diameter,42.8,mm,9
 201000237,CV520536,ear_height,59,cm,8
 201000237,CV520536,ear_length,13.8,cm,9
+201000237,CV520536,gdu_pollen,1234,from planting,7
 201000237,CV520536,gdu_silk,1308,from planting,7
 201000237,CV520536,husk_extension,8.2,cm,9
 201000237,CV520536,husk_leaf_length,22.4,cm,9
@@ -12551,10 +12563,12 @@ certificate,line,trait,value,basis,page
 201000239,CV589782,tassel_spike_length,24.1,cm,7
 201000240,CV596775,cob_diameter,23.8,mm,8
 201000240,CV596775,days_to_pollen,75,from planting,6
+201000240,CV596775,days_to_silk,76,from planting,6
 201000240,CV596775,ear_diameter,43.7,mm,8
 201000240,CV596775,ear_height,68.3,cm,7
 201000240,CV596775,ear_length,14.6,cm,8
 201000240,CV596775,gdu_pollen,1422,from planting,6
+201000240,CV596775,gdu_silk,1446,from planting,6
 201000240,CV596775,husk_extension,6.1,cm,8
 201000240,CV596775,husk_leaf_length,21,cm,8
 201000240,CV596775,internode_length,13.1,cm,7
@@ -12711,10 +12725,12 @@ certificate,line,trait,value,basis,page
 201000247,CV897903,tassel_spike_length,22.8,cm,9
 201000248,CV941589,cob_diameter,25.1,mm,10
 201000248,CV941589,days_to_pollen,82,from planting,8
+201000248,CV941589,days_to_silk,85,from planting,8
 201000248,CV941589,ear_diameter,40.8,mm,10
 201000248,CV941589,ear_height,60.9,cm,9
 201000248,CV941589,ear_length,14.2,cm,10
 201000248,CV941589,gdu_pollen,1386,from planting,8
+201000248,CV941589,gdu_silk,1501,from planting,8
 201000248,CV941589,husk_extension,3.8,cm,10
 201000248,CV941589,husk_leaf_length,18.6,cm,10
 201000248,CV941589,internode_length,17.6,cm,9
@@ -13764,10 +13780,12 @@ certificate,line,trait,value,basis,page
 201100059,CV022631,tassel_spike_length,24.3,cm,11
 201100060,CV095074,cob_diameter,23.1,mm,8
 201100060,CV095074,days_to_pollen,82,from planting,6
+201100060,CV095074,days_to_silk,82,from planting,6
 201100060,CV095074,ear_diameter,39.3,mm,8
 201100060,CV095074,ear_height,68,cm,7
 201100060,CV095074,ear_length,14.6,cm,8
 201100060,CV095074,gdu_pollen,1347,from planting,6
+201100060,CV095074,gdu_silk,1383,from planting,6
 201100060,CV095074,husk_extension,5,cm,8
 201100060,CV095074,husk_leaf_length,21,cm,8
 201100060,CV095074,internode_length,14.8,cm,7
@@ -13826,8 +13844,10 @@ certificate,line,trait,value,basis,page
 201100062,CV258468,tassel_branches,6,count,7
 201100062,CV258468,tassel_length,42.6,cm,7
 201100062,CV258468,tassel_peduncle_length,5,cm,7
+201100063,CV289398,days_to_pollen,76,from planting,8
 201100063,CV289398,days_to_silk,77,from planting,8
 201100063,CV289398,ear_height,86.1,cm,9
+201100063,CV289398,gdu_pollen,1318,from planting,8
 201100063,CV289398,gdu_silk,1345,from planting,8
 201100063,CV289398,leaf_length,77.7,cm,9
 201100063,CV289398,leaf_width,9.6,cm,9
@@ -13861,10 +13881,12 @@ certificate,line,trait,value,basis,page
 201100064,CV295879,tassel_spike_length,24.8,cm,8
 201100065,CV352638,cob_diameter,29.1,mm,8
 201100065,CV352638,days_to_pollen,88,from planting,6
+201100065,CV352638,days_to_silk,91,from planting,6
 201100065,CV352638,ear_diameter,45.1,mm,8
 201100065,CV352638,ear_height,72.9,cm,7
 201100065,CV352638,ear_length,13.5,cm,8
 201100065,CV352638,gdu_pollen,1472,from planting,6
+201100065,CV352638,gdu_silk,1601,from planting,6
 201100065,CV352638,husk_extension,7.9,cm,8
 201100065,CV352638,husk_leaf_length,23.6,cm,8
 201100065,CV352638,internode_length,14.7,cm,7
@@ -14024,7 +14046,11 @@ certificate,line,trait,value,basis,page
 201100072,CV458809,tassel_length,41,cm,7
 201100072,CV458809,tassel_peduncle_length,5.8,cm,7
 201100072,CV458809,tassel_spike_length,24.6,cm,7
+201100073,CV480351,days_to_pollen,90,from planting,6
+201100073,CV480351,days_to_silk,90,from planting,6
 201100073,CV480351,ear_height,81.2,cm,7
+201100073,CV480351,gdu_pollen,1527,from planting,6
+201100073,CV480351,gdu_silk,1530,from planting,6
 201100073,CV480351,internode_length,14.2,cm,7
 201100073,CV480351,leaf_length,79.7,cm,7
 201100073,CV480351,leaf_width,10.3,cm,7
@@ -14056,7 +14082,11 @@ certificate,line,trait,value,basis,page
 201100074,CV493546,tassel_length,34.5,cm,9
 201100074,CV493546,tassel_peduncle_length,5.2,cm,9
 201100074,CV493546,tassel_spike_length,23.4,cm,9
+201100075,CV502609,days_to_pollen,85,from planting,6
+201100075,CV502609,days_to_silk,89,from planting,6
 201100075,CV502609,ear_height,84.5,cm,7
+201100075,CV502609,gdu_pollen,1424,from planting,6
+201100075,CV502609,gdu_silk,1527,from planting,6
 201100075,CV502609,internode_length,12.6,cm,7
 201100075,CV502609,leaf_length,80.3,cm,7
 201100075,CV502609,leaf_width,9.4,cm,7
@@ -14066,9 +14096,13 @@ certificate,line,trait,value,basis,page
 201100075,CV502609,tassel_peduncle_length,15,cm,7
 201100075,CV502609,tassel_spike_length,27.4,cm,7
 201100076,CV528955,cob_diameter,22.9,mm,10
+201100076,CV528955,days_to_pollen,78,from planting,8
+201100076,CV528955,days_to_silk,79,from planting,8
 201100076,CV528955,ear_diameter,37.6,mm,10
 201100076,CV528955,ear_height,51.8,cm,9
 201100076,CV528955,ear_length,15.4,cm,10
+201100076,CV528955,gdu_pollen,1262,from planting,8
+201100076,CV528955,gdu_silk,1324,from planting,8
 201100076,CV528955,husk_extension,5.8,cm,10
 201100076,CV528955,husk_leaf_length,21.2,cm,10
 201100076,CV528955,internode_length,15,cm,9
@@ -14225,10 +14259,14 @@ certificate,line,trait,value,basis,page
 201100083,CV983251,tassel_peduncle_length,12.9,cm,12
 201100083,CV983251,tassel_spike_length,24.4,cm,12
 201100084,CV989165,cob_diameter,23.7,mm,9
+201100084,CV989165,days_to_pollen,74,from planting,7
+201100084,CV989165,days_to_silk,78,from planting,7
 201100084,CV989165,ear_diameter,43,mm,9
 201100084,CV989165,ear_height,77.5,cm,8
 201100084,CV989165,ear_length,15,cm,9
 201100084,CV989165,ear_weight,109.6,gm,9
+201100084,CV989165,gdu_pollen,1401.5,from planting,7
+201100084,CV989165,gdu_silk,1480,from planting,7
 201100084,CV989165,husk_extension,6.8,cm,9
 201100084,CV989165,husk_leaf_length,21,cm,9
 201100084,CV989165,internode_length,15.6,cm,8
@@ -14442,10 +14480,14 @@ certificate,line,trait,value,basis,page
 201100106,CV385282,tassel_peduncle_length,9.2,cm,11
 201100106,CV385282,tassel_spike_length,23.1,cm,11
 201100107,CV386215,cob_diameter,26.5,mm,9
+201100107,CV386215,days_to_pollen,88,from planting,7
+201100107,CV386215,days_to_silk,89,from planting,7
 201100107,CV386215,ear_diameter,42.9,mm,9
 201100107,CV386215,ear_height,62.3,cm,8
 201100107,CV386215,ear_length,14.5,cm,9
 201100107,CV386215,ear_weight,102.5,gm,9
+201100107,CV386215,gdu_pollen,1511,from planting,7
+201100107,CV386215,gdu_silk,1530,from planting,7
 201100107,CV386215,husk_extension,11.4,cm,9
 201100107,CV386215,husk_leaf_length,25.9,cm,9
 201100107,CV386215,internode_length,14.8,cm,8
@@ -14512,10 +14554,12 @@ certificate,line,trait,value,basis,page
 201100109,CV556014,tassel_spike_length,20.4,cm,7
 201100110,CV557377,cob_diameter,22.5,mm,11
 201100110,CV557377,days_to_pollen,84,from planting,9
+201100110,CV557377,days_to_silk,85,from planting,9
 201100110,CV557377,ear_diameter,41,mm,11
 201100110,CV557377,ear_height,69.6,cm,10
 201100110,CV557377,ear_length,14.6,cm,11
 201100110,CV557377,gdu_pollen,1400,from planting,9
+201100110,CV557377,gdu_silk,1419,from planting,9
 201100110,CV557377,husk_extension,6.5,cm,11
 201100110,CV557377,husk_leaf_length,20.1,cm,11
 201100110,CV557377,internode_length,15.3,cm,10
@@ -14647,10 +14691,12 @@ certificate,line,trait,value,basis,page
 201100116,CV702540,tassel_peduncle_length,7.8,cm,7
 201100116,CV702540,tassel_spike_length,22.7,cm,7
 201100117,CV704139,cob_diameter,24.1,mm,9
+201100117,CV704139,days_to_pollen,80,from planting,7
 201100117,CV704139,days_to_silk,83,from planting,7
 201100117,CV704139,ear_height,82.3,cm,8
 201100117,CV704139,ear_length,13.5,cm,9
 201100117,CV704139,ear_weight,94.1,gm,9
+201100117,CV704139,gdu_pollen,1328,from planting,7
 201100117,CV704139,gdu_silk,1365,from planting,7
 201100117,CV704139,husk_leaf_length,19.1,cm,9
 201100117,CV704139,internode_length,12.7,cm,8
@@ -14669,11 +14715,13 @@ certificate,line,trait,value,basis,page
 201100117,CV704139,tassel_spike_length,19.4,cm,8
 201100118,CV789291,cob_diameter,21.9,mm,11
 201100118,CV789291,days_to_pollen,80,from planting,9
+201100118,CV789291,days_to_silk,82,from planting,9
 201100118,CV789291,ear_diameter,38.5,mm,11
 201100118,CV789291,ear_height,63.6,cm,10
 201100118,CV789291,ear_length,12.1,cm,11
 201100118,CV789291,ear_weight,107.1,gm,11
 201100118,CV789291,gdu_pollen,1310,from planting,9
+201100118,CV789291,gdu_silk,1400,from planting,9
 201100118,CV789291,husk_leaf_length,18.1,cm,11
 201100118,CV789291,kernel_length,9.8,mm,11
 201100118,CV789291,kernel_rows,15.2,count,11
@@ -14689,10 +14737,14 @@ certificate,line,trait,value,basis,page
 201100118,CV789291,tassel_peduncle_length,13.8,cm,10
 201100118,CV789291,tassel_spike_length,25.1,cm,10
 201100119,CV807682,cob_diameter,23.5,mm,10
+201100119,CV807682,days_to_pollen,73,from planting,8
+201100119,CV807682,days_to_silk,75,from planting,8
 201100119,CV807682,ear_diameter,39.5,mm,10
 201100119,CV807682,ear_height,68.3,cm,9
 201100119,CV807682,ear_length,15.7,cm,10
 201100119,CV807682,ear_weight,145.4,gm,10
+201100119,CV807682,gdu_pollen,1345,from planting,8
+201100119,CV807682,gdu_silk,1426,from planting,8
 201100119,CV807682,husk_leaf_length,20.8,cm,10
 201100119,CV807682,internode_length,13,cm,9
 201100119,CV807682,kernel_length,10.1,mm,10
@@ -14710,10 +14762,12 @@ certificate,line,trait,value,basis,page
 201100119,CV807682,tassel_spike_length,21.3,cm,9
 201100120,CV949222,cob_diameter,25.4,mm,10
 201100120,CV949222,days_to_pollen,88,from planting,8
+201100120,CV949222,days_to_silk,89,from planting,8
 201100120,CV949222,ear_diameter,41.7,mm,10
 201100120,CV949222,ear_height,66.9,cm,9
 201100120,CV949222,ear_length,14.6,cm,10
 201100120,CV949222,gdu_pollen,1472,from planting,8
+201100120,CV949222,gdu_silk,1511,from planting,8
 201100120,CV949222,husk_extension,10.8,cm,10
 201100120,CV949222,husk_leaf_length,25.4,cm,10
 201100120,CV949222,internode_length,14.6,cm,9
@@ -14730,11 +14784,13 @@ certificate,line,trait,value,basis,page
 201100120,CV949222,tassel_peduncle_length,2.9,cm,9
 201100120,CV949222,tassel_spike_length,24.6,cm,9
 201100121,CV951414,cob_diameter,25.1,mm,9
+201100121,CV951414,days_to_pollen,72,from planting,7
 201100121,CV951414,days_to_silk,76,from planting,7
 201100121,CV951414,ear_diameter,41.8,mm,9
 201100121,CV951414,ear_height,65.8,cm,8
 201100121,CV951414,ear_length,12.8,cm,9
 201100121,CV951414,ear_weight,82.4,gm,9
+201100121,CV951414,gdu_pollen,1186,from planting,7
 201100121,CV951414,gdu_silk,1238,from planting,7
 201100121,CV951414,husk_extension,6.5,cm,9
 201100121,CV951414,husk_leaf_length,19.5,cm,9
@@ -14822,7 +14878,11 @@ certificate,line,trait,value,basis,page
 201100275,NPIH7126,husk_extension,9,cm,10
 201100276,NPIJ7546,internode_length,19.1,cm,9
 201100276,NPIJ7546,leaf_length,79.2,cm,9
+201100278,NPJC6794,days_to_pollen,75,from planting,8
+201100278,NPJC6794,days_to_silk,77,from planting,8
 201100278,NPJC6794,ear_diameter,40.8,mm,10
+201100278,NPJC6794,gdu_pollen,1491,from planting,8
+201100278,NPJC6794,gdu_silk,1548.5,from planting,8
 201100278,NPJC6794,goss_wilt,8,score,10
 201100278,NPJC6794,husk_extension,3.8,cm,10
 201100307,PH12JY,cob_diameter,22.4,mm,9
@@ -16164,10 +16224,14 @@ certificate,line,trait,value,basis,page
 201200056,CV092363,tassel_peduncle_length,5.5,cm,7
 201200056,CV092363,tassel_spike_length,19.6,cm,7
 201200057,CV038052,cob_diameter,23.6,mm,8
+201200057,CV038052,days_to_pollen,75,from planting,6
+201200057,CV038052,days_to_silk,77,from planting,6
 201200057,CV038052,ear_diameter,42.4,mm,8
 201200057,CV038052,ear_height,56.7,cm,7
 201200057,CV038052,ear_length,13.3,cm,8
 201200057,CV038052,ear_weight,101.9,gm,8
+201200057,CV038052,gdu_pollen,1189,from planting,6
+201200057,CV038052,gdu_silk,1244,from planting,6
 201200057,CV038052,husk_extension,4.4,cm,8
 201200057,CV038052,husk_leaf_length,17.7,cm,8
 201200057,CV038052,internode_length,14.4,cm,7
@@ -16185,11 +16249,13 @@ certificate,line,trait,value,basis,page
 201200057,CV038052,tassel_peduncle_length,10.4,cm,7
 201200057,CV038052,tassel_spike_length,27.6,cm,7
 201200058,CV047114,cob_diameter,21.5,mm,9
+201200058,CV047114,days_to_pollen,76,from planting,7
 201200058,CV047114,days_to_silk,78,from planting,7
 201200058,CV047114,ear_diameter,34.7,mm,9
 201200058,CV047114,ear_height,44.5,cm,8
 201200058,CV047114,ear_length,13.9,cm,9
 201200058,CV047114,ear_weight,71.8,gm,9
+201200058,CV047114,gdu_pollen,1226,from planting,7
 201200058,CV047114,gdu_silk,1244,from planting,7
 201200058,CV047114,husk_extension,2.5,cm,9
 201200058,CV047114,husk_leaf_length,16.3,cm,9
@@ -16221,11 +16287,13 @@ certificate,line,trait,value,basis,page
 201200059,CV177573,tassel_peduncle_length,6.1,cm,7
 201200059,CV177573,tassel_spike_length,22.6,cm,7
 201200060,CV038252,cob_diameter,24,mm,8
+201200060,CV038252,days_to_pollen,81,from planting,6
 201200060,CV038252,days_to_silk,84,from planting,6
 201200060,CV038252,ear_diameter,42.9,mm,8
 201200060,CV038252,ear_height,69,cm,7
 201200060,CV038252,ear_length,15.5,cm,8
 201200060,CV038252,ear_weight,120.6,gm,8
+201200060,CV038252,gdu_pollen,1324,from planting,6
 201200060,CV038252,gdu_silk,1383,from planting,6
 201200060,CV038252,husk_extension,7.2,cm,8
 201200060,CV038252,husk_leaf_length,22.7,cm,8
@@ -16245,11 +16313,13 @@ certificate,line,trait,value,basis,page
 201200060,CV038252,tassel_spike_length,26.8,cm,7
 201200061,CV760185,cob_diameter,22.6,mm,9
 201200061,CV760185,days_to_pollen,78,from planting,7
+201200061,CV760185,days_to_silk,81,from planting,7
 201200061,CV760185,ear_diameter,42.4,mm,9
 201200061,CV760185,ear_height,61,cm,8
 201200061,CV760185,ear_length,13.4,cm,9
 201200061,CV760185,ear_weight,95.9,gm,9
 201200061,CV760185,gdu_pollen,1244,from planting,7
+201200061,CV760185,gdu_silk,1383,from planting,7
 201200061,CV760185,husk_extension,7.1,cm,9
 201200061,CV760185,husk_leaf_length,20.8,cm,9
 201200061,CV760185,internode_length,13.8,cm,8
@@ -16340,11 +16410,13 @@ certificate,line,trait,value,basis,page
 201200064,CV677156,tassel_peduncle_length,9.8,cm,7
 201200064,CV677156,tassel_spike_length,20.5,cm,7
 201200065,CV789457,cob_diameter,22.3,mm,9
+201200065,CV789457,days_to_pollen,76,from planting,7
 201200065,CV789457,days_to_silk,80,from planting,7
 201200065,CV789457,ear_diameter,38.9,mm,9
 201200065,CV789457,ear_height,66.1,cm,8
 201200065,CV789457,ear_length,14.3,cm,9
 201200065,CV789457,ear_weight,114.9,gm,9
+201200065,CV789457,gdu_pollen,1244,from planting,7
 201200065,CV789457,gdu_silk,1324,from planting,7
 201200065,CV789457,husk_extension,1.6,cm,9
 201200065,CV789457,husk_leaf_length,16,cm,9
@@ -16387,11 +16459,13 @@ certificate,line,trait,value,basis,page
 201200066,CV498625,tassel_spike_length,26.7,cm,7
 201200067,CV652404,cob_diameter,24,mm,8
 201200067,CV652404,days_to_pollen,84,from planting,6
+201200067,CV652404,days_to_silk,86,from planting,6
 201200067,CV652404,ear_diameter,40.3,mm,8
 201200067,CV652404,ear_height,61.7,cm,7
 201200067,CV652404,ear_length,12.4,cm,8
 201200067,CV652404,ear_weight,90.5,gm,8
 201200067,CV652404,gdu_pollen,1365,from planting,6
+201200067,CV652404,gdu_silk,1400,from planting,6
 201200067,CV652404,husk_extension,8,cm,8
 201200067,CV652404,husk_leaf_length,20.2,cm,8
 201200067,CV652404,internode_length,14.1,cm,7
@@ -16541,10 +16615,14 @@ certificate,line,trait,value,basis,page
 201200073,CV672639,tassel_length,31.9,cm,7
 201200073,CV672639,tassel_peduncle_length,7.3,cm,7
 201200074,CV214305,cob_diameter,24.4,mm,8
+201200074,CV214305,days_to_pollen,82,from planting,6
+201200074,CV214305,days_to_silk,86,from planting,6
 201200074,CV214305,ear_diameter,42.4,mm,8
 201200074,CV214305,ear_height,80.7,cm,7
 201200074,CV214305,ear_length,17.1,cm,8
 201200074,CV214305,ear_weight,159.3,gm,8
+201200074,CV214305,gdu_pollen,1324,from planting,6
+201200074,CV214305,gdu_silk,1383,from planting,6
 201200074,CV214305,husk_extension,6,cm,8
 201200074,CV214305,husk_leaf_length,23,cm,8
 201200074,CV214305,internode_length,14.9,cm,7
@@ -16611,8 +16689,10 @@ certificate,line,trait,value,basis,page
 201200077,CV294874,tassel_length,45.3,cm,7
 201200077,CV294874,tassel_peduncle_length,16.3,cm,7
 201200077,CV294874,tassel_spike_length,27.6,cm,7
+201200078,CV700979,days_to_pollen,73,from planting,7
 201200078,CV700979,days_to_silk,77,from planting,7
 201200078,CV700979,ear_height,51.5,cm,8
+201200078,CV700979,gdu_pollen,1207,from planting,7
 201200078,CV700979,gdu_silk,1262,from planting,7
 201200078,CV700979,internode_length,13.8,cm,8
 201200078,CV700979,leaf_length,70.5,cm,8
@@ -16621,10 +16701,14 @@ certificate,line,trait,value,basis,page
 201200078,CV700979,tassel_branches,3.1,count,8
 201200078,CV700979,tassel_length,36.3,cm,8
 201200079,CV877220,cob_diameter,26.3,mm,8
+201200079,CV877220,days_to_pollen,86,from planting,6
+201200079,CV877220,days_to_silk,89,from planting,6
 201200079,CV877220,ear_diameter,42.4,mm,8
 201200079,CV877220,ear_height,57.8,cm,7
 201200079,CV877220,ear_length,13.9,cm,8
 201200079,CV877220,ear_weight,85.6,gm,8
+201200079,CV877220,gdu_pollen,1386,from planting,6
+201200079,CV877220,gdu_silk,1424,from planting,6
 201200079,CV877220,husk_extension,6.3,cm,8
 201200079,CV877220,husk_leaf_length,20.1,cm,8
 201200079,CV877220,internode_length,14.1,cm,7
@@ -16656,11 +16740,13 @@ certificate,line,trait,value,basis,page
 201200080,CV084705,tassel_spike_length,23.4,cm,7
 201200081,CV240831,cob_diameter,27.6,mm,8
 201200081,CV240831,days_to_pollen,82,from planting,6
+201200081,CV240831,days_to_silk,86,from planting,6
 201200081,CV240831,ear_diameter,42.8,mm,8
 201200081,CV240831,ear_height,48.6,cm,7
 201200081,CV240831,ear_length,13.6,cm,8
 201200081,CV240831,ear_weight,116.3,gm,8
 201200081,CV240831,gdu_pollen,1324,from planting,6
+201200081,CV240831,gdu_silk,1419,from planting,6
 201200081,CV240831,husk_extension,10.3,cm,8
 201200081,CV240831,husk_leaf_length,23.7,cm,8
 201200081,CV240831,internode_length,13.6,cm,7
@@ -17355,11 +17441,13 @@ certificate,line,trait,value,basis,page
 201300049,F7925Z,tassel_peduncle_length,10,cm,8
 201300049,F7925Z,tassel_spike_length,9.5,cm,8
 201300050,T0656Z,cob_diameter,19.3,mm,9
+201300050,T0656Z,days_to_pollen,72,from planting,7
 201300050,T0656Z,days_to_silk,74,from planting,7
 201300050,T0656Z,ear_diameter,34.4,mm,9
 201300050,T0656Z,ear_height,45,cm,8
 201300050,T0656Z,ear_length,14.8,cm,9
 201300050,T0656Z,ear_weight,128.1,gm,9
+201300050,T0656Z,gdu_pollen,1305,from planting,7
 201300050,T0656Z,gdu_silk,1354,from planting,7
 201300050,T0656Z,husk_extension,1.8,cm,9
 201300050,T0656Z,husk_leaf_length,19.2,cm,9
@@ -17379,11 +17467,13 @@ certificate,line,trait,value,basis,page
 201300050,T0656Z,tassel_spike_length,7.9,cm,8
 201300051,F5804Z,cob_diameter,23.7,mm,9
 201300051,F5804Z,days_to_pollen,74,from planting,7
+201300051,F5804Z,days_to_silk,75,from planting,7
 201300051,F5804Z,ear_diameter,35.9,mm,9
 201300051,F5804Z,ear_height,38.5,cm,8
 201300051,F5804Z,ear_length,17.8,cm,9
 201300051,F5804Z,ear_weight,141.9,gm,9
 201300051,F5804Z,gdu_pollen,1354,from planting,7
+201300051,F5804Z,gdu_silk,1376,from planting,7
 201300051,F5804Z,husk_extension,3,cm,9
 201300051,F5804Z,husk_leaf_length,24.2,cm,9
 201300051,F5804Z,internode_length,12.9,cm,8
@@ -17425,11 +17515,13 @@ certificate,line,trait,value,basis,page
 201300052,R5407Z,tassel_peduncle_length,4.5,cm,8
 201300052,R5407Z,tassel_spike_length,12.3,cm,8
 201300053,T7884Z,cob_diameter,23.4,mm,9
+201300053,T7884Z,days_to_pollen,70,from planting,7
 201300053,T7884Z,days_to_silk,76,from planting,7
 201300053,T7884Z,ear_diameter,37.4,mm,9
 201300053,T7884Z,ear_height,51.2,cm,8
 201300053,T7884Z,ear_length,11,cm,9
 201300053,T7884Z,ear_weight,97.6,gm,9
+201300053,T7884Z,gdu_pollen,1225,from planting,7
 201300053,T7884Z,gdu_silk,1378,from planting,7
 201300053,T7884Z,husk_extension,7.5,cm,9
 201300053,T7884Z,husk_leaf_length,18.3,cm,9
@@ -17896,11 +17988,13 @@ certificate,line,trait,value,basis,page
 201300072,RJ9231Z,tassel_spike_length,9.2,cm,8
 201300073,F7316Z,cob_diameter,24,mm,8
 201300073,F7316Z,days_to_pollen,82,from planting,6
+201300073,F7316Z,days_to_silk,84,from planting,6
 201300073,F7316Z,ear_diameter,40.3,mm,8
 201300073,F7316Z,ear_height,57.1,cm,7
 201300073,F7316Z,ear_length,17.3,cm,8
 201300073,F7316Z,ear_weight,205.3,gm,8
 201300073,F7316Z,gdu_pollen,1560,from planting,6
+201300073,F7316Z,gdu_silk,1613,from planting,6
 201300073,F7316Z,husk_extension,4.9,cm,8
 201300073,F7316Z,husk_leaf_length,25.3,cm,8
 201300073,F7316Z,internode_length,15.4,cm,7
@@ -18065,11 +18159,13 @@ certificate,line,trait,value,basis,page
 201300079,R9956Z,tassel_peduncle_length,10.3,cm,7
 201300079,R9956Z,tassel_spike_length,11.6,cm,7
 201300080,F1570Z,cob_diameter,21.5,mm,8
+201300080,F1570Z,days_to_pollen,83,from planting,6
 201300080,F1570Z,days_to_silk,83,from planting,6
 201300080,F1570Z,ear_diameter,36.6,mm,8
 201300080,F1570Z,ear_height,50.7,cm,7
 201300080,F1570Z,ear_length,15.6,cm,8
 201300080,F1570Z,ear_weight,147.1,gm,8
+201300080,F1570Z,gdu_pollen,1599,from planting,6
 201300080,F1570Z,gdu_silk,1599,from planting,6
 201300080,F1570Z,husk_extension,7.7,cm,8
 201300080,F1570Z,husk_leaf_length,22.1,cm,8
@@ -18112,11 +18208,13 @@ certificate,line,trait,value,basis,page
 201300081,F1479Z,tassel_length,42.5,cm,7
 201300081,F1479Z,tassel_peduncle_length,10.6,cm,7
 201300082,B1189Z,cob_diameter,20.2,mm,9
+201300082,B1189Z,days_to_pollen,67,from planting,7
 201300082,B1189Z,days_to_silk,73,from planting,7
 201300082,B1189Z,ear_diameter,38.7,mm,9
 201300082,B1189Z,ear_height,68.5,cm,8
 201300082,B1189Z,ear_length,12.7,cm,9
 201300082,B1189Z,ear_weight,122.6,gm,9
+201300082,B1189Z,gdu_pollen,1547,from planting,7
 201300082,B1189Z,gdu_silk,1708,from planting,7
 201300082,B1189Z,husk_extension,7.2,cm,9
 201300082,B1189Z,husk_leaf_length,21.3,cm,9
@@ -18134,8 +18232,10 @@ certificate,line,trait,value,basis,page
 201300082,B1189Z,tassel_length,34.4,cm,8
 201300082,B1189Z,tassel_peduncle_length,6.2,cm,8
 201300082,B1189Z,tassel_spike_length,8.6,cm,8
+201300083,D1798Z,days_to_pollen,70,from planting,6
 201300083,D1798Z,days_to_silk,73,from planting,6
 201300083,D1798Z,ear_height,59.3,cm,7
+201300083,D1798Z,gdu_pollen,1627,from planting,6
 201300083,D1798Z,gdu_silk,1708,from planting,6
 201300083,D1798Z,internode_length,10.7,cm,7
 201300083,D1798Z,leaf_length,84.1,cm,7
@@ -18246,7 +18346,11 @@ certificate,line,trait,value,basis,page
 201300334,PH18HB,tassel_branches,7.5,count,7
 201300334,PH18HB,tassel_length,36.4,cm,7
 201300441,HBA2544,cob_diameter,29.7,mm,9
+201300441,HBA2544,days_to_pollen,79,from planting,7
+201300441,HBA2544,days_to_silk,78,from planting,7
 201300441,HBA2544,ear_diameter,42,mm,9
+201300441,HBA2544,gdu_pollen,1312,from planting,7
+201300441,HBA2544,gdu_silk,1292,from planting,7
 201300441,HBA2544,husk_extension,7.9,cm,9
 201300441,HBA2544,husk_leaf_length,22.3,cm,9
 201300441,HBA2544,kernel_weight_100,26.9,gm,9
@@ -18604,11 +18708,13 @@ certificate,line,trait,value,basis,page
 201400151,CV684080,tassel_spike_length,20.9,cm,10
 201400152,CV931026,cob_diameter,23.2,mm,10
 201400152,CV931026,days_to_pollen,82,from planting,8
+201400152,CV931026,days_to_silk,88,from planting,8
 201400152,CV931026,ear_diameter,38.5,mm,10
 201400152,CV931026,ear_height,36.1,cm,9
 201400152,CV931026,ear_length,13,cm,10
 201400152,CV931026,ear_weight,104.1,gm,10
 201400152,CV931026,gdu_pollen,1560,from planting,8
+201400152,CV931026,gdu_silk,1715,from planting,8
 201400152,CV931026,husk_extension,4,cm,10
 201400152,CV931026,husk_leaf_length,18,cm,10
 201400152,CV931026,internode_length,14.2,cm,9
@@ -19555,10 +19661,14 @@ certificate,line,trait,value,basis,page
 201500087,CV853963,tassel_peduncle_length,9.7,cm,9
 201500087,CV853963,tassel_spike_length,22.1,cm,9
 201500088,A5717Z,cob_diameter,17.9,mm,10
+201500088,A5717Z,days_to_pollen,75,from planting,8
+201500088,A5717Z,days_to_silk,76,from planting,8
 201500088,A5717Z,ear_diameter,36.1,mm,10
 201500088,A5717Z,ear_height,50.7,cm,9
 201500088,A5717Z,ear_length,17.7,cm,10
 201500088,A5717Z,ear_weight,184.3,gm,10
+201500088,A5717Z,gdu_pollen,1293,from planting,8
+201500088,A5717Z,gdu_silk,1321,from planting,8
 201500088,A5717Z,husk_extension,2.4,cm,10
 201500088,A5717Z,husk_leaf_length,23,cm,10
 201500088,A5717Z,internode_length,10.3,cm,9
@@ -19718,11 +19828,13 @@ certificate,line,trait,value,basis,page
 201500094,CV410274,tassel_spike_length,25.3,cm,10
 201500095,CV095997,cob_diameter,22.3,mm,10
 201500095,CV095997,days_to_pollen,83,from planting,8
+201500095,CV095997,days_to_silk,84,from planting,8
 201500095,CV095997,ear_diameter,42.3,mm,10
 201500095,CV095997,ear_height,48.6,cm,9
 201500095,CV095997,ear_length,18.1,cm,10
 201500095,CV095997,ear_weight,228.7,gm,10
 201500095,CV095997,gdu_pollen,1492,from planting,8
+201500095,CV095997,gdu_silk,1519,from planting,8
 201500095,CV095997,husk_extension,2.6,cm,10
 201500095,CV095997,husk_leaf_length,24.4,cm,10
 201500095,CV095997,internode_length,11.5,cm,9
@@ -20308,11 +20420,13 @@ certificate,line,trait,value,basis,page
 201500459,CV013498,tassel_peduncle_length,3.2,cm,9
 201500460,CV008343,cob_diameter,25.7,mm,10
 201500460,CV008343,days_to_pollen,58,from planting,8
+201500460,CV008343,days_to_silk,57,from planting,8
 201500460,CV008343,ear_diameter,30.7,mm,10
 201500460,CV008343,ear_height,53.7,cm,9
 201500460,CV008343,ear_length,17.1,cm,10
 201500460,CV008343,ear_weight,178.6,gm,10
 201500460,CV008343,gdu_pollen,1171.8,from planting,8
+201500460,CV008343,gdu_silk,1162.8,from planting,8
 201500460,CV008343,husk_extension,2,cm,10
 201500460,CV008343,husk_leaf_length,20.8,cm,10
 201500460,CV008343,internode_length,11.9,cm,9
@@ -20396,11 +20510,13 @@ certificate,line,trait,value,basis,page
 201500464,CV039102,tassel_peduncle_length,3.5,cm,9
 201500465,CV048912,cob_diameter,25.1,mm,10
 201500465,CV048912,days_to_pollen,83,from planting,8
+201500465,CV048912,days_to_silk,85,from planting,8
 201500465,CV048912,ear_diameter,44.7,mm,10
 201500465,CV048912,ear_height,87.9,cm,9
 201500465,CV048912,ear_length,16.9,cm,10
 201500465,CV048912,ear_weight,261.2,gm,10
 201500465,CV048912,gdu_pollen,1504,from planting,8
+201500465,CV048912,gdu_silk,1545,from planting,8
 201500465,CV048912,husk_extension,4,cm,10
 201500465,CV048912,husk_leaf_length,24.4,cm,10
 201500465,CV048912,internode_length,15.1,cm,9
@@ -20779,11 +20895,13 @@ certificate,line,trait,value,basis,page
 201500490,A0301Z,tassel_spike_length,17.2,cm,9
 201500491,A7701Z,cob_diameter,28.7,mm,10
 201500491,A7701Z,days_to_pollen,68,from planting,8
+201500491,A7701Z,days_to_silk,71,from planting,8
 201500491,A7701Z,ear_diameter,43.8,mm,10
 201500491,A7701Z,ear_height,64,cm,9
 201500491,A7701Z,ear_length,14.8,cm,10
 201500491,A7701Z,ear_weight,188,gm,10
 201500491,A7701Z,gdu_pollen,1373.4,from planting,8
+201500491,A7701Z,gdu_silk,1429.2,from planting,8
 201500491,A7701Z,husk_extension,4.4,cm,10
 201500491,A7701Z,husk_leaf_length,23.1,cm,10
 201500491,A7701Z,internode_length,14.9,cm,9
@@ -21617,6 +21735,14 @@ certificate,line,trait,value,basis,page
 201700151,PH2FDW,kernel_width,8.1,mm,10
 201700151,PH2FDW,kernels_per_row,24.7,count,10
 201700151,PH2FDW,shank_length,15.2,cm,10
+201700152,PH2FYF,ear_diameter,37.3,mm,10
+201700152,PH2FYF,ear_weight,115.8,gm,10
+201700152,PH2FYF,kernel_length,10.2,mm,10
+201700152,PH2FYF,kernel_rows,12.6,count,10
+201700152,PH2FYF,kernel_thickness,5.9,mm,10
+201700152,PH2FYF,kernel_width,8.8,mm,10
+201700152,PH2FYF,kernels_per_row,25.1,count,10
+201700152,PH2FYF,shank_length,8.7,cm,10
 201700153,PH2FV2,cob_diameter,20.3,mm,11
 201700153,PH2FV2,days_to_pollen,49,from emergence,8
 201700153,PH2FV2,ear_diameter,39.1,mm,10
@@ -21699,6 +21825,25 @@ certificate,line,trait,value,basis,page
 201700158,PH2G07,tassel_length,31.8,cm,9
 201700158,PH2G07,tassel_peduncle_length,19.3,cm,9
 201700158,PH2G07,tassel_spike_length,24.3,cm,9
+201700159,PH2G36,cob_diameter,25.9,mm,11
+201700159,PH2G36,days_to_pollen,47,from emergence,8
+201700159,PH2G36,days_to_silk,47,from emergence,8
+201700159,PH2G36,ear_length,15.8,cm,10
+201700159,PH2G36,ear_weight,120,gm,10
+201700159,PH2G36,gdu_pollen,1166,from emergence,8
+201700159,PH2G36,gdu_silk,1117,from emergence,8
+201700159,PH2G36,kernel_length,11.1,mm,10
+201700159,PH2G36,kernel_rows,16.7,count,10
+201700159,PH2G36,kernel_thickness,4.8,mm,10
+201700159,PH2G36,kernels_per_row,27.3,count,10
+201700159,PH2G36,leaf_length,85.2,cm,9
+201700159,PH2G36,leaf_width,8.3,cm,9
+201700159,PH2G36,plant_height,206,cm,8
+201700159,PH2G36,shank_length,8.4,cm,10
+201700159,PH2G36,tassel_branches,8.2,count,9
+201700159,PH2G36,tassel_length,41,cm,9
+201700159,PH2G36,tassel_peduncle_length,18.2,cm,9
+201700159,PH2G36,tassel_spike_length,27.1,cm,9
 201700160,PH2G46,ear_diameter,39.1,mm,10
 201700160,PH2G46,ear_length,13.4,cm,10
 201700160,PH2G46,ear_weight,94.5,gm,10
@@ -21906,6 +22051,19 @@ certificate,line,trait,value,basis,page
 201700177,PH25Y1,kernel_width,8.2,mm,10
 201700177,PH25Y1,kernels_per_row,24.8,count,10
 201700177,PH25Y1,shank_length,10.1,cm,10
+201700178,PH25Y2,cob_diameter,22.1,mm,11
+201700178,PH25Y2,ear_diameter,39.9,mm,10
+201700178,PH25Y2,ear_height,91.2,cm,8
+201700178,PH25Y2,ear_length,16.2,cm,10
+201700178,PH25Y2,ear_weight,110.5,gm,10
+201700178,PH25Y2,kernel_length,10.6,mm,10
+201700178,PH25Y2,kernel_thickness,4.5,mm,10
+201700178,PH25Y2,kernel_width,8.5,mm,10
+201700178,PH25Y2,kernels_per_row,27.7,count,10
+201700178,PH25Y2,plant_height,217,cm,8
+201700178,PH25Y2,tassel_branches,15,count,9
+201700178,PH25Y2,tassel_length,36.4,cm,9
+201700178,PH25Y2,tassel_peduncle_length,18.4,cm,9
 201700179,PH240G,ear_diameter,42.8,mm,10
 201700179,PH240G,ear_length,13.3,cm,10
 201700179,PH240G,ear_weight,128.6,gm,10
@@ -21937,6 +22095,27 @@ certificate,line,trait,value,basis,page
 201700182,PH2684,kernel_width,8,mm,10
 201700182,PH2684,kernels_per_row,29.5,count,10
 201700182,PH2684,shank_length,9.5,cm,10
+201700287,PH25VV,cob_diameter,21.8,mm,11
+201700287,PH25VV,days_to_pollen,57,start unclear,8
+201700287,PH25VV,days_to_silk,57,start unclear,8
+201700287,PH25VV,ear_diameter,36.8,mm,10
+201700287,PH25VV,ear_height,89.7,cm,8
+201700287,PH25VV,ear_length,14.5,cm,10
+201700287,PH25VV,ear_weight,99.9,gm,10
+201700287,PH25VV,gdu_pollen,1105,start unclear,8
+201700287,PH25VV,gdu_silk,1105,start unclear,8
+201700287,PH25VV,internode_length,15.3,cm,8
+201700287,PH25VV,kernel_length,10.3,mm,10
+201700287,PH25VV,kernel_rows,13.7,count,10
+201700287,PH25VV,kernel_thickness,4.5,mm,10
+201700287,PH25VV,kernels_per_row,30,count,10
+201700287,PH25VV,leaf_length,80.8,cm,9
+201700287,PH25VV,leaf_width,9.7,cm,9
+201700287,PH25VV,plant_height,235.2,cm,8
+201700287,PH25VV,tassel_branches,3.5,count,9
+201700287,PH25VV,tassel_length,37.8,cm,9
+201700287,PH25VV,tassel_peduncle_length,18.7,cm,9
+201700287,PH25VV,tassel_spike_length,27.2,cm,9
 201800021,Honey Gold 1ho,kernels_per_row,34,count,11
 201800021,Honey Gold 1ho,tassel_length,39,cm,10
 201800037,Godangok,ear_diameter,43.6,mm,11
@@ -23047,6 +23226,20 @@ certificate,line,trait,value,basis,page
 201800253,PH2SVG,tassel_length,38.3,cm,9
 201800253,PH2SVG,tassel_peduncle_length,12.7,cm,9
 201800253,PH2SVG,tassel_spike_length,20.7,cm,9
+201800254,PH2STR,cob_diameter,26.4,mm,11
+201800254,PH2STR,ear_diameter,48.7,mm,10
+201800254,PH2STR,ear_length,15.6,cm,10
+201800254,PH2STR,ear_weight,139.1,gm,10
+201800254,PH2STR,kernel_length,12.8,mm,10
+201800254,PH2STR,kernel_rows,24,count,10
+201800254,PH2STR,kernel_thickness,3.8,mm,10
+201800254,PH2STR,kernel_weight_100,22.8,gm,10
+201800254,PH2STR,kernel_width,6.8,mm,10
+201800254,PH2STR,kernels_per_row,31,count,10
+201800254,PH2STR,plant_height,223.2,cm,8
+201800254,PH2STR,shank_length,8.9,cm,10
+201800254,PH2STR,tassel_branches,8.8,count,9
+201800254,PH2STR,tassel_length,36.4,cm,9
 201800255,PH2SS4,cob_diameter,21.5,mm,11
 201800255,PH2SS4,ear_diameter,42.2,mm,10
 201800255,PH2SS4,ear_weight,140.4,gm,10
@@ -23620,6 +23813,27 @@ certificate,line,trait,value,basis,page
 201900123,PH2SYN,tassel_branches,1.6,count,8
 201900123,PH2SYN,tassel_length,42.1,cm,8
 201900123,PH2SYN,tassel_spike_length,25.9,cm,8
+201900124,PH2CTH,cob_diameter,24,mm,11
+201900124,PH2CTH,days_to_pollen,59,from emergence,8
+201900124,PH2CTH,days_to_silk,58,from emergence,8
+201900124,PH2CTH,ear_diameter,42.6,mm,10
+201900124,PH2CTH,ear_height,62.8,cm,8
+201900124,PH2CTH,ear_length,18.1,cm,10
+201900124,PH2CTH,ear_weight,158.8,gm,10
+201900124,PH2CTH,gdu_pollen,1242,from emergence,8
+201900124,PH2CTH,gdu_silk,1212,from emergence,8
+201900124,PH2CTH,internode_length,16.5,cm,8
+201900124,PH2CTH,kernel_rows,15.2,count,10
+201900124,PH2CTH,kernel_thickness,5.1,mm,11
+201900124,PH2CTH,kernel_weight_100,33.7,gm,11
+201900124,PH2CTH,kernel_width,8.7,mm,11
+201900124,PH2CTH,kernels_per_row,32.8,count,10
+201900124,PH2CTH,leaf_width,9.7,cm,9
+201900124,PH2CTH,plant_height,191.9,cm,8
+201900124,PH2CTH,shank_length,8.6,cm,10
+201900124,PH2CTH,tassel_branches,4.4,count,9
+201900124,PH2CTH,tassel_peduncle_length,22.7,cm,9
+201900124,PH2CTH,tassel_spike_length,23.4,cm,9
 201900125,PH2DHS,cob_diameter,22.2,mm,10
 201900125,PH2DHS,days_to_pollen,67,from emergence,7
 201900125,PH2DHS,days_to_silk,62,from emergence,7
@@ -24391,6 +24605,28 @@ certificate,line,trait,value,basis,page
 201900160,PH42W8,tassel_branches,8.8,count,9
 201900160,PH42W8,tassel_length,40.1,cm,9
 201900160,PH42W8,tassel_peduncle_length,20,cm,9
+201900161,PH42WT,cob_diameter,24.6,mm,11
+201900161,PH42WT,days_to_pollen,59,from emergence,8
+201900161,PH42WT,days_to_silk,58,from emergence,8
+201900161,PH42WT,ear_diameter,41.7,mm,10
+201900161,PH42WT,ear_height,74.1,cm,8
+201900161,PH42WT,ear_length,16.9,cm,10
+201900161,PH42WT,ear_weight,135.9,gm,10
+201900161,PH42WT,gdu_pollen,1242,from emergence,8
+201900161,PH42WT,gdu_silk,1212,from emergence,8
+201900161,PH42WT,internode_length,14.2,cm,8
+201900161,PH42WT,kernel_length,10.7,mm,11
+201900161,PH42WT,kernel_rows,16.7,count,10
+201900161,PH42WT,kernel_thickness,5.3,mm,11
+201900161,PH42WT,kernel_width,8.4,mm,11
+201900161,PH42WT,kernels_per_row,28,count,10
+201900161,PH42WT,leaf_length,85.8,cm,9
+201900161,PH42WT,leaf_width,8.5,cm,9
+201900161,PH42WT,plant_height,206.2,cm,8
+201900161,PH42WT,shank_length,7.2,cm,10
+201900161,PH42WT,tassel_branches,1,count,9
+201900161,PH42WT,tassel_length,37.6,cm,9
+201900161,PH42WT,tassel_peduncle_length,24.8,cm,9
 201900162,PH4358,cob_diameter,22.1,mm,10
 201900162,PH4358,ear_diameter,36.2,mm,9
 201900162,PH4358,ear_height,76.4,cm,7
@@ -24410,6 +24646,27 @@ certificate,line,trait,value,basis,page
 201900162,PH4358,tassel_length,28.1,cm,8
 201900162,PH4358,tassel_peduncle_length,12.5,cm,8
 201900162,PH4358,tassel_spike_length,19.7,cm,8
+201900163,PH42YN,cob_diameter,27.3,mm,11
+201900163,PH42YN,days_to_pollen,58,from emergence,8
+201900163,PH42YN,days_to_silk,57,from emergence,8
+201900163,PH42YN,ear_diameter,44.8,mm,10
+201900163,PH42YN,ear_length,13.7,cm,10
+201900163,PH42YN,ear_weight,132.2,gm,10
+201900163,PH42YN,gdu_pollen,1212,from emergence,8
+201900163,PH42YN,gdu_silk,1183,from emergence,8
+201900163,PH42YN,internode_length,17.6,cm,8
+201900163,PH42YN,kernel_length,11.1,mm,11
+201900163,PH42YN,kernel_rows,14.7,count,10
+201900163,PH42YN,kernel_thickness,5.4,mm,11
+201900163,PH42YN,kernel_weight_100,34.4,gm,11
+201900163,PH42YN,kernel_width,9.2,mm,11
+201900163,PH42YN,kernels_per_row,24.5,count,10
+201900163,PH42YN,leaf_width,8.5,cm,9
+201900163,PH42YN,plant_height,201.8,cm,8
+201900163,PH42YN,shank_length,14.8,cm,10
+201900163,PH42YN,tassel_branches,12.4,count,9
+201900163,PH42YN,tassel_peduncle_length,15.3,cm,9
+201900163,PH42YN,tassel_spike_length,23.8,cm,9
 201900164,PH429N,cob_diameter,20.8,mm,10
 201900164,PH429N,days_to_pollen,63,from emergence,7
 201900164,PH429N,days_to_silk,60,from emergence,7
