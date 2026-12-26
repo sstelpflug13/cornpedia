@@ -123,3 +123,25 @@ def test_rebuilding_links_changes_nothing_the_second_time(db):
 def test_the_catalog_keeps_the_patented_hybrid_column(disk):
     lines = q.enrich_catalog(disk, q.inbred_catalog(disk, q="I294213"))
     assert lines.set_index("display_name").loc["I294213", "n_patented_hybrids"] > 30
+
+
+@pytest.mark.parametrize(
+    "typed, opens",
+    [("LH123HT", "LH123"), ("DK3IIH6", "3IIH6"), ("NK787", "787"), ("ZM3323", "3323"), ("DK78010", "78010"),
+     ("CR24", "NP2771")],
+)
+def test_a_second_name_opens_the_line_it_belongs_to(disk, typed, opens):
+    assert _line(disk, typed) is None
+    first = q.search_lookup(disk, typed).iloc[0]
+    assert (first["kind"], first["name"]) == ("inbred", opens)
+    assert q.get_inbred(disk, typed)["display_name"] == opens
+
+
+def test_a_hybrid_certificate_is_not_filed_under_its_parents(disk):
+    assert _line(disk, "A7595") is None
+    assert _line(disk, "aF16")["pedigree_raw"] == "LH82>2>HSJ"
+    held = disk.execute("SELECT inbred_id, hybrid_id FROM protection WHERE number='200900317'").fetchall()
+    assert [(r[0], r[1]) for r in held] == [(None, q.get_hybrid(disk, "PP79702")["id"])]
+    assert not disk.execute("SELECT 1 FROM traits WHERE source_ref='PVP200900317'").fetchone()
+    first = q.search_lookup(disk, "A7595").iloc[0]
+    assert (first["kind"], first["name"]) == ("hybrid", "PP79702")

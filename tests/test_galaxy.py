@@ -94,3 +94,8 @@ def test_the_search_box_knows_every_hybrid_and_its_product_names(conn, data):
     found = {name: (sold.split(", "), slug) for name, sold, slug, _ in data["q"]}
     assert len(found) == conn.execute("SELECT COUNT(*) FROM hybrids WHERE crop_type='field_corn'").fetchone()[0]
     assert "P1197" in found["X08D492"][0] and found["X08D492"][1] == "x08d492"
+
+
+def test_the_search_box_knows_a_lines_other_names(data):
+    names = {data["n"][i][0]: other for i, other in data["a"].items()}
+    assert "LH123HT" in names["LH123"] and "CR24" in names["NP2771"]

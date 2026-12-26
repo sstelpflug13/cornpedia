@@ -206,9 +206,12 @@ def search_lookup(conn: sqlite3.Connection, q: str, limit: int = 12) -> pd.DataF
             seen.add(("hybrid", r["slug"]))
             sold.append({"kind": "hybrid", "name": r["name"], "slug": r["slug"],
                          "detail": "sold as {} · {}".format(sold_as()[name], r["pedigree_raw"] or "parents not on file")})
-    # The name that was typed comes first, ahead of names that only contain it.
+    # The name that was typed comes first, then a line's other name, ahead of names that only contain it.
     typed = name_key(q)
-    found = sorted(sold + rows, key=lambda r: name_key(r["name"]) != typed)
+    known = {r[0] for r in conn.execute(
+        "SELECT i.slug FROM aliases a JOIN inbreds i ON i.id=a.inbred_id WHERE a.alias_key=?", (typed,))}
+    found = sorted(sold + rows, key=lambda r: (
+        name_key(r["name"]) != typed, r["kind"] != "inbred" or r["slug"] not in known))
     return pd.DataFrame(found[:limit], columns=["kind", "name", "slug", "detail"])
 
 
