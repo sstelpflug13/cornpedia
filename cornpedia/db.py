@@ -22,6 +22,19 @@ def connect(path: Optional[Path] = None) -> sqlite3.Connection:
     return conn
 
 
+def connect_read_only(path: Optional[Path] = None) -> sqlite3.Connection:
+    """For pages, which only read. The file may be replaced by a newer one at any time.
+
+    "immutable" makes SQLite leave its -wal and -shm files alone. One left behind by an old
+    database makes the new one read as malformed. Changes that a running ingest has not yet
+    checkpointed into the file are not seen.
+    """
+    uri = Path(path or DB_PATH).resolve().as_uri() + "?mode=ro&immutable=1"
+    conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
 def init_schema(conn: sqlite3.Connection) -> None:
     sql = (SQL / "schema.sql").read_text()
     conn.executescript(sql)

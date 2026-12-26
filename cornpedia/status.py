@@ -7,8 +7,10 @@ import sqlite3
 from collections import defaultdict
 from datetime import date, datetime
 from functools import lru_cache
+from pathlib import Path
 from typing import Dict, Iterable, Optional, Tuple
 
+from cornpedia.db import connect_read_only
 from cornpedia.files import Stamp, file_stamp
 from cornpedia.config import AS_OF
 from cornpedia.names import is_missing
@@ -186,7 +188,7 @@ def today() -> date:
 @lru_cache(maxsize=4)
 def _ended(path: str, _stamp: Stamp, day: date) -> Tuple[Tuple[int, str, str, str], ...]:
     """(line, status, patent status, certificate status) for lines whose status moved since it was stored."""
-    conn = sqlite3.connect("file:{}?mode=ro".format(path), uri=True)
+    conn = connect_read_only(Path(path))
     try:
         ends = protection_ends(conn)
         out = []
@@ -210,8 +212,6 @@ def bring_up_to_date(conn: sqlite3.Connection, day: Optional[date] = None) -> in
     every query on this connection sees the same status. Records added after the file was built are
     still missing.
     """
-    from pathlib import Path
-
     path = conn.execute("PRAGMA main.database_list").fetchone()[2]
     moved = _ended(path, file_stamp(Path(path)), day or today())
     if not moved:

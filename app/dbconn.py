@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from cornpedia.config import DATA, DB_PATH
-from cornpedia.db import connect, ensure_columns
+from cornpedia.db import connect_read_only
 from cornpedia.files import file_stamp
 from cornpedia.status import bring_up_to_date, today
 
@@ -44,10 +44,9 @@ def get_conn():
     opened = (file_stamp(DB_PATH), today())
     if getattr(_local, "conn", None) is None or _local.opened != opened:
         # The old one is not closed here, because the page that is running may still hold it.
-        _local.conn = connect(DB_PATH)
-        ensure_columns(_local.conn)
+        _local.conn = connect_read_only(DB_PATH)
         bring_up_to_date(_local.conn)
-        _local.conn.execute("PRAGMA query_only = ON")  # no page has a reason to write
+        _local.conn.execute("PRAGMA query_only = ON")  # nor does a page write to the temporary view
         _local.opened = opened
     return _local.conn
 
