@@ -2,8 +2,8 @@
 
 ``data/curated/uspto_dates.csv`` holds one row per patent. ``added_days`` is the patent
 term adjustment printed on the patent, blank when there is none. The end date worked out
-here is the full term: 20 years from filing plus those days. It is not moved for an
-earlier parent application, a terminal disclaimer or an unpaid maintenance fee.
+here is only a first value: 20 years from filing plus those days. ``patent_terms`` runs
+next and allows for an earlier application, a disclaimer and patents filed before 1995.
 """
 
 from __future__ import annotations

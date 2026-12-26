@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
 from app import theme
 from app.dbconn import require_conn
 from app.dbconn import cached_catalog, cached_measured
+from cornpedia import maturity
 from cornpedia.queries import founder_share, get_inbred, inbred_catalog
 
 theme.apply("Compare · Cornpedia")
@@ -39,14 +40,17 @@ LINE_COLORS = theme.SERIES
 recs = []
 for name in picks:
     slug = cat.loc[cat["display_name"] == name, "slug"].iloc[0]
-    recs.append(get_inbred(conn, slug))
+    rec = get_inbred(conn, slug)
+    basis = maturity.best(rec)[1]
+    rec["rm_shown"] = maturity.short(rec) + (" ({}{})".format(basis[0].lower(), basis[1:]) if maturity.approximate(rec) else "")
+    recs.append(rec)
 
 keys = [
     ("pool", "pool"),
     ("heterotic_group", "heterotic group"),
     ("germplasm_origin", "origin"),
     ("pedigree_raw", "pedigree"),
-    ("maturity_rm", "RM"),
+    ("rm_shown", "RM"),
     ("usage", "usage"),
     ("n_patented_progeny", "patented progeny"),
     ("n_patented_descendants", "patented descendants"),

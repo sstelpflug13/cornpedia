@@ -52,7 +52,7 @@ view = pd.DataFrame({
     "Line": shown["display_name"], "Free after": shown["ends"],
     "Last to end": shown["kind"].map({"patent": "Patent ", "pvp": "PVP "}) + shown["number"].fillna(""),
     "Side": shown["pool"], "Group": shown["heterotic_primary"], "Company": shown["company"],
-    "RM": shown["maturity_rm"], "Patented progeny": shown["n_patented_progeny"],
+    "RM": shown["rm"], "RM from": shown["rm_basis"], "Patented progeny": shown["n_patented_progeny"],
     "Hybrids": shown["n_commercial_hybrids"], "Pedigree": shown["pedigree_raw"],
     "Record": "/Dossier?slug=" + shown["slug"],
 })

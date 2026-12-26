@@ -20,7 +20,7 @@ conn = require_conn()
 st.title("All lines")
 
 RATING_OR_TRAIT = {
-    "maturity_rm": "Relative maturity, days",
+    "rm": "Relative maturity, days",
     **{"t_" + code: trait.name + (", {}".format(trait.unit) if trait.unit else "")
        for table in (PLANT, EAR) for code, trait in table.items()},
     **{"t_" + code: trait.name + ", of 9" for code, trait in DISEASE.items()},
@@ -38,7 +38,6 @@ def filters_from_link() -> None:
     traits = {}
     for part in asked[1]:
         key, low, high = (part.split(":") + ["", ""])[:3]
-        key = "maturity_rm" if key == "rm" else key
         if key not in RATING_OR_TRAIT:
             continue
         try:
@@ -142,7 +141,8 @@ rename = {
     "pool": "pool",
     "heterotic_primary": "group",
     "company": "company",
-    "maturity_rm": "RM",
+    "rm": "RM",
+    "rm_basis": "RM from",
     "hybrid_rm_min": "hyb RM min",
     "hybrid_rm_max": "hyb RM max",
     "n_patented_progeny": "pat. progeny",
@@ -177,7 +177,7 @@ for prefix, tables in (("t_", (PLANT, EAR, DISEASE)), ("h_", (HYBRID,))):
 
 preferred = [
     "display_name", "protection_status", "pedigree_raw", "pool", "heterotic_primary", "company",
-    "maturity_rm", "hybrid_rm_min", "hybrid_rm_max",
+    "rm", "rm_basis", "hybrid_rm_min", "hybrid_rm_max",
     "n_patented_progeny", "n_patented_hybrids", "n_commercial_hybrids", "n_hybrid_partners",
     "hybrid_year_min", "hybrid_year_max",
     "inventor",
@@ -193,7 +193,7 @@ if df is None or df.empty:
     st.stop()
 
 every = st.toggle("Show trait and trial columns", value=False)
-core = [*preferred[:4], *(c for c in asked if c != "maturity_rm"), *preferred[4:preferred.index("inventor")], "slug"]
+core = [*preferred[:4], *(c for c in asked if c != "rm"), *preferred[4:preferred.index("inventor")], "slug"]
 have = [c for c in (preferred if every else core) if c in df.columns and (c == "slug" or df[c].notna().any())]
 show = df[have].reset_index(drop=True)
 pretty = show.rename(columns={k: rename[k] for k in have if k in rename})
@@ -212,6 +212,7 @@ event = st.dataframe(
     selection_mode="single-row",
     key="catalog_table",
 )
+st.caption("“RM from” says whether a relative maturity is printed or estimated from the line's hybrids or parents.")
 if every:
     st.caption(
         "Trait columns come from each line's patent or certificate; ratings run to 9, most resistant. GCA and G2F columns "

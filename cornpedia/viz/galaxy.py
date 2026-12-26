@@ -19,6 +19,7 @@ from typing import Dict, List, Tuple
 
 from cornpedia.analysis.measured import DISEASE, GROUPS as TRAIT_GROUPS, HYBRID, Measured
 from cornpedia.analysis.stories import stories
+from cornpedia.maturity import COLUMNS, approximate, best, short
 from cornpedia.names import company_fold
 from cornpedia.viz.brand import logo_img
 from cornpedia.viz.scale import RATING_STEPS, colour_steps, quantile
@@ -38,8 +39,8 @@ FIRST_YEAR = 1960  # older lines sit in the middle
 
 def trait_layers(lines: Dict[int, dict], measured: Measured) -> List[dict]:
     """Everything the map can be coloured or filtered by, with each line's value."""
-    found = [("Whole line", "rm", "Relative maturity", "days",
-              {i: round(r["maturity_rm"]) for i, r in lines.items() if r["maturity_rm"]})]
+    found = [("Whole line", "rm", "Relative maturity, printed or estimated", "days",
+              {i: round(best(r)[0]) for i, r in lines.items() if best(r)[0]})]
     for place, tables in (("line", TRAIT_GROUPS), ("hybrid", (("Averages of its test hybrids", HYBRID),))):
         for title, table in tables:
             for code, trait in table.items():
@@ -204,11 +205,19 @@ def _hybrids(conn, lines, parents) -> List[tuple]:
     return found
 
 
+def _maturity(line: dict) -> str:
+    """The profile's text, such as "≈111 days, estimated from 36 hybrids"."""
+    value, basis = best(line)
+    if value is None:
+        return ""
+    return "{} days{}".format(short(line), ", {}{}".format(basis[0].lower(), basis[1:]) if approximate(line) else "")
+
+
 def galaxy_data(conn: sqlite3.Connection) -> dict:
     keys = (
         "id", "display_name", "slug", "pool", "heterotic_primary", "germplasm_origin",
-        "pedigree_raw", "maturity_rm", "protection_status", "is_stub", "n_patented_progeny",
-        "n_patented_descendants", "n_commercial_hybrids", "n_patented_hybrids", "g2f_context",
+        "pedigree_raw", "protection_status", "is_stub", "n_patented_progeny",
+        "n_patented_descendants", "n_commercial_hybrids", "n_patented_hybrids", "g2f_context", *COLUMNS,
     )
     lines = {r[0]: dict(zip(keys, r)) for r in conn.execute(
         "SELECT {} FROM inbreds WHERE crop_type='field_corn' ORDER BY id".format(", ".join(keys))
@@ -289,7 +298,7 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
         rows.append([
             r["display_name"], side(i), group(i), company, filed.get(i, 0), status,
             r["n_patented_progeny"] or 0, weight(i), r["n_commercial_hybrids"] or 0,
-            r["n_patented_hybrids"] or 0, round(r["maturity_rm"] or 0),
+            r["n_patented_hybrids"] or 0, _maturity(r),
             (r["pedigree_raw"] or "")[:160], *at.get(i, (None, None)), r["slug"],
         ])
     across, sides = Counter(), Counter()
