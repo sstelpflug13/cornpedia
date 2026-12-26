@@ -60,7 +60,10 @@ def _forget_modules() -> bool:
 def _forget_pages() -> None:
     """Streamlit keeps compiled page files while anyone has the site open, and has no public way to drop them."""
     if runtime.exists():
-        runtime.get_instance()._script_cache.clear()
+        try:
+            runtime.get_instance()._script_cache.clear()
+        except AttributeError:  # another Streamlit version. An update may then need a restart, but pages open
+            pass
 
 
 def load_latest() -> None:
