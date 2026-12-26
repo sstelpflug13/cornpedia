@@ -118,6 +118,20 @@ DEKALB_FEMALE_CAPTURES = (
 # maintainer, 2026-12-24).
 LINE_OWNERS = {"G3BD2": "Pioneer", "G3RZ1": "Pioneer", "A33GB4": "Pioneer", "A34CB4": "Pioneer"}
 
+# Lines filed in a pool their own pedigree contradicts. The label is Cornpedia's call, which the
+# maintainer left to us (2026-12-26). (line, pool, group, primary group, usage, reason)
+POOL_CALLS = (
+    ("CV931885", "SS", "BSSS", "BSSS", "FEMALE",
+     "Pool set by Cornpedia, not stated by the breeder: both parents are Stiff Stalk, and so is "
+     "CV565473, bred from the same cross. It was filed as Non-Stiff Stalk."),
+    ("1PABC82", "NSS", "Iodent-Unrelated", "Iodent", "MALE",
+     "Pool set by Cornpedia, not stated by the breeder: both parents are Non-Stiff Stalk, and so is "
+     "1PJQU24, bred from the same cross. It was filed as Stiff Stalk."),
+    ("PH91C", "SS", "BSSS-Unrelated", "BSSS", "EITHER MALE OR FEMALE",
+     "Pool kept by Cornpedia, not stated by the breeder: most of its recorded ancestry is Non-Stiff "
+     "Stalk (PHG47), but its one patented hybrid, 37D03, pairs it with a Non-Stiff Stalk line, PH7BW."),
+)
+
 # Monsanto-era tropical prefixes. heterotic_primary is always Tropical.
 # Finer label lives on heterotic_group. Published Corn Belt pedigrees are covers.
 TROPICAL_SOURCES = (
@@ -709,6 +723,17 @@ def set_line_owners(conn: sqlite3.Connection) -> int:
     )
 
 
+def set_pool_calls(conn: sqlite3.Connection) -> int:
+    n = 0
+    for name, pool, group, primary, usage, reason in POOL_CALLS:
+        n += conn.execute(
+            "UPDATE inbreds SET pool=?, heterotic_group=?, heterotic_primary=?, usage=?, notes=? "
+            "WHERE id=? AND IFNULL(notes,'')!=?",
+            (pool, group, primary, usage, reason, _id(conn, name), reason),
+        ).rowcount
+    return n
+
+
 def _insert_hybrid_selfs(conn: sqlite3.Connection, source_id: Optional[int]) -> int:
     """Link lines whose whole pedigree is a hybrid code to that hybrid."""
     n = 0
@@ -783,6 +808,7 @@ def refresh_hybrid_parents(conn: sqlite3.Connection, source_id: Optional[int] = 
     n += _insert_hybrid_selfs(conn, source_id)
     n += add_dekalb_females(conn, source_id)
     n += set_line_owners(conn)
+    n += set_pool_calls(conn)
     return n
 
 
@@ -801,6 +827,7 @@ def apply_captures(conn: sqlite3.Connection, source_id: Optional[int] = None) ->
     n += _insert_hybrid_selfs(conn, source_id)
     n += add_dekalb_females(conn, source_id)
     n += set_line_owners(conn)
+    n += set_pool_calls(conn)
 
     # PHG47 is Oh43-type NSS — annotation only, not a fake parent
     phg47 = _id(conn, "PHG47")
