@@ -74,6 +74,7 @@ def test_pioneer_selection_is_hybrid_female():
     assert pioneer_hybrid_code("Coker71 selection") is None
     assert resolve_pioneer_selection("P3180 Selection") == "PHW52"
     assert resolve_pioneer_selection("P3358 Selection") == "PHG39"
+    assert resolve_pioneer_selection("P3394 Selection") == "PHP38"
     assert resolve_pioneer_selection("P3358 plant selection") == "PHG39"
 
 

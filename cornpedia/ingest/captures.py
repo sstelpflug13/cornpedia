@@ -38,6 +38,7 @@ from cornpedia.pedigree import parse_pedigree
 PIONEER_HYBRID_FEMALES = {
     "P3180": "PHW52",   # SS; 90DJD28 = FBLL / P3180 Selection
     "P3358": "PHG39",   # SS (G39); RQAA8 = P3358 Selection >2> F133
+    "P3394": "PHP38",   # SS; 22DHQ3 = P3394 Selection / FBLL
 }
 
 # Self of the published hybrid (both parents), not the female-only rule.
@@ -86,6 +87,10 @@ CAPTURE_EDGES = (
     # Hybrid composition only (the Selection token rematch uses the female directly)
     ("P3180", "PHW52", "female", 0.5, "Pioneer hybrid P3180; SS female is PHW52 (curated)."),
     ("P3358", "PHG39", "female", 0.5, "Pioneer hybrid P3358; female is PHG39 (G39)."),
+    # US 8,367,899: "3394 is the hybrid formed by the cross between inbreds PHP38 and PHN46."
+    ("P3394", "PHP38", "female", 0.5, "Pioneer hybrid P3394 = PHP38 × PHN46 (US 8,367,899); PHP38 is the SS female."),
+    ("P3394", "PHN46", "male", 0.5, "Pioneer hybrid P3394 = PHP38 × PHN46 (US 8,367,899); PHN46 is the NSS male."),
+    ("3394", "P3394", "derived", 1.0, "The same Pioneer hybrid, written without the P."),
     # Pioneer 3535 = true Lancaster hybrid ≈ Mo17 × Oh43. LH123 is the self.
     ("P3535", "Mo17", "female", 0.5, "Pioneer hybrid P3535; true Lancaster, ~50% Mo17."),
     ("P3535", "Oh43", "male", 0.5, "Pioneer hybrid P3535; true Lancaster, ~50% Oh43."),
@@ -356,7 +361,8 @@ def rematch_pioneer_selections(conn: sqlite3.Connection, source_id: Optional[int
         "SELECT e.id FROM pedigree_edges e "
         "JOIN inbreds c ON c.id=e.child_id "
         "WHERE e.role='derived' AND e.raw_token LIKE '%female of Pioneer%' "
-        "AND e.raw_token NOT LIKE '%P3180%' AND e.raw_token NOT LIKE '%P3358%'"
+        "AND e.raw_token NOT LIKE '%P3180%' AND e.raw_token NOT LIKE '%P3358%' "
+        "AND e.raw_token NOT LIKE '%P3394%'"
     ).fetchall():
         conn.execute("DELETE FROM pedigree_edges WHERE id=?", (row["id"],))
         n += 1

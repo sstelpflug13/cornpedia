@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from cornpedia.analysis.admixture import PoolMix, by_decade, pool_on_file
+from cornpedia.analysis.admixture import PoolMix, by_decade, crosses_by_decade, pool_on_file
 from cornpedia.config import DB_PATH
 
 
@@ -67,6 +67,42 @@ def test_shipped_lines_match_their_published_pedigrees(shipped):
     assert shipped.makeup(line["PH1CN"]).sources[line["PHG47"]] == pytest.approx(0.25)
     # (PHW3B / PHH9H) / (PHVAV / PHH9H): the parent on both sides gives half, not a quarter.
     assert dict(shipped.pedigrees.parents[line["PH256Z"]])[line["PHH9H"]] == pytest.approx(0.5)
+
+
+def test_a_two_pool_hybrid_gives_half_to_each_side(shipped):
+    line = {r["display_name"]: i for i, r in shipped.lines.items()}
+    found = shipped.makeup(line["ICI986"])  # bred straight out of P3540, filed BSSS-Iodent
+    assert (found.own, found.opposing) == (0.5, 0.5)
+    assert shipped.makeup(line["ZS0560"]).opposing == pytest.approx(0.25)  # LH119 / P3540
+    assert line["P3737"] not in shipped.two_pool_hybrids and line["P3751"] not in shipped.two_pool_hybrids
+
+
+def test_p3394_is_php38_by_phn46(shipped):
+    line = {r["display_name"]: i for i, r in shipped.lines.items()}
+    hybrid = dict(shipped.pedigrees.parents[line["P3394"]])
+    assert hybrid == {line["PHP38"]: 0.5, line["PHN46"]: 0.5}
+    # PHN46 has some Stiff Stalk ancestry of its own, so it brings less than its full quarter.
+    assert shipped.makeup(line["LH331"]).opposing == pytest.approx(0.1875)  # LH74 / P3394
+    assert shipped.makeup(line["G3601"]).opposing == pytest.approx(0.125 + 0.1875)  # ZS0560 / 3394
+    assert shipped.makeup(line["22DHQ3"]).opposing == 0  # P3394 Selection is the female, PHP38
+
+
+def test_phv23_follows_its_certificates(shipped):
+    line = {r["display_name"]: i for i, r in shipped.lines.items()}
+    found = shipped.makeup(line["PHV23"])
+    assert found.sources[line["PHG47"]] == pytest.approx(0.5)
+    assert line["C103"] not in dict(shipped.pedigrees.parents[line["PH555"]])
+
+
+def test_an_old_cross_is_not_a_new_one(shipped):
+    line = {r["display_name"]: i for i, r in shipped.lines.items()}
+    assert shipped.new_cross(line["PH1CN"]) is True
+    assert shipped.new_cross(line["PH42B"]) is False and shipped.makeup(line["PH42B"]).opposing > 0.2
+    entries = shipped._entries(line["PH42B"], "SS")
+    assert sum(entries.values()) == pytest.approx(shipped.makeup(line["PH42B"]).opposing)
+    assert max(entries, key=entries.get) == line["PHV23"]
+    rates = crosses_by_decade(shipped.table())
+    assert rates.loc[rates["n"] < 5, "rate"].isna().all() and rates["rate"].dropna().between(0, 1).all()
 
 
 def test_every_line_adds_up_and_thin_decades_have_no_rate(shipped):

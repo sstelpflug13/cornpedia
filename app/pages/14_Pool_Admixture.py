@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import cached_pool_mix, require_conn
-from cornpedia.analysis.admixture import by_decade
+from cornpedia.analysis.admixture import by_decade, crosses_by_decade
 from cornpedia.analysis.trends import MIN_LINES, OWNERS
 from cornpedia.viz import colours
 
@@ -31,27 +31,25 @@ def _lines():
     return found[found["decade"] >= FIRST]
 
 
-def _trend(means, pool, decades, top) -> go.Figure:
-    """One line per company: the opposing pool's part of the ancestry on record."""
+def _trend(points, pool, decades, top, note) -> go.Figure:
+    """One line per company. Open circles mark a decade where over half of the ancestry is not recorded."""
     fig = go.Figure()
     for company in SHOWN:
-        of = means[(means["company"] == company) & (means["pool"] == pool)].set_index("decade").reindex(decades)
+        of = points[(points["company"] == company) & (points["pool"] == pool)].set_index("decade").reindex(decades)
         if of["rate"].notna().sum() == 0:
             continue
         color = colours.company_colour(company)
-        solid = (of["unknown"] <= 0.5).tolist()
+        fill = [theme.PANEL if thin else color for thin in of["thin"].eq(True)]
         # The key shows a plain line, because open and filled circles mean something here.
         fig.add_scatter(x=[None], y=[None], name=company, mode="lines", line=dict(color=color, width=4))
         fig.add_scatter(
             x=decades, y=of["rate"], showlegend=False, mode="lines+markers", line=dict(color=color, width=2.5),
-            marker=dict(size=11, color=[color if s else theme.PANEL for s in solid], line=dict(color=color, width=2.5)),
-            customdata=of[["n", "unknown"]].to_numpy(),
-            hovertemplate="%{y:.1%} in the %{x}s<br>%{customdata[0]:.0f} lines, "
-                          "%{customdata[1]:.0%} of their ancestry not recorded<extra>" + company + "</extra>")
+            marker=dict(size=11, color=fill, line=dict(color=color, width=2.5)), customdata=of[["n", "detail"]].to_numpy(),
+            hovertemplate="%{y:.1%} in the %{x}s<br>" + note + "<extra>" + company + "</extra>")
     fig.update_xaxes(tickvals=decades, ticktext=["{}s".format(d) for d in decades],
                      range=[decades[0] - 4, decades[-1] + 4], showgrid=False)
     fig.update_yaxes(range=[-0.05 * top, top], tickformat=".0%", zeroline=False)
-    fig.update_layout(height=380, margin=dict(l=40, r=10, t=10, b=70), legend=dict(orientation="h", y=-0.14, yanchor="top"))
+    fig.update_layout(height=340, margin=dict(l=40, r=10, t=10, b=70), legend=dict(orientation="h", y=-0.14, yanchor="top"))
     return fig
 
 
@@ -86,16 +84,28 @@ means = by_decade(lines)
 decades = sorted(int(d) for d in lines["decade"].unique())
 sizes = lines.groupby("company").size().sort_values(ascending=False)
 SHOWN = [c for c in sizes.index if c != "Not recorded" and means.loc[means["company"] == c, "rate"].notna().any()]
-top = max(0.05, 1.12 * means.loc[means["company"].isin(SHOWN), "rate"].max())
-for column, (pool, label, other) in zip(st.columns(2), POOLS):
-    with column:
-        st.subheader("{} lines".format(label))
-        st.caption("Part of their recorded ancestry that is {}".format(other))
-        theme.chart(_trend(means, pool, decades, top), key="trend_" + pool)
+crosses = crosses_by_decade(lines)
+crosses = crosses.assign(detail=crosses["crossed"], thin=False)
+shares = means.assign(detail=means["unknown"], thin=means["unknown"] > 0.5)
+CHARTS = (
+    ("New crosses between the pools", "Lines bred directly from both pools, out of those whose parents' pools are known.",
+     crosses, "%{customdata[1]:.0f} of %{customdata[0]:.0f} lines"),
+    ("Opposing ancestry carried", "Part of the recorded ancestry that is from the opposing pool, however old the cross. One "
+     "widely used line can hold this up for decades after anyone last crossed the pools.",
+     shares, "%{customdata[0]:.0f} lines, %{customdata[1]:.0%} of their ancestry not recorded"),
+)
+for title, about, points, note in CHARTS:
+    st.header(title)
+    st.caption(about)
+    top = max(0.05, 1.12 * points.loc[points["company"].isin(SHOWN), "rate"].max())
+    for column, (pool, label, _) in zip(st.columns(2), POOLS):
+        with column:
+            st.subheader("{} lines".format(label))
+            theme.chart(_trend(points, pool, decades, top, note), key="trend_{}_{}".format(title[:3], pool))
 blank = [c for c in sizes.index if c not in SHOWN and c != "Not recorded" and sizes[c] >= 50]
 st.caption(
-    "An open circle means that over half of the ancestry is not recorded, so the figure rests on the rest. A decade is "
-    "left out when its recorded ancestry adds up to fewer than {} whole lines.".format(MIN_LINES)
+    "An open circle means that over half of the ancestry is not recorded, so the figure rests on the rest. A decade "
+    "is left out with fewer than {} lines to go on.".format(MIN_LINES)
     + (" That leaves out {} altogether.".format(" and ".join(blank)) if blank else "")
 )
 
@@ -115,10 +125,10 @@ for column, (pool, label, other) in zip(st.columns(2), POOLS):
             continue
         theme.chart(_makeup(means[(means["company"] == company) & (means["pool"] == pool)], pool, label, other),
                     key="makeup_" + pool)
-        sources = cached_pool_mix().top_sources(of["id"].tolist(), limit=4)
-        if sources:
-            st.caption("Where the {} share comes from: {}.".format(
-                other, ", ".join("{} {:.0%}".format(s["line"], s["part"]) for s in sources)))
+        crossed = cached_pool_mix().top_crosses(of["id"].tolist())
+        if crossed:
+            st.caption("The {} share came in mostly through {}.".format(
+                other, ", ".join("{} ({}) {:.0%}".format(c["line"], c["pedigree"], c["part"]) for c in crossed)))
 
 st.subheader("{} lines with the most opposing ancestry".format(company))
 crossed = mine[mine["opposing"] > 0].sort_values("opposing", ascending=False).head(100)
@@ -129,7 +139,8 @@ else:
                 columns=["line", "pool", "year", "opposing", "unknown", "pedigree_raw"])
 st.caption(
     "Each published pedigree is walked back to its oldest recorded ancestors, and each of those counts for the pool it is "
-    "filed under. Tropical and other unrelated ancestors are filed as Non-Stiff Stalk. A founder such as PHG39 also stands "
+    "filed under. Tropical and other unrelated ancestors are filed as Non-Stiff Stalk. A Pioneer hybrid such as P3540 counts half for each pool, where a line bred "
+    "straight out of it is filed under both. A founder such as PHG39 also stands "
     "for the parents it was never published with. Everything else that is undisclosed, or has no sourced pool, stays not recorded."
 )
 theme.disclaimer("Expected shares from pedigrees, not measured with markers. Two sister lines can carry quite different amounts.")
