@@ -272,6 +272,7 @@ NAV = (
 )
 MORE = (
     ("Trait_Trends", "Trait trends"),
+    ("Pool_Admixture", "Pool admixture"),
     ("Related", "How related"),
     ("Compare", "Compare"),
     ("Founders", "Founders"),
@@ -472,8 +473,11 @@ LABELS = {
     "male_pool": "male pool",
     "yield_bu": "yield (bu/ac)",
     "founder_pool": "pool",
+    "opposing": "opposing pool",
+    "unknown": "not recorded",
+    "year": "first filed",
 }
-_PERCENT = {"contribution", "mean_contribution", "frac_still_protected"}
+_PERCENT = {"contribution", "mean_contribution", "frac_still_protected", "opposing", "unknown"}
 _HIDDEN = {"id", "inbred_id", "hybrid_id", "slug", "source_id", "source_row", "method"}
 
 

@@ -82,6 +82,14 @@ def cached_hybrid_origins():
 
 
 @st.cache_resource(show_spinner=False)
+def cached_pool_mix():
+    """Each line's expected share from its own and the opposing pool (~0.2 s to build)."""
+    from cornpedia.analysis.admixture import PoolMix
+
+    return PoolMix.from_conn(get_conn())
+
+
+@st.cache_resource(show_spinner=False)
 def cached_measured():
     """One believable value per line and trait (~0.2 s to build)."""
     from cornpedia.analysis.measured import Measured

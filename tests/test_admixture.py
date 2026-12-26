@@ -1,0 +1,79 @@
+import sqlite3
+
+import pytest
+
+from cornpedia.analysis.admixture import PoolMix, by_decade, pool_on_file
+from cornpedia.config import DB_PATH
+
+
+def _line(iid, pool="unknown", group=None, notes=None, name=None):
+    return {"id": iid, "canonical_name": name or "X{}".format(iid), "display_name": name or "X{}".format(iid),
+            "slug": str(iid), "pool": pool, "heterotic_group": group, "heterotic_primary": group, "notes": notes,
+            "germplasm_origin": "Pioneer", "pedigree_raw": None, "is_stub": 0, "g2f_context": 0, "year": 2001}
+
+
+def _mix(lines, links):
+    return PoolMix({r["id"]: r for r in lines}, [(c, p, "constituent", s) for c, p, s in links])
+
+
+def test_undisclosed_parent_is_not_counted_as_zero_or_own():
+    ss, code, child = _line(1, "SS", "BSSS"), _line(2), _line(3, "SS", "BSSS")
+    found = _mix([ss, code, child], [(3, 1, 0.5), (3, 2, 0.5)]).makeup(3)
+    assert (found.own, found.opposing, found.unknown) == (0.5, 0, 0.5)
+
+
+def test_opposing_share_halves_with_each_cross():
+    lines = [_line(1, "SS", "BSSS"), _line(2, "NSS", "Iodent"), _line(3, "SS", "BSSS"), _line(4, "SS", "BSSS")]
+    mix = _mix(lines, [(3, 1, 0.5), (3, 2, 0.5), (4, 3, 0.5), (4, 1, 0.5)])
+    assert mix.makeup(3).opposing == 0.5
+    assert mix.makeup(4).opposing == 0.25 and mix.makeup(4).sources == {2: 0.25}
+
+
+def test_only_a_founder_stands_for_its_unpublished_parents():
+    lines = [_line(1), _line(2, "SS", "BSSS"), _line(3, "SS", "BSSS", name="PHG39"), _line(4, "SS", "BSSS"),
+             _line(5, "SS", "BSSS"), _line(6, "SS", "BSSS")]
+    mix = _mix(lines, [(3, 1, 1.0), (4, 1, 0.5), (4, 2, 0.5), (5, 3, 1.0), (6, 4, 1.0)])
+    assert mix.makeup(3).unknown == 1  # its own label never fills in its own pedigree
+    assert mix.makeup(5).own == 1
+    assert mix.makeup(6).unknown == 0.5
+
+
+def test_a_pool_with_no_source_or_two_sides_is_not_used():
+    assert pool_on_file(_line(1, "SS", "BSSS")) == "SS"
+    assert pool_on_file(_line(1, "NSS", "non-BSSS")) == "NSS"
+    assert pool_on_file(_line(1, "SS", "BSSS-Unrelated")) == "SS"
+    assert pool_on_file(_line(1, "SS", "BSSS-Iodent")) is None
+    assert pool_on_file(_line(1, "NSS")) is None
+    assert pool_on_file(_line(1, "SS", "BSSS", "Source not verified: heterotic group")) is None
+
+
+def test_a_loop_in_the_pedigree_ends():
+    found = _mix([_line(1, "SS", "BSSS"), _line(2, "SS", "BSSS")], [(1, 2, 1.0), (2, 1, 1.0)]).makeup(1)
+    assert found.own + found.opposing + found.unknown == pytest.approx(1)
+
+
+@pytest.fixture(scope="module")
+def shipped():
+    conn = sqlite3.connect("file:{}?mode=ro&immutable=1".format(DB_PATH), uri=True)
+    conn.row_factory = sqlite3.Row
+    return PoolMix.from_conn(conn)
+
+
+def test_shipped_lines_match_their_published_pedigrees(shipped):
+    line = {r["display_name"]: i for i, r in shipped.lines.items()}
+    assert shipped.makeup(line["PHG39"]).unknown == 1
+    self_of_p3737 = shipped.makeup(line["899"])  # PHG29 x PHG47, both Non-Stiff Stalk
+    assert (self_of_p3737.own, self_of_p3737.opposing) == (1, 0)
+    assert shipped.makeup(line["PH1CN"]).sources[line["PHG47"]] == pytest.approx(0.25)
+    # (PHW3B / PHH9H) / (PHVAV / PHH9H): the parent on both sides gives half, not a quarter.
+    assert dict(shipped.pedigrees.parents[line["PH256Z"]])[line["PHH9H"]] == pytest.approx(0.5)
+
+
+def test_every_line_adds_up_and_thin_decades_have_no_rate(shipped):
+    lines = shipped.table()
+    assert len(lines) > 4000 and lines["id"].is_unique
+    assert (lines["own"] + lines["opposing"] + lines["unknown"]).between(0.999, 1.001).all()
+    assert (lines[["own", "opposing", "unknown"]] >= 0).all().all()
+    means = by_decade(lines)
+    thin = (means["own"] + means["opposing"]) * means["n"] < 5
+    assert thin.any() and means.loc[thin, "rate"].isna().all() and means.loc[~thin, "rate"].notna().all()
