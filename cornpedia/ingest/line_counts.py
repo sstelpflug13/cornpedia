@@ -72,6 +72,31 @@ def _id(conn: sqlite3.Connection, name: str) -> Optional[int]:
     return int(row[0]) if row else None
 
 
+def _drop_repeats(conn: sqlite3.Connection, keep: int, other: int) -> None:
+    """Remove the second copy of a certificate, patent or measurement that both records hold."""
+    for theirs in conn.execute(
+        "SELECT * FROM protection WHERE inbred_id=? AND IFNULL(number,'') != ''", (other,)
+    ).fetchall():
+        ours = conn.execute(
+            "SELECT * FROM protection WHERE inbred_id=? AND kind=? AND number=?",
+            (keep, theirs["kind"], theirs["number"]),
+        ).fetchone()
+        if ours is None:
+            continue
+        for column in ours.keys():
+            if ours[column] in (None, "") and theirs[column] not in (None, ""):
+                conn.execute("UPDATE protection SET {}=? WHERE id=?".format(column), (theirs[column], ours["id"]))
+        conn.execute("UPDATE claims SET protection_id=? WHERE protection_id=?", (ours["id"], theirs["id"]))
+        conn.execute("DELETE FROM protection WHERE id=?", (theirs["id"],))
+    conn.execute(
+        """DELETE FROM traits WHERE inbred_id=? AND EXISTS (
+               SELECT 1 FROM traits k WHERE k.inbred_id=? AND k.trait_code=traits.trait_code
+               AND k.source_ref=traits.source_ref AND k.value_num IS traits.value_num
+               AND k.value_text IS traits.value_text AND k.environment IS traits.environment)""",
+        (other, keep),
+    )
+
+
 def _merge(conn: sqlite3.Connection, keep: int, other: int) -> None:
     kept, gone = (
         conn.execute("SELECT * FROM inbreds WHERE id=?", (i,)).fetchone() for i in (keep, other)
@@ -87,6 +112,7 @@ def _merge(conn: sqlite3.Connection, keep: int, other: int) -> None:
             "UPDATE inbreds SET pedigree_raw=?, pedigree_parse_ok=?, female_parent_id=?, male_parent_id=? WHERE id=?",
             (gone["pedigree_raw"], gone["pedigree_parse_ok"], gone["female_parent_id"], gone["male_parent_id"], keep),
         )
+    _drop_repeats(conn, keep, other)
     for table, column in _PARENT_COLUMNS:
         conn.execute("UPDATE {0} SET {1}=? WHERE {1}=?".format(table, column), (keep, other))
     conn.execute(
