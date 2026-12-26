@@ -12,9 +12,9 @@ def _has(value) -> bool:
 
 
 def best(line: Mapping) -> Tuple[Optional[float], str]:
-    """The value to use and what it rests on: printed number or range, estimate, then printed word."""
+    """The value to use and what it rests on: printed number, estimate, then printed range or word."""
     printed, basis, estimate = line.get("maturity_rm"), line.get("maturity_basis"), line.get("maturity_est")
-    if _has(printed) and not (basis == "word" and _has(estimate)):
+    if _has(printed) and not (basis in ("word", "range") and _has(estimate)):
         return float(printed), BASIS.get(basis, "Printed")
     if _has(estimate):
         n = int(line["maturity_est_n"])
@@ -37,7 +37,7 @@ def short(line: Mapping) -> str:
     value = best(line)[0]
     if value is None:
         return str(line.get("maturity_raw") or "—")
-    if line.get("maturity_basis") == "range":
+    if best(line)[1] == BASIS["range"]:
         return str(line.get("maturity_raw") or "{:g}".format(value))
     return "≈{:.0f}".format(value) if approximate(line) else "{:g}".format(value)
 

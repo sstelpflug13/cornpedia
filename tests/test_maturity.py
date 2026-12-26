@@ -32,8 +32,8 @@ def small():
         CREATE TABLE hybrids (female_id, male_id, maturity_raw);
         INSERT INTO inbreds (id, display_name, maturity_raw, female_parent_id, male_parent_id) VALUES
             (1, 'A', '100', NULL, NULL), (2, 'B', '108-112', NULL, NULL), (3, 'CHILD', NULL, 1, 2),
-            (4, 'GRANDCHILD', NULL, 3, 1), (5, 'EARLY1', 'EARLY', NULL, NULL), (6, 'LISTED', '93-97', NULL, NULL);
-        INSERT INTO hybrids VALUES (5, 1, '96'), (5, 2, '98'), (5, NULL, 'EARLY');
+            (4, 'GRANDCHILD', NULL, 3, 1), (5, 'EARLY1', 'EARLY', NULL, NULL), (6, 'LISTED', '93-97', NULL, NULL), (7, 'RANGED', '98-102', 1, 2);
+        INSERT INTO hybrids VALUES (5, 1, '96'), (5, 2, '98'), (5, NULL, 'EARLY'), (7, NULL, '104'), (7, NULL, '106');
     """)
     return conn
 
@@ -45,7 +45,9 @@ def test_printed_beats_estimate_and_estimates_never_chain(small):
     small.row_factory = sqlite3.Row
     line = {r["display_name"]: dict(r) for r in small.execute("SELECT * FROM inbreds")}
     assert maturity.best(line["LISTED"]) == (98, "Printed")
-    assert maturity.short(line["B"]) == "108-112" and line["B"]["maturity_est"] is None
+    assert maturity.best(line["B"]) == (98, "Estimated from 1 hybrid") and line["B"]["maturity_rm"] == 110
+    assert maturity.best(line["RANGED"]) == (105, "Estimated from 2 hybrids")
+    assert "98-102" in maturity.explain(line["RANGED"])
     assert maturity.best(line["CHILD"]) == (105, "Estimated from both parents")
     assert line["CHILD"]["maturity_rm"] is None
     assert maturity.best(line["GRANDCHILD"]) == (None, "")

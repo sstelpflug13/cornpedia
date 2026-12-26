@@ -87,7 +87,7 @@ Drop newer AMS monthly XLSX into `data/public/` and re-run the field-corn filter
 
 `maturity_rm` holds printed values only, and `maturity_basis` says what kind: a number, the middle of a printed range (up to 15 days wide), or a word such as MEDIUM LATE, for which a usual value stands in. `data/curated/line_maturity.csv` lists 171 figures read from patents and certificates that the first reading missed. Where a Syngenta patent prints both the line's own days and a hybrid RM, the hybrid RM is used.
 
-A line with no printed number or range can have an estimate in `maturity_est`, kept apart and labelled on every page: the average of its hybrids, else of its two parents. Checked against lines with a printed number, one hybrid lands within 3 days for 78% (551 lines), six or more for 84% (216), and both parents for 69% (751). The hybrid figures may flatter, because some printed numbers may themselves come from hybrids. Trends, family comparisons and pair scores use printed values only. Load: `python scripts/ingest_maturity.py`, after anything that adds hybrids or parents.
+A line not given a number has an estimate in `maturity_est`, kept apart and labelled on every page: the average of its hybrids, which is shown ahead of a printed range or word. A line with neither a range nor hybrids takes the average of its two parents. Checked against lines with a printed number, one hybrid lands within 3 days for 78% (551 lines), six or more for 84% (216), and both parents for 69% (751). The hybrid figures may flatter, because some printed numbers may themselves come from hybrids. Trends, family comparisons and pair scores use printed values only. Load: `python scripts/ingest_maturity.py`, after anything that adds hybrids or parents.
 
 ## Patent end dates
 

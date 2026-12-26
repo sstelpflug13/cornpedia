@@ -2,8 +2,9 @@
 
 1. Values printed in a line's patent or certificate that were missed, from
    ``data/curated/line_maturity.csv``, and printed ranges, which now count as their middle.
-2. For a line with no printed number or range, an estimate kept in its own columns:
-   the average of its hybrids, or else the average of its two parents.
+2. For any line not given a number, the average of its hybrids (Scott's choice, 2026-12-26),
+   kept in its own columns. A line with neither a range nor hybrids takes the average of its
+   two parents.
 
 Lines that do have a printed number show how close the estimates come (2026-12-26). One hybrid is
 within 3 days for 78% of 551 lines, six or more for 84% of 216, and both parents for 69% of 751.
@@ -85,11 +86,11 @@ def estimates(conn: sqlite3.Connection, rows: List[Dict[str, str]]) -> Dict[int,
     known.update({i: r[1] for i, r in lines.items() if r[1] is not None and r[2] in ("number", "range")})
     out = {}
     for iid, (_, _, basis, female, male, stub) in lines.items():
-        if stub or basis in ("number", "range"):
+        if stub or basis == "number":
             continue
         if hybrids.get(iid):
             values, source = hybrids[iid], "hybrids"
-        elif female in known and male in known and len({female, male, iid}) == 3:
+        elif basis != "range" and female in known and male in known and len({female, male, iid}) == 3:
             values, source = [known[female], known[male]], "parents"
         else:
             continue
