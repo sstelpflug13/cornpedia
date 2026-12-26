@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
 from cornpedia.ingest.patent_tables import COMBINING
+from cornpedia.names import OWNERS
 from cornpedia.ingest.marks import FROM_PLANTING, IN_HYBRIDS, NOT_RANKED, START_UNCLEAR
 
 
@@ -30,18 +31,29 @@ PLANT = {
     "leaf_length": Trait("Ear-leaf length", "cm", 40, 115),
     "leaf_width": Trait("Ear-leaf width", "cm", 5, 13),
 }
-# Companies count from planting or from emergence, about 146 heat units apart (21 lines have both),
-# so the two are never pooled. PLANTED holds the counts from planting, and those printed as from
-# emergence that run at the planting rate (cornpedia/ingest/day_counts.py).
-PLANTED = "_planted"
+# Companies count from planting or from emergence. Heat units are put on one scale, from emergence,
+# which most documents use: TO_EMERGE comes off a count from planting. It is the median of 21
+# Pioneer lines filed from 2011 to 2014 whose patent counts from planting and whose certificate
+# counts from emergence (147 for pollen, 148 for silk, nine in ten between 134 and 189). No Bayer
+# line prints both. For Bayer, the comparison lines of 106 certificates and the parents of 70 lines
+# put the gap between about 75 and 130, less surely, so its converted values may run a little low.
+# Days are not converted: how long a seedling takes to emerge depends on the spring.
+TO_EMERGE = 147
+CONVERTED = ("gdu_silk", "gdu_pollen")
+PLANTED, UNKNOWN = "_planted", "_unclear"
 FLOWERING = {
     "gdu_silk": Trait("GDU to silk, from emergence", "GDU", 900, 1800),
     "gdu_pollen": Trait("GDU to pollen shed, from emergence", "GDU", 900, 1800),
     "days_to_silk": Trait("Days to silk, from emergence", "days", 41, 80),
-    "gdu_silk" + PLANTED: Trait("GDU to silk, from planting", "GDU", 900, 1950),
-    "gdu_pollen" + PLANTED: Trait("GDU to pollen shed, from planting", "GDU", 900, 1950),
     "days_to_silk" + PLANTED: Trait("Days to silk, from planting", "days", 45, 99),
     "days_to_pollen" + PLANTED: Trait("Days to pollen shed, from planting", "days", 45, 99),
+}
+# Shown on a line's own page and nowhere else, as nothing can be compared with them.
+SAME_COUNT = 20
+UNPLACED_COUNTS = {
+    code + UNKNOWN: Trait(name + ", start of count unclear", unit, *((900, 1950) if unit == "GDU" else (45, 99)))
+    for code, name, unit in (("gdu_silk", "GDU to silk", "GDU"), ("gdu_pollen", "GDU to pollen shed", "GDU"),
+                             ("days_to_silk", "Days to silk", "days"), ("days_to_pollen", "Days to pollen shed", "days"))
 }
 # Tassel and peduncle length are left out: patents and certificates measure them from different points.
 SHAPE = {
@@ -113,43 +125,65 @@ def far_apart(code: str, one: float, other: float, p5: float, p95: float) -> boo
 class Measured:
     """Every line's picked values, held in memory. Build once per database."""
 
-    def __init__(self, rows):
-        raw = defaultdict(list)
-        source = {}
+    def __init__(self, rows, planting_firm=frozenset()):
+        """``planting_firm`` holds the lines whose company counted from planting under the printed
+        words "from emergence": Bayer's, by their heat units a day and beside their relatives."""
+        raw, converted = defaultdict(list), defaultdict(list)
+        source, printed = {}, {}
         for iid, code, value, unit, environment, kind, ref, against in rows:
-            if environment in (FROM_PLANTING, START_UNCLEAR):
-                code += PLANTED
+            shift = 0
+            if environment == FROM_PLANTING or environment == START_UNCLEAR and iid in planting_firm:
+                if code in CONVERTED:
+                    shift = TO_EMERGE
+                else:
+                    code += PLANTED
+            elif environment == START_UNCLEAR:
+                code += UNKNOWN
             elif environment in NOT_RANKED:
                 continue
             place, table = PLACES.get(environment, ("line", {}))
-            table = table or next((t for _, t in GROUPS if code in t), {})
+            table = table or next((t for _, t in GROUPS if code in t), UNPLACED_COUNTS)
             trait = table.get(code)
             if trait is None or unit in ("in", "%") and trait.unit not in ("%", "points"):
                 continue
+            asis, value = value, value - shift
             if trait.low <= value <= trait.high:
-                raw[place, code, iid].append((value, kind))
+                (converted if shift else raw)[place, code, iid].append((value, kind))
                 source.setdefault((place, code, iid, value), (kind, ref, against))
+                if shift:
+                    printed[code, iid, value] = {"value": asis, "worked_out": environment == START_UNCLEAR}
+        for key, found in converted.items():
+            own = raw.get(key)
+            if own is None:
+                raw[key] = found
+            elif any(abs(v + TO_EMERGE - w) < SAME_COUNT for v, _ in found for w, _ in own):
+                del raw[key]  # one count printed under both names, so its start is not known
+            else:
+                own += [(v, kind) for v, kind in found if kind not in {k for _, k in own}]
         self.values: Dict[Tuple[str, str], Dict[int, float]] = defaultdict(dict)
         self._source = {}
         self._other = {}
+        self._printed = {}
         for (place, code, iid), found in raw.items():
-            value = best_value(found)
+            value = best_value([f for f in found if (code, iid, f[0]) not in printed] or found)
             sides = {kind: best_value([f for f in found if f[1] == kind]) for kind in ("patent", "pvp")}
             for kind, side in sides.items():
                 if place == "line" and side is not None and value is not None and abs(side - value) > 0.01 * abs(value):
-                    self._other[code, iid] = (side, *source[place, code, iid, side][:2])
+                    self._other[code, iid] = (side, *source[place, code, iid, side][:2], printed.get((code, iid, side)))
             if value is not None:
                 self.values[place, code][iid] = value
                 self._source[place, code, iid] = source[place, code, iid, value]
+                self._printed[place, code, iid] = printed.get((code, iid, value))
         self._sorted = {k: sorted(v.values()) for k, v in self.values.items()}
 
     @classmethod
     def from_conn(cls, conn: sqlite3.Connection) -> "Measured":
-        return cls(tuple(r) for r in conn.execute(
+        return cls((tuple(r) for r in conn.execute(
             """SELECT inbred_id, trait_code, value_num, unit, environment,
                       CASE WHEN source_kind LIKE '%pvp%' THEN 'pvp' ELSE 'patent' END, source_ref, comparator
                FROM traits WHERE inbred_id IS NOT NULL AND value_num IS NOT NULL"""
-        ))
+        )), {iid for iid, origin in conn.execute("SELECT id, germplasm_origin FROM inbreds WHERE germplasm_origin IS NOT NULL")
+            if any(name in origin for name in OWNERS["Bayer"])})
 
     def _records(self, iid: int, place: str, table: Dict[str, Trait]) -> List[dict]:
         out = []
@@ -167,8 +201,9 @@ class Measured:
                 "code": code, "name": trait.name, "unit": trait.unit, "value": value,
                 "p5": p5, "median": ranked[n // 2], "p95": p95,
                 "percentile": below / n, "n_lines": n, "kind": kind, "ref": ref, "against": against,
+                "printed": self._printed[place, code, iid],
                 "other": other and {
-                    "value": other[0], "kind": other[1], "ref": other[2], "unit": trait.unit,
+                    "value": other[0], "kind": other[1], "ref": other[2], "unit": trait.unit, "printed": other[3],
                     "far_apart": far_apart(code, value, other[0], p5, p95),
                 },
             })
@@ -176,7 +211,8 @@ class Measured:
 
     def profile(self, iid: int) -> Dict[str, List[dict]]:
         """The line's own values by group, empty groups left out."""
-        found = {title: self._records(iid, "line", table) for title, table in GROUPS}
+        found = {title: self._records(iid, "line", {**table, **UNPLACED_COUNTS} if table is FLOWERING else table)
+                 for title, table in GROUPS}
         return {title: records for title, records in found.items() if records}
 
     def in_hybrids(self, iid: int) -> List[dict]:

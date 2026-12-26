@@ -2,11 +2,12 @@ import csv
 
 import pytest
 
-from cornpedia.analysis.measured import Measured
+from cornpedia.analysis.measured import TO_EMERGE, Measured
 from cornpedia.config import ROOT
 from cornpedia.ingest.marks import FROM_PLANTING, START_UNCLEAR
 from cornpedia.ingest.patent_flowering import agreed, start_unclear
 from cornpedia.ingest.pvp_form import lone_maturity, read_certificate
+from cornpedia.viz.measured import measured_html
 from scripts.read_pvp_certificates import lone_flowering
 
 LONE = """2. MATURITY (In Region Best Adaptability):
@@ -68,11 +69,22 @@ def test_a_slow_count_did_not_start_at_emergence():
     assert not start_unclear({"days_to_silk": (55, "from emergence"), "gdu_silk": (1250, "from emergence")})
 
 
-def test_the_two_counts_are_never_pooled():
-    rows = [(i, "gdu_silk", v, "GDU", mark, "pvp", "PVP1", None) for i, v, mark in (
-        (1, 1300, None), (2, 1440, FROM_PLANTING), (3, 1460, START_UNCLEAR))]
-    values = Measured(rows).values
-    assert values["line", "gdu_silk"] == {1: 1300} and values["line", "gdu_silk_planted"] == {2: 1440, 3: 1460}
+def test_heat_units_are_put_on_one_scale():
+    def row(line, value, mark=None, kind="pvp", code="gdu_silk"):
+        return line, code, value, "GDU", mark, kind, "PVP1", None
+
+    measured = Measured([
+        row(1, 1300), row(2, 1440, FROM_PLANTING), row(3, 1460, START_UNCLEAR), row(4, 1460, START_UNCLEAR),
+        row(5, 1185, FROM_PLANTING, "patent"), row(5, 1040),  # prints both counts, so its own is taken
+        row(6, 1294, FROM_PLANTING), row(6, 1294, None, "patent"),  # one number under both names
+        row(2, 78, FROM_PLANTING, code="days_to_silk"), row(4, 78, START_UNCLEAR, code="days_to_silk")], {3})
+    values = measured.values
+    assert values["line", "gdu_silk"] == {1: 1300, 2: 1440 - TO_EMERGE, 3: 1460 - TO_EMERGE, 5: 1040}
+    assert values["line", "gdu_silk_unclear"] == {4: 1460} and values["line", "days_to_silk_unclear"] == {4: 78}
+    assert values["line", "days_to_silk_planted"] == {2: 78}  # days are not converted
+    page = measured_html(measured.profile(2))
+    assert "1293 GDU" in page and "Printed as 1440 from planting" in page
+    assert "start worked out" in measured_html(measured.profile(3))
 
 
 def test_every_flowering_count_on_the_lists_is_plausible():
@@ -82,3 +94,10 @@ def test_every_flowering_count_on_the_lists_is_plausible():
                 if row["trait"].startswith(("days_to_", "gdu_")):
                     low, high = (800, 2100) if row["trait"].startswith("gdu_") else (40, 99)
                     assert low <= float(row["value"]) <= high, row
+
+
+def test_a_value_checked_by_eye_stands_over_the_program():
+    read = {"1": (5, {"days_to_silk": (83, "from planting"), "gdu_silk": (1699.0, "from planting")}, {}, set())}
+    seen = {"1": {"days_to_silk": 83.0, "gdu_silk": 1599.0}}
+    assert lone_flowering(read) == {}
+    assert lone_flowering(read, seen)["1"]["gdu_silk"] == (1599.0, "from planting", 5)
