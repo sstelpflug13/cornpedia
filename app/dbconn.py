@@ -85,7 +85,7 @@ def _catalog(stamp: tuple, hide_stubs: bool, hide_g2f_context: bool):
 
 
 def cached_enriched_catalog():
-    """Full catalog + inventor / hybrid span / traits — Catalog page default path."""
+    """Full catalog + patent details / hybrid span / traits — Catalog page default path."""
     return _enriched_catalog(data_stamp())
 
 

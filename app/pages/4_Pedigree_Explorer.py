@@ -14,6 +14,7 @@ import streamlit as st
 
 from app import theme
 from app.dbconn import cached_catalog, cached_hybrid_origins, require_conn
+from cornpedia.patent_facts import facts_html, facts_of
 from cornpedia.queries import commercial_crosses, descendants, get_inbred, inbred_catalog
 from cornpedia.viz.family_tree import (
     build_ancestor_tree,
@@ -194,6 +195,10 @@ if rec.get("pool"):
 st.markdown("<h2>{}  {}</h2>".format(html.escape(rec["display_name"]), badges), unsafe_allow_html=True)
 if rec.get("pedigree_raw"):
     st.code(rec["pedigree_raw"], language=None)
+patents = facts_of(conn, [rec["id"]]).get(rec["id"], [])
+if patents:
+    with st.expander("Patent, accession number and inventors"):
+        st.markdown(facts_html(patents), unsafe_allow_html=True)
 
 
 

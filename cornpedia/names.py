@@ -178,14 +178,6 @@ def parse_hybrid_rm(raw) -> Optional[float]:
     return None
 
 
-def first_inventor(raw) -> Optional[str]:
-    text = clean_text(raw)
-    if not text:
-        return None
-    part = text.split(" - ")[0].strip(" .")
-    return part or None
-
-
 def rm_band(rm) -> Optional[str]:
     try:
         x = float(rm)

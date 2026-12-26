@@ -51,7 +51,7 @@ def filters_from_link() -> None:
 
 filters_from_link()
 
-q = st.text_input("Search by name, other name or pedigree", placeholder="B73, PHZ51, P3737…")
+q = st.text_input("Search by name, other name, pedigree, accession number or inventor", placeholder="B73, PHZ51, P3737…")
 c1, c2, c3, c4 = st.columns(4)
 statuses = c1.multiselect(
     "Protection",
@@ -79,8 +79,8 @@ if default_path:
     if q:
         like = q.strip().lower()
         mask = False
-        for col in ("display_name", "slug", "other_id", "aliases", "pedigree_raw"):
-            mask = mask | df[col].fillna("").str.lower().str.contains(like, regex=False)
+        for col in ("display_name", "slug", "other_id", "aliases", "pedigree_raw", "accession", "inventors"):
+            mask = mask | df[col].astype(object).fillna("").str.lower().str.contains(like, regex=False)
         df = df[mask]
     if statuses:
         df = df[df["protection_status"].isin(statuses)]
@@ -151,7 +151,10 @@ rename = {
     "n_hybrid_partners": "partners",
     "hybrid_year_min": "1st hybrid yr",
     "hybrid_year_max": "last hybrid yr",
-    "inventor": "inventor",
+    "accession": "accession no.",
+    "patent_issued": "patent issued",
+    "patent_expires": "patent expires",
+    "inventors": "inventors",
     "protection_status": "status",
     "gca_yield": "GCA yld",
     "gca_moisture": "GCA mst",
@@ -177,10 +180,9 @@ for prefix, tables in (("t_", (PLANT, FLOWERING, EAR, SHAPE, DISEASE)), ("h_", (
 
 preferred = [
     "display_name", "protection_status", "pedigree_raw", "pool", "heterotic_primary", "company",
-    "rm", "rm_basis", "hybrid_rm_min", "hybrid_rm_max",
+    "rm", "rm_basis", "accession", "patent_issued", "patent_expires", "inventors", "hybrid_rm_min", "hybrid_rm_max",
     "n_patented_progeny", "n_patented_hybrids", "n_commercial_hybrids", "n_hybrid_partners",
     "hybrid_year_min", "hybrid_year_max",
-    "inventor",
     *(c for c in rename if c[:2] in ("t_", "h_")),
     "gca_yield", "gca_moisture", "gca_test_weight", "gca_plant_ht", "gca_ear_ht",
     "gca_stalk_lodging", "gca_root_lodging", "gca_green_snap",
@@ -193,7 +195,7 @@ if df is None or df.empty:
     st.stop()
 
 every = st.toggle("Show trait and trial columns", value=False)
-core = [*preferred[:4], *(c for c in asked if c != "rm"), *preferred[4:preferred.index("inventor")], "slug"]
+core = [*preferred[:4], *(c for c in asked if c != "rm"), *preferred[4:preferred.index("hybrid_year_max") + 1], "slug"]
 have = [c for c in (preferred if every else core) if c in df.columns and (c == "slug" or df[c].notna().any())]
 show = df[have].reset_index(drop=True)
 pretty = show.rename(columns={k: rename[k] for k in have if k in rename})
@@ -212,7 +214,8 @@ event = st.dataframe(
     selection_mode="single-row",
     key="catalog_table",
 )
-st.caption("“RM from” says whether a relative maturity is printed or estimated from the line's hybrids or parents.")
+st.caption("“RM from” says whether a relative maturity is printed or estimated from the line's hybrids or parents. "
+           "A line with several patents shows the first issue date, the last end date and every accession number and inventor.")
 if every:
     st.caption(
         "Trait columns come from each line's patent or certificate; ratings run to 9, most resistant. GCA and G2F columns "
