@@ -38,8 +38,8 @@ from cornpedia.viz.family_tree import (
     render_zoomable_tree,
     tree_nodes,
 )
-from cornpedia.hybrid_trials import comparisons_of, on_file
-from cornpedia.viz.measured import hybrids_html, measured_html
+from cornpedia.hybrid_trials import BASES, ability_of, comparisons_of, hybrids_of_line, on_file
+from cornpedia.viz.measured import ability_html, hybrids_html, measured_html
 from cornpedia.viz.timeline import protection_timeline
 
 try:
@@ -150,7 +150,7 @@ if st.session_state.get("_dossier_slug") != rec["slug"]:
 # Only the open panel runs.
 panel = st.radio(
     "Section",
-    ["Pedigree", "Measured traits", "Protection", "Progeny", "Hybrids", "G2F trials", "Founders"],
+    ["Pedigree", "Measured traits", "Protection", "Progeny", "Hybrids and GCA", "G2F trials", "Founders"],
     horizontal=True,
     label_visibility="collapsed",
     key="dossier_panel",
@@ -218,7 +218,45 @@ elif panel == "Progeny":
         )
     st.download_button("Export progeny CSV", prog.to_csv(index=False), "{}_progeny.csv".format(rec["slug"]))
 
-elif panel == "Hybrids":
+elif panel == "Hybrids and GCA":
+    line = rec["display_name"]
+    basis, placed = ability_of(conn, rec["id"]) if on_file(conn) else (None, {})
+    st.subheader("General combining ability")
+    if placed:
+        family = next(iter(placed.values()))[0]["family"]
+        st.caption(
+            "What {} adds to its hybrids beside {}'s other lines of like maturity, pool and year. The yellow dot is this line, the bar "
+            "holds the middle 90% of those lines and the tick is their middle. {}".format(line, family, BASES[basis][1]))
+        st.markdown(ability_html(placed), unsafe_allow_html=True)
+        st.page_link("pages/14_Combining_Ability.py", label="See every line ranked")
+    ability = cached_measured().combining_ability(rec["id"])
+    if ability:
+        st.markdown(hybrids_html(ability, signed=True), unsafe_allow_html=True)
+        st.caption(
+            "How the line's hybrids did against the check hybrids in its own patent, averaged over tests. "
+            "The patents say a plus is an advantage for every trait, which for moisture suggests drier grain. "
+            "Each patent used its own checks, so do not rank lines by this."
+        )
+    if not placed and not ability:
+        st.caption("Not known for {}. It takes a maturity on file and trials of the line's hybrids beside other hybrids.".format(line))
+    trialled = hybrids_of_line(conn, line) if on_file(conn) else None
+    if trialled is not None and not trialled.empty:
+        st.subheader("Its hybrids in patent trials")
+        theme.table(trialled.rename(columns={
+            "yield": "yield (bu/ac)", "moisture": "moisture (points)", "test_weight": "test weight (lb/bu)", "plant_height": "plant height (cm)"}))
+        st.caption("Each number is the hybrid less the hybrids grown beside it, averaged over its comparisons. A patent shows its own hybrid "
+                   "beside checks the company chose, so a plus is usual.")
+        printed = comparisons_of(conn, line=line)
+        if not printed.empty:
+            with st.expander("As printed in the patent of {}".format(line)):
+                theme.table(printed.drop(columns="patent"))
+                st.caption("Hybrids with the same comparison number were grown side by side. Ratings run 1 to 9 with 9 best and heights are in cm.")
+    in_hybrids = cached_measured().in_hybrids(rec["id"])
+    if in_hybrids:
+        with st.expander("Averages of its test hybrids"):
+            st.markdown(hybrids_html(in_hybrids), unsafe_allow_html=True)
+            st.caption("Printed in its patent. Other patents used other trials, so these do not compare across lines.")
+    st.subheader("Hybrids on file")
     hy = hybrid_partners(conn, rec["id"])
     patented = int(hy["patent_no"].fillna("").ne("").sum())
     st.caption("{:,} patented hybrids{}".format(
@@ -239,9 +277,8 @@ elif panel == "Hybrids":
 
 elif panel == "Measured traits":
     measured = cached_measured()
-    profile, in_hybrids = measured.profile(rec["id"]), measured.in_hybrids(rec["id"])
-    ability = measured.combining_ability(rec["id"])
-    if not (profile or in_hybrids or ability or on_file(conn) and not comparisons_of(conn, line=rec["display_name"]).empty):
+    profile = measured.profile(rec["id"])
+    if not profile:
         st.info("No patent or certificate on file gives a usable measurement for this line.")
     if profile:
         st.markdown(measured_html(profile), unsafe_allow_html=True)
@@ -272,23 +309,6 @@ elif panel == "Measured traits":
         else:
             st.caption("No {}line on file is a near match. Few older lines have their measurements on file yet.".format(
                 "unprotected " if free_only else ""))
-    if in_hybrids:
-        st.subheader("Its test hybrids")
-        st.markdown(hybrids_html(in_hybrids), unsafe_allow_html=True)
-        st.caption("Printed in its patent. Other patents used other trials, so these do not compare across lines.")
-    crossed = comparisons_of(conn, line=rec["display_name"]) if on_file(conn) else None
-    if crossed is not None and not crossed.empty:
-        with st.expander("Its hybrids beside other hybrids, as printed in its patent"):
-            theme.table(crossed.drop(columns="patent"))
-            st.caption("Hybrids with the same comparison number were grown side by side. Many patents name them only by number.")
-    if ability:
-        st.subheader("General combining ability")
-        st.markdown(hybrids_html(ability, signed=True), unsafe_allow_html=True)
-        st.caption(
-            "How the line's hybrids did against the check hybrids in its own patent, averaged over tests. "
-            "The patents say a plus is an advantage for every trait, which for moisture suggests drier grain. "
-            "Each patent used its own checks, so do not rank lines by this."
-        )
     tr = traits_for(conn, rec["id"])
     if not tr.empty:
         with st.expander("Every number read from its documents ({:,})".format(len(tr))):

@@ -4,7 +4,7 @@
 
 Joins records that are one line under two names, corrects parents the patents contradict,
 fills parents that were blank, and lists each hybrid once per parent. Safe to run again.
-Run ``scripts/ingest_maturity.py`` afterwards where it exists: its estimates use the links.
+Run ``scripts/ingest_hybrid_trials.py`` afterwards: combining ability and estimated maturities use the parents.
 """
 
 from __future__ import annotations

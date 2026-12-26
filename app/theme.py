@@ -269,6 +269,7 @@ def html_frame(page: str, height: int) -> None:
 NAV = (
     ("Catalog", "All lines"),
     ("Hybrids", "Hybrids"),
+    ("Combining_Ability", "Combining ability"),
     ("Newly_Free", "Newly free"),
     ("Company_Flow", "Company flow"),
 )

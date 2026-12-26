@@ -12,7 +12,7 @@ Cornpedia is field-corn only. Sweet corn and popcorn are dropped at ingest.
 | USDA PVP certificates (scanned descriptions, Exhibit C) | Plant, ear, leaf and kernel measurements, days and heat units, disease ratings | `apps.ams.usda.gov/CMS/AdobeImages`, read 2026-12-24 | `data/curated/pvp_traits.csv`: 39,820 values, 2,097 certificates. A number is kept only when separate readings of the page support it. 40 certificates were not available and 170 gave no usable values |
 | Public founder catalog | B73, Mo17, Oh43, A632… | Curated | Completes ancestry walks; GRIN PI numbers stored as aliases |
 | Product names (`data/curated/product_names.csv`) | Links a name a hybrid was sold or registered under to its breeder's code, and so to its patent and parents | Collected **2026-12-25** | USDA and OECD seed certification lists (codes printed as synonyms) and the EU plant variety office register (breeder's reference). 154 patented hybrids, nearly all Pioneer. Bayer's CH codes are on none of these lists |
-| Trials printed in hybrid and inbred patents (`data/curated/hybrid_trials.csv`) | Yield, moisture, standing, height and disease results of a hybrid beside its check hybrids, and the rankings drawn from them | Patents read **2026-12-25** | 186,904 values from 1,770 hybrid patents and 1,569 inbred patents. All 3,599 hybrid patents and 3,853 inbred patents on file were read; the rest print no trial against another hybrid, or none that could be read safely. US 9,090,905 was not available. See [Hybrid trials and rankings](#hybrid-trials-and-rankings) |
+| Trials printed in hybrid and inbred patents (`data/curated/hybrid_trials.csv`) | Yield, moisture, standing, height and disease results of a hybrid beside its check hybrids, and the combining ability of inbreds drawn from them | Patents read **2026-12-25** | 186,904 values from 1,770 hybrid patents and 1,569 inbred patents. All 3,599 hybrid patents and 3,853 inbred patents on file were read; the rest print no trial against another hybrid, or none that could be read safely. US 9,090,905 was not available. See [Hybrid trials and combining ability](#hybrid-trials-and-combining-ability) |
 
 ## Not comprehensively live (and why)
 
@@ -34,31 +34,46 @@ Verification checklist for a given line:
 3. If PVP exists, match AMS application # and certificate status.
 4. Treat `completeness` and confidence badges as data-density, not truth.
 
-## Hybrid trials and rankings
+## Hybrid trials and combining ability
 
 **What is kept.** A number is kept when the table proves it (the printed difference or ratio agrees), when two separate readings of the page agree, or when it was read clearly and nothing contradicts it.
 
 **Common scales.** Ratings run 1 to 9 with 9 best, so Bayer's (1 best) are turned round. Lodging is the percent lodged, though Pioneer prints the percent *not* lodged. Heights are in cm, yields in bu/ac. Older Bayer tables head a column "MST PTS" and call it moisture; where its values are about 8 to 12 it behaves as yield per point of moisture and is stored as that. This is our reading, not the patents'.
 
-**Ranking.** Most hybrids never met in one trial, but many stood beside the same check hybrids. Within each comparison only the differences count; a hybrid's estimate comes from all of them together, pulled towards the average when there are few. Only hybrids connected through shared checks are ranked, and only within a company. Pioneer and Bayer share no check in their hybrid patents, and the few trials that hold both (Beck's, L & P) are too few to join them.
+**General combining ability (GCA)** is what a line adds to its hybrids, whoever the other parent is. The site ranks inbreds by it, not hybrids. A line has one of three, the surest first, and lists never mix them:
 
-**"Hybrid with PH123".** Older Pioneer inbred patents test a hybrid of the line without naming its other parent. Tables that print the same means for it are taken as one hybrid; a second hybrid of the line is marked (2).
+| Shown as | Source | Lines ranked for yield |
+|---|---|---|
+| Pioneer's breeding values | "BLUP" tables Pioneer printed, patents 2012 to 2020 | 502 |
+| Pioneer's combining ability reports | How the line's hybrids did in percent of the trial mean, patents 2005 to 2014 | 280 |
+| Worked out from trials | Our estimate from every printed comparison | Bayer 280, Pioneer 345 |
 
-**How far to trust it.** Each block of 200,000 patent numbers (about a year) was left out in turn, and the difference between two checks in it was predicted from the rest. Correlation of predicted with printed differences:
+- **Worked out from trials** (`cornpedia/combining_ability.py`): a hybrid is the sum of its two parents and a rest of its own. Only differences inside one printed comparison count. A parent the patent does not name is treated as an unknown draw. Only lines connected through shared hybrids and checks are used. A line is ranked with two hybrids or more, or for yield with a table over several testers.
+- **Beside like lines**: each value is what is left after maturity, year and pool are taken out by regression within the company. Lines at either end of the maturity range are held against the nearest maturity with enough lines. The maturity may be an estimate (see [Relative maturity](#relative-maturity-erm)); a line with none gets no value.
+- **Companies stay apart**: Pioneer and Bayer (DeKalb, Monsanto, Holden and Asgrow) share no check hybrid in these patents.
 
-| | Yield | Moisture | Test weight | Plant height | Stay green | Stalk lodging | Root lodging |
-|---|---|---|---|---|---|---|---|
-| Pioneer | 0.67 | 0.79 | 0.93 | 0.89 | 0.80 | 0.72 | 0.70 |
-| Bayer | 0.75 | 0.78 | 0.89 | 0.88 | 0.87 | 0.63 | 0.86 |
+**Naming both parents** (`cornpedia/ingest/same_trials.py`). Older Pioneer inbred patents test "hybrid containing PH123" and do not name the other parent. Pioneer printed the same trial in several patents, so equal means trait after trait, for the hybrid and its check, show that "hybrid with PH8CW", "hybrid with PH6WA" and 34D71 are one hybrid: PH6WA × PH8CW. Of 1,261 such trial rows, 701 remain unnamed. 76 hybrids sold under a name got one or both parents this way; no patent states these parents, so the hybrid's page says how they were found. Two hybrids whose patents do name the parents agreed.
 
-Results are the companies' own, from trials they chose to print, and each hybrid was tested where it fits. Compare hybrids of like maturity.
+**How far to trust it.** One hybrid in ten was left out in turn, and its result predicted from its two parents:
 
-**Not used.** Paired tables of Garst, Golden Harvest and some Syngenta patents name their checks only "Hybrid 1"; "inbred by tester" averages describe lines, not hybrids. Limagrain's results are stored but not ranked, because its long hybrid names are misread too often.
+| Correlation of predicted with printed | Yield | Moisture | Plant height | Test weight |
+|---|---|---|---|---|
+| Bayer (680 hybrids for yield) | 0.62 | 0.51 | 0.59 | 0.71 |
+| Pioneer (197 hybrids for yield) | 0.56 | 0.33 | 0.77 | 0.79 |
+
+- Leaving out a year of patents at a time was harder: 0.55 for Pioneer yield and 0.26 for Bayer, and 0.10 for Bayer hybrids seen nowhere else. It ranks lines within known trials better than it foresees new ones.
+- Our Pioneer estimates agree only weakly with Pioneer's own reports (about 0.3), which is why the printed values come first.
+- Pioneer's breeding values still differ by about 11 bu/ac after maturity and year, partly from where lines were tested.
+- Results are the companies' own, from trials they chose to print.
+
+**Not used.** Paired tables of Garst, Golden Harvest and some Syngenta patents name their checks only "Hybrid 1"; Limagrain's results are stored but not used for combining ability, because its long hybrid names are misread too often.
 
 ```bash
 python scripts/read_hybrid_patents.py LIST FOLDER      # hours: downloads and reads, deletes each PDF
 python scripts/read_hybrid_trials.py --hybrids FOLDER --inbreds FOLDER [FOLDER ...]
-python scripts/ingest_hybrid_trials.py                 # seconds: tables and rankings
+python scripts/read_combining_ability.py FOLDER [FOLDER ...]   # Pioneer's printed GCA tables
+python scripts/ingest_hybrid_trials.py                 # a minute: tables, parents and combining ability; run again when maturities change
+                                                       # (it also renews the estimated maturities)
 ```
 
 ## Expanding coverage
