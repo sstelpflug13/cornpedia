@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import cached_measured, get_conn, require_conn
+from app.dbconn import cached_measured, data_stamp, get_conn, require_conn
 from cornpedia.analysis.measured import DISEASE, FLOWERING, PLANTED, TO_EMERGE
 from cornpedia.analysis.trends import MATURITY, MIN_LINES, OWNERS, TRAITS, UNPLACED, decade_means, trackable, trait_lines
 from cornpedia.viz import colours
@@ -28,7 +28,7 @@ LABEL = {"Bayer": "Bayer, DeKalb, Monsanto"}
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _lines():
+def _lines(stamp: tuple):
     found = trait_lines(get_conn(), cached_measured())
     return found[found["decade"] >= FIRST]
 
@@ -58,7 +58,7 @@ def _figure(lines, means, name, decades, span) -> go.Figure:
     return fig
 
 
-lines = _lines()
+lines = _lines(data_stamp())
 st.title("Trait trends")
 st.markdown("Inbred lines by the decade they were first filed for protection.")
 left, right, side = st.columns([2, 1, 1], vertical_alignment="bottom")

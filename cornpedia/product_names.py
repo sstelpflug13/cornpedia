@@ -14,6 +14,7 @@ from functools import lru_cache
 from typing import Dict, List, Optional, Tuple
 
 from cornpedia.config import DATA
+from cornpedia.files import Stamp, file_stamp
 from cornpedia.names import name_key
 
 NAMES_CSV = DATA / "curated" / "product_names.csv"
@@ -33,9 +34,13 @@ def _key(value: object) -> str:
 
 
 @lru_cache(maxsize=1)
-def product_rows() -> Tuple[Dict[str, str], ...]:
+def _read(_stamp: Stamp) -> Tuple[Dict[str, str], ...]:
     with open(NAMES_CSV, newline="", encoding="utf-8") as handle:
         return tuple(csv.DictReader(handle))
+
+
+def product_rows() -> Tuple[Dict[str, str], ...]:
+    return _read(file_stamp(NAMES_CSV))
 
 
 def source_link(row: Dict[str, str]) -> Tuple[str, str]:
@@ -48,9 +53,13 @@ def names_for(hybrid: str) -> List[Dict[str, str]]:
     return [r for r in product_rows() if r["hybrid"] == hybrid]
 
 
-@lru_cache(maxsize=1)
 def sold_as() -> Dict[str, str]:
     """Patented hybrid -> its product names, for tables."""
+    return _sold_as(file_stamp(NAMES_CSV))
+
+
+@lru_cache(maxsize=1)
+def _sold_as(_stamp: Stamp) -> Dict[str, str]:
     out: Dict[str, List[str]] = {}
     for row in product_rows():
         if row["hybrid"] and row["product"] not in out.setdefault(row["hybrid"], []):
