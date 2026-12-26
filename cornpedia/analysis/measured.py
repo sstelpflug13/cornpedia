@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
 from cornpedia.ingest.patent_tables import COMBINING
-from cornpedia.ingest.marks import IN_HYBRIDS, NOT_RANKED
+from cornpedia.ingest.marks import FROM_PLANTING, IN_HYBRIDS, NOT_RANKED, START_UNCLEAR
 
 
 class Trait(NamedTuple):
@@ -25,10 +25,33 @@ class Trait(NamedTuple):
 PLANT = {
     "plant_height": Trait("Plant height", "cm", 100, 330),
     "ear_height": Trait("Ear height", "cm", 20, 160),
-    "days_to_pollen": Trait("Days to pollen shed", "days", 41, 95),
+    "days_to_pollen": Trait("Days to pollen shed, from emergence", "days", 41, 95),
     "tassel_branches": Trait("Tassel branches", "", 1, 25),
     "leaf_length": Trait("Ear-leaf length", "cm", 40, 115),
     "leaf_width": Trait("Ear-leaf width", "cm", 5, 13),
+}
+# Companies count from planting or from emergence, about 146 heat units apart (21 lines have both),
+# so the two are never pooled. PLANTED holds the counts from planting, and those printed as from
+# emergence that run at the planting rate (cornpedia/ingest/day_counts.py).
+PLANTED = "_planted"
+FLOWERING = {
+    "gdu_silk": Trait("GDU to silk, from emergence", "GDU", 900, 1800),
+    "gdu_pollen": Trait("GDU to pollen shed, from emergence", "GDU", 900, 1800),
+    "days_to_silk": Trait("Days to silk, from emergence", "days", 41, 80),
+    "gdu_silk" + PLANTED: Trait("GDU to silk, from planting", "GDU", 900, 1950),
+    "gdu_pollen" + PLANTED: Trait("GDU to pollen shed, from planting", "GDU", 900, 1950),
+    "days_to_silk" + PLANTED: Trait("Days to silk, from planting", "days", 45, 99),
+    "days_to_pollen" + PLANTED: Trait("Days to pollen shed, from planting", "days", 45, 99),
+}
+# Tassel and peduncle length are left out: patents and certificates measure them from different points.
+SHAPE = {
+    "internode_length": Trait("Top ear internode", "cm", 6, 26),
+    "tassel_spike_length": Trait("Tassel central spike", "cm", 8, 40),
+    "shank_length": Trait("Shank length", "cm", 2, 30),
+    "husk_leaf_length": Trait("Husk leaf length", "cm", 8, 32),
+    "kernel_length": Trait("Kernel length", "mm", 7, 15),
+    "kernel_width": Trait("Kernel width", "mm", 5, 11.5),
+    "kernel_thickness": Trait("Kernel thickness", "mm", 3, 8),
 }
 EAR = {
     "ear_length": Trait("Ear length", "cm", 8, 25),
@@ -67,7 +90,8 @@ ABILITY = {
     "gca_test_weight": Trait("Test weight", "lb/bu", -8, 8),
 }
 PLACES = {IN_HYBRIDS: ("hybrid", HYBRID), COMBINING: ("ability", ABILITY)}
-GROUPS = (("Plant", PLANT), ("Ear and kernel", EAR), ("Disease and insect ratings", DISEASE))
+GROUPS = (("Plant", PLANT), ("Flowering", FLOWERING), ("Ear and kernel", EAR), ("Finer measurements", SHAPE),
+          ("Disease and insect ratings", DISEASE))
 
 
 def best_value(found: List[Tuple[float, str]]) -> Optional[float]:
@@ -93,7 +117,9 @@ class Measured:
         raw = defaultdict(list)
         source = {}
         for iid, code, value, unit, environment, kind, ref, against in rows:
-            if environment in NOT_RANKED:
+            if environment in (FROM_PLANTING, START_UNCLEAR):
+                code += PLANTED
+            elif environment in NOT_RANKED:
                 continue
             place, table = PLACES.get(environment, ("line", {}))
             table = table or next((t for _, t in GROUPS if code in t), {})

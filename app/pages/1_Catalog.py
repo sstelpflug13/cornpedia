@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import cached_enriched_catalog, require_conn
-from cornpedia.analysis.measured import DISEASE, EAR, HYBRID, PLANT
+from cornpedia.analysis.measured import DISEASE, EAR, FLOWERING, HYBRID, PLANT, SHAPE
 from cornpedia.queries import coverage_stats, distinct_values, enrich_catalog, inbred_catalog
 
 theme.apply("All lines · Cornpedia")
@@ -22,7 +22,7 @@ st.title("All lines")
 RATING_OR_TRAIT = {
     "rm": "Relative maturity, days",
     **{"t_" + code: trait.name + (", {}".format(trait.unit) if trait.unit else "")
-       for table in (PLANT, EAR) for code, trait in table.items()},
+       for table in (PLANT, FLOWERING, EAR, SHAPE) for code, trait in table.items()},
     **{"t_" + code: trait.name + ", of 9" for code, trait in DISEASE.items()},
     **{"h_" + code: "{} in test hybrids, {}".format(trait.name, trait.unit) for code, trait in HYBRID.items()},
 }
@@ -170,7 +170,7 @@ rename = {
     "g2f_root_lodging": "G2F rt lg",
     "g2f_green_snap": "G2F snap",
 }
-for prefix, tables in (("t_", (PLANT, EAR, DISEASE)), ("h_", (HYBRID,))):
+for prefix, tables in (("t_", (PLANT, FLOWERING, EAR, SHAPE, DISEASE)), ("h_", (HYBRID,))):
     for table in tables:
         for code, trait in table.items():
             rename[prefix + code] = trait.name + (" in hybrids" if prefix == "h_" else "")

@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from cornpedia.analysis.measured import Measured
-from cornpedia.analysis.trends import decade_means, hybrid_maturity, maturity_group, owner, trackable, trait_lines
+from cornpedia.analysis.trends import UNPLACED, decade_means, maturity_group, owner, trackable, trait_lines
 from cornpedia.config import DB_PATH
 
 
@@ -39,10 +39,13 @@ def test_founder_companies_count_under_their_owner():
     assert (owner("Pioneer / Corteva"), owner("Mycogen"), owner(None)) == ("Pioneer", "Mycogen", "Not recorded")
 
 
-def test_hybrids_place_a_line_in_its_own_maturity_group():
+def test_every_bayer_decade_has_flowering_and_no_line_is_hidden():
     conn = sqlite3.connect("file:{}?mode=ro&immutable=1".format(DB_PATH), uri=True)
-    found = hybrid_maturity(conn)
-    pairs = [(maturity_group(rm), maturity_group(found[i])) for i, rm in conn.execute(
-        "SELECT id, maturity_rm FROM inbreds WHERE maturity_rm IS NOT NULL") if i in found]
-    pairs = [p for p in pairs if None not in p]
-    assert len(pairs) > 1000 and sum(a == b for a, b in pairs) / len(pairs) > 0.85
+    lines = trait_lines(conn, Measured.from_conn(conn))
+    bayer = lines[lines["company"] == "Bayer"]
+    planted = bayer[bayer["trait"] == "gdu_silk_planted"].groupby("decade").size()
+    assert planted[1990] > 100 and planted[2000] > 100 and planted[2010] > 200
+    assert (bayer[bayer["trait"] == "gdu_silk"].groupby("decade").size())[2020] > 100
+    assert {"gdu_silk", "gdu_silk_planted", "days_to_silk", "kernel_length"} <= set(trackable(lines))
+    recent = bayer[(bayer["trait"] == "ear_length") & (bayer["decade"] == 2020)]
+    assert (recent["maturity"] != UNPLACED).sum() > 80  # estimated maturities count, not only printed ones
