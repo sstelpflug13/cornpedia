@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from cornpedia.config import DB_PATH
 from cornpedia.db import connect
 from cornpedia.ingest.build import compute_founder_contrib, compute_status_and_metrics
-from cornpedia.ingest.captures import refresh_hybrid_parents
+from cornpedia.ingest.captures import refresh_hybrid_parents, rematch_pioneer_selections
 from cornpedia.ingest.pool import impute_from_kinship
 
 
@@ -24,6 +24,7 @@ def main() -> None:
     conn = connect(Path(sys.argv[1]) if len(sys.argv) > 1 else DB_PATH)
     source = conn.execute("SELECT id FROM sources WHERE code='industry_captures'").fetchone()
     changed = refresh_hybrid_parents(conn, source["id"] if source else None)
+    changed += rematch_pioneer_selections(conn, source["id"] if source else None)
     compute_status_and_metrics(conn)
     compute_founder_contrib(conn)
     impute_from_kinship(conn)

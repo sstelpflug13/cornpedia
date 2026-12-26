@@ -77,6 +77,23 @@ def test_a_two_pool_hybrid_gives_half_to_each_side(shipped):
     assert line["P3737"] not in shipped.two_pool_hybrids and line["P3751"] not in shipped.two_pool_hybrids
 
 
+def test_p3394_is_php38_by_phn46(shipped):
+    line = {r["display_name"]: i for i, r in shipped.lines.items()}
+    hybrid = dict(shipped.pedigrees.parents[line["P3394"]])
+    assert hybrid == {line["PHP38"]: 0.5, line["PHN46"]: 0.5}
+    # PHN46 has some Stiff Stalk ancestry of its own, so it brings less than its full quarter.
+    assert shipped.makeup(line["LH331"]).opposing == pytest.approx(0.1875)  # LH74 / P3394
+    assert shipped.makeup(line["G3601"]).opposing == pytest.approx(0.125 + 0.1875)  # ZS0560 / 3394
+    assert shipped.makeup(line["22DHQ3"]).opposing == 0  # P3394 Selection is the female, PHP38
+
+
+def test_phv23_follows_its_certificates(shipped):
+    line = {r["display_name"]: i for i, r in shipped.lines.items()}
+    found = shipped.makeup(line["PHV23"])
+    assert found.sources[line["PHG47"]] == pytest.approx(0.5)
+    assert line["C103"] not in dict(shipped.pedigrees.parents[line["PH555"]])
+
+
 def test_an_old_cross_is_not_a_new_one(shipped):
     line = {r["display_name"]: i for i, r in shipped.lines.items()}
     assert shipped.new_cross(line["PH1CN"]) is True
