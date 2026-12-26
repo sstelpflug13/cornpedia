@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import cached_hybrid_origins, require_conn
+from app.dbconn import cached_hybrid_origins, data_stamp, require_conn
 from cornpedia.analysis.company_flow import MAIN, OTHER, OWN, PUBLIC, UNKNOWN, CompanyFlow
 from cornpedia.viz import colours
 
@@ -29,7 +29,7 @@ COLORS = {
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _table() -> pd.DataFrame:
+def _table(stamp: tuple) -> pd.DataFrame:
     return pd.DataFrame(CompanyFlow(cached_hybrid_origins()).table())
 
 
@@ -61,7 +61,7 @@ def _sankey(moved: pd.DataFrame) -> go.Figure:
     return fig
 
 
-table = _table()
+table = _table(data_stamp())
 
 st.title("Company flow")
 st.markdown(

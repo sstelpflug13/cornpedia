@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import cached_catalog, get_conn, require_conn
+from app.dbconn import cached_catalog, data_stamp, get_conn, require_conn
 from cornpedia.analysis.related import Pedigrees
 from cornpedia.viz.related import relationship_html
 
@@ -20,13 +20,13 @@ theme.apply("How related · Cornpedia")
 conn = require_conn()
 
 
-@st.cache_resource(show_spinner=False)
-def _pedigrees() -> Pedigrees:
+@st.cache_resource(ttl=3600, show_spinner=False)
+def _pedigrees(stamp: tuple) -> Pedigrees:
     return Pedigrees.from_conn(get_conn())
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _lines() -> dict:
+def _lines(stamp: tuple) -> dict:
     rows = get_conn().execute(
         "SELECT id, display_name, slug, pool, heterotic_primary, pedigree_raw FROM inbreds"
     )
@@ -51,7 +51,7 @@ def _pick(column, label, key, fallback):
 st.title("How are these two related?")
 left, right = st.columns(2)
 a, b = _pick(left, "First line", "a", "CV986779"), _pick(right, "Second line", "b", "I285291")
-lines, pedigrees = _lines(), _pedigrees()
+lines, pedigrees = _lines(data_stamp()), _pedigrees(data_stamp())
 rel = pedigrees.relationship(a, b)
 
 st.header(rel.label)

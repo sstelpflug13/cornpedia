@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import get_conn, require_conn
+from app.dbconn import data_stamp, get_conn, require_conn
 from cornpedia.analysis.free_dates import free_dates
 from cornpedia.config import AS_OF
 from cornpedia.status import today as now
@@ -25,11 +25,11 @@ require_conn()
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _lines() -> pd.DataFrame:
+def _lines(stamp: tuple) -> pd.DataFrame:
     return free_dates(get_conn())
 
 
-lines = _lines()
+lines = _lines(data_stamp())
 day = now()
 today, year = day.isoformat(), timedelta(days=365)
 soon = lines[lines["ends"].between(today, (day + year).isoformat())]

@@ -9,6 +9,7 @@ from datetime import date, datetime
 from functools import lru_cache
 from typing import Dict, Iterable, Optional, Tuple
 
+from cornpedia.files import Stamp, file_stamp
 from cornpedia.config import AS_OF
 from cornpedia.names import is_missing
 
@@ -183,7 +184,7 @@ def today() -> date:
 
 
 @lru_cache(maxsize=4)
-def _ended(path: str, _changed: int, day: date) -> Tuple[Tuple[int, str, str, str], ...]:
+def _ended(path: str, _stamp: Stamp, day: date) -> Tuple[Tuple[int, str, str, str], ...]:
     """(line, status, patent status, certificate status) for lines whose status moved since it was stored."""
     conn = sqlite3.connect("file:{}?mode=ro".format(path), uri=True)
     try:
@@ -212,7 +213,7 @@ def bring_up_to_date(conn: sqlite3.Connection, day: Optional[date] = None) -> in
     from pathlib import Path
 
     path = conn.execute("PRAGMA main.database_list").fetchone()[2]
-    moved = _ended(path, Path(path).stat().st_mtime_ns, day or today())
+    moved = _ended(path, file_stamp(Path(path)), day or today())
     if not moved:
         return 0
     conn.execute("CREATE TEMP TABLE status_now (id INTEGER PRIMARY KEY, protection_status, patent_status, pvp_status)")

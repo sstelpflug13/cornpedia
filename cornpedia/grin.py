@@ -12,6 +12,7 @@ from functools import lru_cache
 from typing import Dict, NamedTuple, Optional
 
 from cornpedia.config import ROOT
+from cornpedia.files import Stamp, file_stamp
 from cornpedia.names import name_key
 
 PHOTOS = ROOT / "data" / "curated" / "grin_photos.csv"
@@ -37,7 +38,7 @@ class Accession(NamedTuple):
 
 
 @lru_cache(maxsize=1)
-def _accessions() -> Dict[str, Accession]:
+def _read(_stamp: Stamp) -> Dict[str, Accession]:
     if not PHOTOS.exists():
         return {}
     with PHOTOS.open(encoding="utf-8", newline="") as handle:
@@ -45,6 +46,10 @@ def _accessions() -> Dict[str, Accession]:
             name_key(row["line"]): Accession(row["pi"], row["grin_id"], row["ear_photo"])
             for row in csv.DictReader(handle)
         }
+
+
+def _accessions() -> Dict[str, Accession]:
+    return _read(file_stamp(PHOTOS))
 
 
 def accession(line_name: str) -> Optional[Accession]:

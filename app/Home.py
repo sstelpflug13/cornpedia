@@ -12,15 +12,15 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import get_conn, require_conn
+from app.dbconn import data_stamp, get_conn, require_conn
 from cornpedia.viz.galaxy import galaxy_data, galaxy_html
 
 
 @st.cache_data(ttl=3600, show_spinner="Placing the lines")
-def _page() -> str:
+def _page(stamp: tuple) -> str:
     return galaxy_html(galaxy_data(get_conn()))
 
 
 theme.full_page("Cornpedia")
 require_conn()
-theme.html_frame(_page(), height=860)
+theme.html_frame(_page(data_stamp()), height=860)

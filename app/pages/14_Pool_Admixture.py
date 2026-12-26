@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import cached_pool_mix, require_conn
+from app.dbconn import cached_pool_mix, data_stamp, require_conn
 from cornpedia.analysis.admixture import by_decade, crosses_by_decade
 from cornpedia.analysis.trends import MIN_LINES, OWNERS
 from cornpedia.viz import colours
@@ -26,7 +26,7 @@ FIRST = 1980  # five lines on file were filed earlier
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _lines():
+def _lines(stamp: tuple):
     found = cached_pool_mix().table()
     return found[found["decade"] >= FIRST]
 
@@ -72,7 +72,7 @@ def _makeup(means, pool, label, other) -> go.Figure:
     return fig
 
 
-every = _lines()
+every = _lines(data_stamp())
 st.title("Pool admixture")
 st.markdown("The share of a line's pedigree that comes from the opposing heterotic pool, by company and decade of first filing.")
 unsourced = int((~every["sourced"]).sum())
