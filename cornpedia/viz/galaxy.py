@@ -21,10 +21,11 @@ from cornpedia.analysis.measured import DISEASE, GROUPS as TRAIT_GROUPS, HYBRID,
 from cornpedia.analysis.stories import stories
 from cornpedia.names import company_fold
 from cornpedia.viz.brand import logo_img
+from cornpedia.viz.colours import COMPANY_COLOUR, paint, parent_company
 from cornpedia.viz.scale import RATING_STEPS, colour_steps, quantile
 
 TEMPLATE = Path(__file__).with_name("galaxy.html")
-GROUPS = {"BSSS": 0, "Iodent": 1, "Lancaster": 2, "LANC": 2}  # 3 is any other
+GROUPS = {"BSSS": 0, "Iodent": 1, "Lancaster": 2, "LANC": 2}  # 3 is other Non-Stiff Stalk, 4 not placed
 STATUSES = (
     "on-patent", "on-pvp", "pending-pvp", "off-patent", "ex-pvp", "never-protected", "no-record",
 )
@@ -243,7 +244,7 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
         return {"SS": 0, "NSS": 1}.get(lines[i]["pool"], 2)
 
     def group(i):
-        return (0, GROUPS.get(lines[i]["heterotic_primary"], 3) or 3, 3)[side(i)]
+        return (0, GROUPS.get(lines[i]["heterotic_primary"], 3) or 3, 4)[side(i)]
 
     def weight(i):
         return lines[i]["n_patented_descendants"] or 0
@@ -281,6 +282,7 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
     for layer in layers:
         layer["values"] = {index[i]: v for i, v in layer["values"].items()}
     companies: Dict[str, int] = {}
+    houses = list(COMPANY_COLOUR)
     rows = []
     for i in order:
         r = lines[i]
@@ -311,9 +313,13 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
         "rings": rings,
         "x": [[a, b, n] for (a, b), n in across.items()],
         "f": [[lines[f]["display_name"],
-               GROUPS.get(lines[f]["heterotic_primary"], 0 if lines[f]["pool"] == "SS" else 3)] for f in founders],
+               {"SS": 0, "NSS": GROUPS.get(lines[f]["heterotic_primary"], 3) or 3}.get(lines[f]["pool"], 4)] for f in founders],
         "s": {index[i]: [[founders[f], x] for f, x in v] for i, v in shares.items()},
         "c": list(companies),
+        # each line's parent company, drawn like a trait layer but with names in place of steps
+        "co": {"key": "company", "name": "Parent company", "unit": "", "names": houses,
+               "colors": list(COMPANY_COLOUR.values()),
+               "values": [houses.index(parent_company(lines[i]["germplasm_origin"])) for i in order]},
         "p": {index[i]: v for i, v in records.items() if i in index},
         "tr": scale,
         "layers": layers,
@@ -328,5 +334,5 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
 def galaxy_html(data: dict) -> str:
     """The page with its data inside, so that it needs no second request."""
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-    page = TEMPLATE.read_text(encoding="utf-8").replace("<!--logo-->", logo_img(), 1)
+    page = paint(TEMPLATE.read_text(encoding="utf-8")).replace("<!--logo-->", logo_img(), 1)
     return page.replace("<script>", "<script>window.GALAXY=" + payload + "</script>\n<script>", 1)
