@@ -3,6 +3,10 @@
 
     python scripts/read_pvp_certificates.py fetch FOLDER    # hours: downloads, reads, deletes each PDF
     python scripts/read_pvp_certificates.py extract FOLDER  # minutes: writes the list from the readings
+    python scripts/read_pvp_certificates.py add FOLDER      # the same, but only adds what the list lacks
+
+Use "add" on the present list: its days and heat units have since been marked by what they count
+from (scripts/check_day_counts.py), and "extract" would write them without those marks.
 
 "fetch" needs tesseract, pypdfium2, numpy, pillow and scipy, which the app does not. It keeps the
 text and a black-and-white picture of each form page in FOLDER and can be stopped and started again.
@@ -30,7 +34,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cornpedia.config import DB_PATH, ROOT  # noqa: E402
-from cornpedia.ingest.pvp_form import read_certificate  # noqa: E402
+from cornpedia.ingest.day_counts import start_of_count  # noqa: E402
+from cornpedia.ingest.pvp_form import lone_maturity, read_certificate  # noqa: E402
+from cornpedia.names import OWNERS  # noqa: E402
 
 URL = "https://apps.ams.usda.gov/CMS/AdobeImages/{}.pdf"
 CSV_PATH = ROOT / "data" / "curated" / "pvp_traits.csv"
@@ -365,8 +371,34 @@ def from_patents(conn: sqlite3.Connection) -> dict:
     return out
 
 
-def extract(folder: Path, names: dict, printed: dict = {}) -> list:
-    rows = []
+def lone_flowering(read: dict) -> dict:
+    """Days and heat units from pages read only once, for certificates where something confirms them.
+
+    That is the PDF's own text giving the same, or the same pair of days and heat units printed
+    elsewhere: lines grown in one nursery flower on the same few dates, so a misread digit gives a
+    pair that no other line has. ``read`` holds lone_maturity's answer for each certificate.
+    """
+    printed: dict = {}
+    pairs = {}
+    for number, (_page, raw, _layer, beside) in read.items():
+        for stage in ("silk", "pollen"):
+            if "days_to_" + stage in raw and "gdu_" + stage in raw:
+                pair = pairs[number, stage] = raw["days_to_" + stage][0], raw["gdu_" + stage][0]
+                printed.setdefault(pair, set()).add((number, stage))
+        for pair in beside:
+            printed.setdefault(pair, set()).add((number, "beside"))
+    out: dict = {}
+    for (number, stage), pair in pairs.items():
+        page, raw, layer, _beside = read[number]
+        codes = "days_to_" + stage, "gdu_" + stage
+        own = tuple(layer[c][0] for c in codes if c in layer)
+        if own == pair or not own and len(printed[pair]) > 1:
+            out.setdefault(number, {}).update({c: (*raw[c], page) for c in codes})
+    return out
+
+
+def extract(folder: Path, names: dict, printed: dict = {}, aliases: dict = {}) -> list:
+    rows, alone, texts_of = [], {}, {}
     for number in sorted(names):
         path = folder / f"{number}.json"
         if not path.exists():
@@ -375,14 +407,42 @@ def extract(folder: Path, names: dict, printed: dict = {}) -> list:
         texts, forms, layers, cuts = ({int(p): v for p, v in doc.get(k, {}).items()}
                                       for k in ("text", "form", "layer", "cuts"))
         got = read_certificate(texts, forms, layers, cuts)
+        lone = lone_maturity(texts, forms, layers)
         for line in names[number]:
-            named = named_in(line, [*texts.values(), *layers.values(), *(t for f in forms.values() for t in f.values())])
+            said = [*texts.values(), *layers.values(), *(t for f in forms.values() for t in f.values())]
+            named = any(named_in(name, said) for name in [line, *aliases.get(line, ())])
             if not named and not same_line(got["values"], printed.get(line, {})):
                 print(f"{number}: {line} is not named on the certificate, left out")
                 continue
+            if lone[0] is not None and not any(c.startswith("gdu_") for c in got["values"]):
+                alone[number] = lone
+                texts_of.setdefault(number, []).append(line)
             for trait, (value, basis, page) in sorted(got["values"].items()):
                 rows.append((number, line, trait, f"{value:g}", basis, "" if page is None else page + 1))
-    return rows
+    have = {(number, line, trait) for number, line, trait, *_ in rows}
+    for number, values in lone_flowering(alone).items():
+        rows += [(number, line, trait, f"{value:g}", basis, page + 1) for line in texts_of[number]
+                 for trait, (value, basis, page) in sorted(values.items()) if (number, line, trait) not in have]
+    return sorted(rows)
+
+
+def add(folder: Path, rows: list, family: dict) -> list:
+    """The rows that the present list lacks, their days and heat units marked by what they count from."""
+    with open(CSV_PATH, newline="") as f:
+        old = [tuple(r[k] for k in FIELDS) for r in csv.DictReader(f)]
+    have = {r[:3] for r in old}
+    new = [tuple(map(str, r)) for r in rows if tuple(r[:3]) not in have]
+    counts: dict = {}
+    for number, _line, trait, value, basis, _page in new:
+        if trait.startswith(("days_to_", "gdu_")):
+            counts.setdefault(number, {})[trait] = float(value)
+    marked = []
+    for number, line, trait, value, basis, page in new:
+        if trait in counts.get(number, {}):
+            text = "\n".join(json.loads((folder / f"{number}.json").read_text())["text"].values())
+            basis = start_of_count(basis, text, counts[number], number, family.get(line, False))
+        marked.append((number, line, trait, value, basis, page))
+    return sorted(old + marked)
 
 
 def certificates(conn: sqlite3.Connection) -> dict:
@@ -399,7 +459,7 @@ def certificates(conn: sqlite3.Connection) -> dict:
 
 
 def main() -> None:
-    if len(sys.argv) != 3 or sys.argv[1] not in ("fetch", "extract"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("fetch", "extract", "add"):
         sys.exit(__doc__)
     folder = Path(sys.argv[2])
     conn = sqlite3.connect(DB_PATH)
@@ -407,7 +467,14 @@ def main() -> None:
     if sys.argv[1] == "fetch":
         fetch(folder, sorted(names))
         return
-    rows = extract(folder, names, from_patents(conn))
+    aliases: dict = {}
+    for line, alias in conn.execute("SELECT i.display_name, a.alias FROM aliases a JOIN inbreds i ON i.id = a.inbred_id"):
+        if re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{5,}", alias):
+            aliases.setdefault(line, []).append(alias)
+    rows = extract(folder, names, from_patents(conn), aliases)
+    if sys.argv[1] == "add":
+        rows = add(folder, rows, {line: any(name in (origin or "") for name in OWNERS["Bayer"]) for line, origin in conn.execute(
+            "SELECT display_name, germplasm_origin FROM inbreds")})
     with open(CSV_PATH, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(FIELDS)
