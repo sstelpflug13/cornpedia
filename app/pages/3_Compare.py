@@ -12,6 +12,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.latest import load_latest
+
+load_latest()  # before the other imports
+
 from app import theme
 from app.dbconn import require_conn
 from app.dbconn import cached_catalog, cached_measured

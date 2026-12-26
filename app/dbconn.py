@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.latest import code_version
 from cornpedia.config import DATA, DB_PATH
 from cornpedia.db import connect_read_only
 from cornpedia.files import file_stamp
@@ -22,13 +23,13 @@ _local = threading.local()
 
 
 def data_stamp() -> tuple:
-    """What the pages are drawn from: the database, the curated lists and the day.
+    """What the pages are drawn from: the code, the database, the curated lists and the day.
 
     A new version of the site replaces these files while it is running. So every cached
     function under ``app`` takes this stamp first, and is worked out again once it changes.
     """
     lists = sorted((DATA / "curated").glob("*.csv"))
-    return (today().isoformat(), *(file_stamp(path) for path in (DB_PATH, *lists)))
+    return (code_version(), today().isoformat(), *(file_stamp(path) for path in (DB_PATH, *lists)))
 
 
 def get_conn():
