@@ -63,6 +63,10 @@ name_of = dict(zip(names["slug"], names["display_name"]))
 # over the selectbox widget. Look up the line directly (stubs included).
 qp = theme.query_slug()
 rec = get_inbred(conn, qp) if qp else None
+if qp and rec is None:
+    # Never stand another line in for one that was asked for.
+    st.warning("No line called {} is on file. Try the search box above.".format(theme.plain(qp)))
+    st.stop()
 if rec is None:
     fallback = slug_of.get("I294213") or slug_of.get("B73") or next(iter(name_of), None)
     rec = get_inbred(conn, fallback) if fallback else None

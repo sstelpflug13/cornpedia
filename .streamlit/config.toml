@@ -2,7 +2,12 @@
 headless = true
 enableCORS = false
 enableXsrfProtection = false
-maxUploadSize = 200
+# No page takes a file, but Streamlit's upload address still answers, so keep what it accepts small.
+maxUploadSize = 1
+
+[client]
+# Visitors see that something failed, not the code or folder names. The details stay in the server's log.
+showErrorDetails = "none"
 
 [browser]
 gatherUsageStats = false

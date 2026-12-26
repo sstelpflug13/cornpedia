@@ -8,6 +8,7 @@ from typing import List, Optional, Sequence
 import pandas as pd
 
 from cornpedia.maturity import COLUMNS, best as best_maturity
+from cornpedia.names import name_key
 from cornpedia.product_names import decode, hybrids_matching, sold_as
 
 PATENTS_THROUGH = "December 22, 2026"
@@ -120,6 +121,11 @@ def get_hybrid(conn: sqlite3.Connection, slug: str) -> Optional[dict]:
             """,
             (slug, slug),
         ).fetchone()
+    if row is None:
+        sold = {r["hybrid"] for r in decode(slug)[1] if r["hybrid"]} if decode(slug)[0] == "listed" else set()
+        if len(sold) == 1:  # a product name, such as P1197
+            name = conn.execute("SELECT slug FROM hybrids WHERE name=?", (sold.pop(),)).fetchone()
+            return get_hybrid(conn, name["slug"]) if name else None
     return dict(row) if row else None
 
 
@@ -150,9 +156,9 @@ def search_lookup(conn: sqlite3.Connection, q: str, limit: int = 12) -> pd.DataF
         SELECT display_name, slug, pool, protection_status FROM inbreds
         WHERE display_name LIKE ? OR canonical_name LIKE ? OR slug LIKE ?
            OR IFNULL(other_id,'') LIKE ?
-        ORDER BY is_stub, n_commercial_hybrids DESC LIMIT ?
+        ORDER BY UPPER(display_name) <> UPPER(?), is_stub, n_commercial_hybrids DESC LIMIT ?
         """,
-        (like, like, like, like, limit),
+        (like, like, like, like, q, limit),
     ):
         _add("inbred", r["display_name"], r["slug"],
              " · ".join(filter(None, [r["pool"], r["protection_status"]])))
@@ -161,9 +167,9 @@ def search_lookup(conn: sqlite3.Connection, q: str, limit: int = 12) -> pd.DataF
         SELECT i.display_name, i.slug, a.alias, i.pool
         FROM aliases a JOIN inbreds i ON i.id = a.inbred_id
         WHERE a.alias LIKE ? OR a.alias_key LIKE ?
-        LIMIT ?
+        ORDER BY UPPER(a.alias) <> UPPER(?) LIMIT ?
         """,
-        (like, like.upper().replace(" ", ""), limit),
+        (like, like.upper().replace(" ", ""), q, limit),
     ):
         _add("inbred", r["display_name"], r["slug"], "alias {}".format(r["alias"]))
     looks_like_number = bool(digits) and (
@@ -188,9 +194,9 @@ def search_lookup(conn: sqlite3.Connection, q: str, limit: int = 12) -> pd.DataF
         WHERE name LIKE ? OR IFNULL(pedigree_raw,'') LIKE ?
            OR IFNULL(female_name,'') LIKE ? OR IFNULL(male_name,'') LIKE ?
            OR IFNULL(patent_no,'') LIKE ?
-        ORDER BY name LIMIT ?
+        ORDER BY UPPER(name) <> UPPER(?), name LIMIT ?
         """,
-        (like, like, like, like, like, limit),
+        (like, like, like, like, like, q, limit),
     ):
         _add("hybrid", r["name"], r["slug"], r["pedigree_raw"] or r["patent_no"] or "hybrid")
     sold = []
@@ -200,7 +206,10 @@ def search_lookup(conn: sqlite3.Connection, q: str, limit: int = 12) -> pd.DataF
             seen.add(("hybrid", r["slug"]))
             sold.append({"kind": "hybrid", "name": r["name"], "slug": r["slug"],
                          "detail": "sold as {} · {}".format(sold_as()[name], r["pedigree_raw"] or "parents not on file")})
-    return pd.DataFrame((sold + rows)[:limit])
+    # The name that was typed comes first, ahead of names that only contain it.
+    typed = name_key(q)
+    found = sorted(sold + rows, key=lambda r: name_key(r["name"]) != typed)
+    return pd.DataFrame(found[:limit], columns=["kind", "name", "slug", "detail"])
 
 
 def coverage_stats(conn: sqlite3.Connection) -> dict:
