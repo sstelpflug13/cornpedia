@@ -7,7 +7,11 @@ from typing import List, Optional, Sequence
 
 import pandas as pd
 
+from cornpedia.maturity import COLUMNS, best as best_maturity
 from cornpedia.product_names import decode, hybrids_matching, sold_as
+
+
+_MATURITY = ", ".join("i." + column for column in COLUMNS)
 
 
 def inbred_catalog(
@@ -23,7 +27,7 @@ def inbred_catalog(
 ) -> pd.DataFrame:
     sql = """
         SELECT id, display_name, slug, other_id, heterotic_group, heterotic_primary,
-               germplasm_origin, pedigree_raw, maturity_raw, maturity_rm, usage,
+               germplasm_origin, pedigree_raw, {}, usage,
                (SELECT GROUP_CONCAT(a.alias, ' ') FROM aliases a WHERE a.inbred_id=inbreds.id) AS aliases,
                pool, g2f_typed, g2f_context, ss_frac, nss_frac, admixture,
                protection_status, patent_status, pvp_status,
@@ -31,7 +35,7 @@ def inbred_catalog(
                n_hybrid_partners, n_patented_hybrids, completeness, is_stub
         FROM inbreds
         WHERE crop_type='field_corn'
-    """
+    """.format(", ".join(COLUMNS))
     params: List[object] = []
     if hide_stubs:
         sql += " AND is_stub=0"
@@ -60,7 +64,11 @@ def inbred_catalog(
     if hide_g2f_context:
         sql += " AND IFNULL(g2f_context, 0)=0"
     sql += " ORDER BY n_commercial_hybrids DESC, n_patented_progeny DESC, display_name"
-    return pd.read_sql_query(sql, conn, params=params)
+    df = pd.read_sql_query(sql, conn, params=params)
+    found = [best_maturity(line) for line in df[list(COLUMNS)].to_dict("records")]
+    df["rm"] = pd.Series([value for value, _ in found], df.index, dtype=float)
+    df["rm_basis"] = [basis for _, basis in found]
+    return df
 
 
 def get_inbred(conn: sqlite3.Connection, slug: str) -> Optional[dict]:
@@ -347,7 +355,7 @@ def unique_children(conn: sqlite3.Connection, parent_id: int) -> List[dict]:
     rows = conn.execute(
         """
         SELECT i.id, e.role, e.contribution, i.display_name, i.slug, i.pool,
-               i.protection_status, i.heterotic_primary, i.maturity_rm,
+               i.protection_status, i.heterotic_primary, {},
                i.pedigree_raw, i.germplasm_origin, i.is_stub,
                i.n_patented_descendants, i.n_commercial_hybrids,
                e.raw_token, s.code AS source_code
@@ -356,7 +364,7 @@ def unique_children(conn: sqlite3.Connection, parent_id: int) -> List[dict]:
         LEFT JOIN sources s ON s.id = e.source_id
         WHERE e.parent_id=? AND e.child_id != e.parent_id
           AND e.role IN ('female','male','recurrent','donor','constituent','derived','capture')
-        """,
+        """.format(_MATURITY),
         (parent_id,),
     ).fetchall()
     best = {}
@@ -401,14 +409,14 @@ def unique_parents(conn: sqlite3.Connection, child_id: int) -> List[dict]:
         """
         SELECT e.parent_id, e.role, e.contribution, e.parent_name,
                i.display_name, i.slug, i.pool, i.protection_status,
-               i.heterotic_primary, i.maturity_rm, i.pedigree_raw, i.usage,
+               i.heterotic_primary, {}, i.pedigree_raw, i.usage,
                e.raw_token, s.code AS source_code
         FROM pedigree_edges e
         LEFT JOIN inbreds i ON i.id = e.parent_id
         LEFT JOIN sources s ON s.id = e.source_id
         WHERE e.child_id=? AND e.parent_id IS NOT NULL
           AND e.role IN ('female','male','recurrent','donor','constituent','derived','capture')
-        """,
+        """.format(_MATURITY),
         (child_id,),
     ).fetchall()
     best = {}

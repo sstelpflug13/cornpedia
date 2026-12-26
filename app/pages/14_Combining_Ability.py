@@ -59,7 +59,7 @@ for key, (label, symbol) in POOLS.items():
         x=dots["moisture"], y=dots["yield"], mode="markers+text", name=label,
         text=[n if n in named else "" for n in dots["line"]], textposition="top center", textfont=dict(size=12),
         marker=dict(symbol=symbol, size=9, color=POOL_COLOUR.get(key, UNPLACED), opacity=0.8),
-        customdata=dots[["line", "maturity_rm"]].fillna("not on file"),
+        customdata=dots[["line", "rm"]].fillna("not on file"),
         hovertemplate="<b>%{customdata[0]}</b>, RM %{customdata[1]}<br>yield %{y:+.1f} bu/ac<br>moisture %{x:+.1f} points<extra></extra>")
 fig.add_hline(y=0, line=dict(color=theme.LINE, width=1))
 fig.add_vline(x=0, line=dict(color=theme.LINE, width=1))
@@ -70,10 +70,10 @@ fig.update_layout(
 if len(both) >= 5:
     theme.chart(fig, key="gca_{}_{}".format(company, basis))
 
-names = {"line": "inbred", "maturity_rm": "RM", "yield": "yield (bu/ac)", "error": "±", "moisture": "moisture (points)",
+names = {"line": "inbred", "rm": "RM", "rm_from": "RM from", "yield": "yield (bu/ac)", "error": "±", "moisture": "moisture (points)",
          "test_weight": "test weight (lb/bu)", "plant_height": "plant height (cm)", "stalk_lodging": "stalk lodging (points)",
          "root_lodging": "root lodging (points)", "hybrids": "hybrids trialled", "protection_status": "status"}
-order = ["line", "pool", "maturity_rm", "yield", "error", "moisture", "test_weight", "plant_height", "stalk_lodging", "root_lodging",
+order = ["line", "pool", "rm", "rm_from", "yield", "error", "moisture", "test_weight", "plant_height", "stalk_lodging", "root_lodging",
          "hybrids", "protection_status"]
 shown = lines[order].rename(columns=names)
 picked = theme.table(shown, height=520, on_select="rerun", selection_mode="single-row", key="gca_table")

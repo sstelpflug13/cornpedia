@@ -12,6 +12,7 @@ import pandas as pd
 
 from cornpedia.ingest.same_trials import is_unnamed, line_in
 from cornpedia.ingest.trial_rows import TRAITS
+from cornpedia.maturity import COLUMNS, best
 
 SECTIONS = {
     "Grain": ("yield", "yield_per_moisture", "moisture", "test_weight", "silage_yield", "silage_moisture", "silage_starch", "silage_protein"),
@@ -80,11 +81,13 @@ def ability_table(conn: sqlite3.Connection, family: str, basis: str) -> pd.DataF
     """Lines by the yield they bring to their hybrids, best first, with the other main traits beside it."""
     picks = ", ".join("max(CASE WHEN a.trait = '{0}' THEN a.value END) AS {0}".format(t) for t in SHOWN)
     df = pd.read_sql_query(
-        "SELECT i.display_name AS line, i.slug, i.pool, i.maturity_rm, {}, "
+        "SELECT i.display_name AS line, i.slug, i.pool, {}, {}, "
         "max(CASE WHEN a.trait = 'yield' THEN a.error END) AS error, max(CASE WHEN a.trait = 'yield' THEN a.hybrids END) AS hybrids, "
         "max(CASE WHEN a.trait = 'yield' THEN a.above END) AS place, i.protection_status "
         "FROM line_ability a JOIN inbreds i ON i.id = a.inbred_id WHERE a.family = ? AND a.basis = ? "
-        "GROUP BY a.inbred_id HAVING place IS NOT NULL ORDER BY yield DESC".format(picks), conn, params=(family, basis))
+        "GROUP BY a.inbred_id HAVING place IS NOT NULL ORDER BY yield DESC".format(", ".join("i." + c for c in COLUMNS), picks), conn, params=(family, basis))
+    maturity = [best(line) for line in df[list(COLUMNS)].to_dict("records")]
+    df["rm"], df["rm_from"] = [value for value, _ in maturity], [basis for _, basis in maturity]
     numbers = [*SHOWN, "error"]
     df[numbers] = df[numbers].astype(float).round(1)
     return df

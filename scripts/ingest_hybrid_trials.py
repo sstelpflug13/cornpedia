@@ -22,9 +22,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cornpedia.combining_ability import Seen, abilities, beside_like_lines  # noqa: E402
 from cornpedia.config import DB_PATH, ROOT  # noqa: E402
+from cornpedia.ingest import maturity  # noqa: E402
 from cornpedia.ingest.build import compute_status_and_metrics  # noqa: E402
 from cornpedia.ingest.same_trials import is_unnamed, line_in, name_hybrids  # noqa: E402
 from cornpedia.ingest.trial_rows import FIELDS, TRAITS, family  # noqa: E402
+from cornpedia.maturity import COLUMNS, best  # noqa: E402
 
 CURATED = ROOT / "data" / "curated"
 # Limagrain's long trait-version names are misread too often to say which rows are one hybrid; the others print too few.
@@ -154,7 +156,8 @@ def from_print(rows: Iterable[dict]) -> List[tuple]:
 
 
 def load_abilities(conn: sqlite3.Connection, found: Sequence[tuple]) -> int:
-    line = {n: (i, rm, pool) for i, n, rm, pool in conn.execute("SELECT id, display_name, maturity_rm, pool FROM inbreds")}
+    line = {r["display_name"]: (r["id"], best(r)[0], r["pool"]) for r in map(dict, conn.execute(
+        "SELECT id, display_name, pool, {} FROM inbreds".format(", ".join(COLUMNS))))}
     year = {i: int(y) for i, y in conn.execute(
         "SELECT inbred_id, min(substr(coalesce(issue_date, application_date), 1, 4)) FROM protection "
         "WHERE coalesce(issue_date, application_date) != '' GROUP BY 1") if y and y.isdigit()}
@@ -181,6 +184,7 @@ def load_abilities(conn: sqlite3.Connection, found: Sequence[tuple]) -> int:
 def load(conn: sqlite3.Connection, rows: Iterable[dict], printed: Iterable[dict] = (), pairs: Iterable[dict] = ()) -> str:
     _tables(conn)
     kept = load_trials(conn, rows)
+    maturity.load(conn)  # a hybrid whose parents are now known tells something of their maturity
     n = load_abilities(conn, from_print(printed) + from_trials(kept, parents_of(conn), pairs))
     conn.execute("CREATE INDEX idx_trials_hybrid ON hybrid_trials(hybrid)")
     conn.execute("CREATE INDEX idx_trials_patent ON hybrid_trials(patent)")

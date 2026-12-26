@@ -31,13 +31,15 @@ def database(lines):
     conn.row_factory = sqlite3.Row
     conn.executescript(
         "CREATE TABLE hybrids (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, patent_no TEXT, origin TEXT, assignee TEXT, "
-        "female_id INTEGER, male_id INTEGER, female_name TEXT, male_name TEXT, pedigree_raw TEXT);"
+        "female_id INTEGER, male_id INTEGER, female_name TEXT, male_name TEXT, pedigree_raw TEXT, maturity_raw TEXT);"
         "CREATE TABLE hybrid_links (inbred_id INTEGER, hybrid_id INTEGER, other_parent_id INTEGER);"
         "CREATE TABLE hybrid_parents_found (hybrid TEXT, line TEXT);"
         "CREATE TABLE protection (number TEXT, inbred_id INTEGER, kind TEXT, assignee TEXT, issue_date TEXT, application_date TEXT);"
         "CREATE TABLE inbreds (id INTEGER PRIMARY KEY, display_name TEXT, slug TEXT, germplasm_origin TEXT, pool TEXT, "
-        "maturity_rm REAL, protection_status TEXT);")
-    conn.executemany("INSERT INTO inbreds VALUES (?, ?, lower(?), 'Monsanto', ?, ?, 'on-patent')",
+        "maturity_rm REAL, protection_status TEXT DEFAULT 'on-patent', maturity_raw TEXT, maturity_basis TEXT DEFAULT 'number', "
+        "maturity_est REAL, maturity_est_from TEXT, maturity_est_n INTEGER, maturity_est_low REAL, maturity_est_high REAL, "
+        "female_parent_id INTEGER, male_parent_id INTEGER, is_stub INTEGER DEFAULT 0);")
+    conn.executemany("INSERT INTO inbreds (id, display_name, slug, germplasm_origin, pool, maturity_rm) VALUES (?, ?, lower(?), 'Monsanto', ?, ?)",
                      [(i, name, name, pool, rm) for i, (name, pool, rm) in enumerate(lines, 1)])
     return conn
 
@@ -49,7 +51,7 @@ def test_lines_are_ranked_by_what_they_bring_to_their_hybrids():
     crosses = [(f, m) for f in females for m in males] + [("CV99", "I1"), ("CV99", "I2")]
     for n, (f, m) in enumerate(crosses):
         name = "CH{}".format(100000 + n)
-        conn.execute("INSERT INTO hybrids VALUES (?, ?, lower(?), ?, 'Monsanto', '', NULL, NULL, ?, ?, ?)", (n, name, name, str(n), f, m, f + " / " + m))
+        conn.execute("INSERT INTO hybrids VALUES (?, ?, lower(?), ?, 'Monsanto', '', NULL, NULL, ?, ?, ?, NULL)", (n, name, name, str(n), f, m, f + " / " + m))
         gain = {"CV3": 12}.get(f, 0) + {"I4": -12}.get(m, 0) + n % 3
         rows += from_hybrid_patent(str(n), name, "Bayer", [trial("a", "x", True, 200 + gain), trial("a", "DKC61-72", False, 200)])
     load(conn, [{f: str(r.get(f, "")) for f in FIELDS} for r in rows])
@@ -65,7 +67,7 @@ def test_lines_are_ranked_by_what_they_bring_to_their_hybrids():
 
 def test_parents_told_from_trials_replace_the_patents_codes():
     conn = database([("PH6WA", "SS", 109), ("PH8CW", "NSS", 108), ("GE568038", None, None), ("GE616490", None, None)])
-    conn.execute("INSERT INTO hybrids VALUES (7, '34D71', '34d71', '3', 'Pioneer', '', 3, 4, 'GE568038', 'GE616490', 'GE568038 / GE616490')")
+    conn.execute("INSERT INTO hybrids VALUES (7, '34D71', '34d71', '3', 'Pioneer', '', 3, 4, 'GE568038', 'GE616490', 'GE568038 / GE616490', '108')")
     conn.executemany("INSERT INTO hybrid_links VALUES (?, 7, ?)", [(3, 4), (4, 3)])
     for _ in range(2):  # running it again changes nothing
         conn.execute("DELETE FROM hybrid_parents_found")

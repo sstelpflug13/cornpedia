@@ -44,12 +44,12 @@ Verification checklist for a given line:
 
 | Shown as | Source | Lines ranked for yield |
 |---|---|---|
-| Pioneer's breeding values | "BLUP" tables Pioneer printed, patents 2012 to 2020 | 498 |
-| Pioneer's combining ability reports | How the line's hybrids did in percent of the trial mean, patents 2005 to 2014 | 240 |
-| Worked out from trials | Our estimate from every printed comparison | Bayer 260, Pioneer 287 |
+| Pioneer's breeding values | "BLUP" tables Pioneer printed, patents 2012 to 2020 | 502 |
+| Pioneer's combining ability reports | How the line's hybrids did in percent of the trial mean, patents 2005 to 2014 | 280 |
+| Worked out from trials | Our estimate from every printed comparison | Bayer 280, Pioneer 345 |
 
 - **Worked out from trials** (`cornpedia/combining_ability.py`): a hybrid is the sum of its two parents and a rest of its own. Only differences inside one printed comparison count. A parent the patent does not name is treated as an unknown draw. Only lines connected through shared hybrids and checks are used. A line is ranked with two hybrids or more, or for yield with a table over several testers.
-- **Beside like lines**: each value is what is left after maturity, year and pool are taken out by regression within the company. A line with no maturity on file therefore gets no value.
+- **Beside like lines**: each value is what is left after maturity, year and pool are taken out by regression within the company. Lines at either end of the maturity range are held against the nearest maturity with enough lines. The maturity may be an estimate (see [Relative maturity](#relative-maturity-erm)); a line with none gets no value.
 - **Companies stay apart**: Pioneer and Bayer (DeKalb, Monsanto, Holden and Asgrow) share no check hybrid in these patents.
 
 **Naming both parents** (`cornpedia/ingest/same_trials.py`). Older Pioneer inbred patents test "hybrid containing PH123" and do not name the other parent. Pioneer printed the same trial in several patents, so equal means trait after trait, for the hybrid and its check, show that "hybrid with PH8CW", "hybrid with PH6WA" and 34D71 are one hybrid: PH6WA × PH8CW. Of 1,261 such trial rows, 701 remain unnamed. 76 hybrids sold under a name got one or both parents this way; no patent states these parents, so the hybrid's page says how they were found. Two hybrids whose patents do name the parents agreed.
@@ -73,6 +73,7 @@ python scripts/read_hybrid_patents.py LIST FOLDER      # hours: downloads and re
 python scripts/read_hybrid_trials.py --hybrids FOLDER --inbreds FOLDER [FOLDER ...]
 python scripts/read_combining_ability.py FOLDER [FOLDER ...]   # Pioneer's printed GCA tables
 python scripts/ingest_hybrid_trials.py                 # a minute: tables, parents and combining ability; run again when maturities change
+                                                       # (it also renews the estimated maturities)
 ```
 
 ## Expanding coverage
@@ -96,3 +97,15 @@ Drop newer AMS monthly XLSX into `data/public/` and re-run the field-corn filter
 - Days and heat units are ranked only when counted from emergence. `scripts/check_day_counts.py` works out which certificates counted from planting.
 - A patent and a certificate are never averaged. One value is ranked, and the line's page shows the other where they differ by more than 1%, marked "Far apart" past half the usual range (4 points for ratings).
 - Patents on several lines: `scripts/read_many_line_patents.py FOLDER --write` gives each line only the table headed with its name. A table reprinted in several patents counts once.
+
+## Relative maturity (ERM)
+
+`maturity_rm` holds printed values only, and `maturity_basis` says what kind: a number, the middle of a printed range (up to 15 days wide), or a word such as MEDIUM LATE, for which a usual value stands in. `data/curated/line_maturity.csv` lists 171 figures read from patents and certificates that the first reading missed. Where a Syngenta patent prints both the line's own days and a hybrid RM, the hybrid RM is used.
+
+A line not given a number has an estimate in `maturity_est`, kept apart and labelled on every page: the average of its hybrids, which is shown ahead of a printed range or word. A line with neither a range nor hybrids takes the average of its two parents. Checked against lines with a printed number, one hybrid lands within 3 days for 78% (551 lines), six or more for 84% (216), and both parents for 69% (751). The hybrid figures may flatter, because some printed numbers may themselves come from hybrids. Trends, family comparisons and pair scores use printed values only. Load: `python scripts/ingest_maturity.py`, after anything that adds hybrids or parents.
+
+## Patent end dates
+
+`cornpedia/ingest/patent_terms.py` holds the rule and `data/curated/patent_terms.csv` the USPTO's added days and disclaimer dates; `python scripts/ingest_uspto_dates.py` applies both. Against Google Patents on 2026-12-26, 45 later patents on a line and 15 others were read; two, US 8,884,126 and US 6,222,104, print an earlier date than the rule gives, and the printed date is used.
+
+Limits: a line with one patent on file may still continue an application that is not on file, so its true end could be earlier. Patents of 2026 are not in the USPTO table yet, so any added days are missing.

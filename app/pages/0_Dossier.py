@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import cached_families, cached_measured, cached_pool_mix, cached_trait_layers, require_conn
+from cornpedia import maturity
 from cornpedia.grin import accession
 from cornpedia.queries import (
     children_of,
@@ -27,6 +28,7 @@ from cornpedia.queries import (
     protection_for,
     traits_for,
 )
+from cornpedia.viz import colours
 from cornpedia.viz.families import parents_html, passes_on_html, similar_html
 from cornpedia.viz.family_tree import (
     GROUP_KEY,
@@ -94,6 +96,8 @@ elif rec.get("pool") in ("SS", "NSS"):
 if rec.get("g2f_typed"):
     badges.append(theme.badge("g2f"))
 origin = " · ".join(html.escape(str(v)) for v in (rec.get("germplasm_origin"), rec.get("pedigree_raw")) if v)
+if rec.get("germplasm_origin"):
+    origin = theme.company_dot(rec["germplasm_origin"]) + origin
 seed = accession(rec["display_name"])
 head, photo = st.columns([4, 1], vertical_alignment="center") if seed else (st.container(), None)
 head.markdown(
@@ -118,7 +122,9 @@ c.metric(
         rec["n_commercial_hybrids"],
         help="{} of these hybrids carry a utility patent. G2F testers excluded.".format(rec.get("n_patented_hybrids") or 0),
     )
-d.metric("Relative maturity", "{:g}".format(rec["maturity_rm"]) if rec.get("maturity_rm") else "—")
+d.metric("Relative maturity", maturity.short(rec), help=maturity.explain(rec))
+if maturity.approximate(rec):
+    d.caption(maturity.best(rec)[1])
 mix = cached_pool_mix().makeup(rec["id"])
 if mix and mix.unknown < 0.995:
     e.metric(
@@ -252,9 +258,13 @@ elif panel == "Hybrids and GCA":
     if not hy.empty and hy["partner"].notna().any():
         top_p = hy["partner"].value_counts().head(12).reset_index()
         top_p.columns = ["partner", "n"]
-        fig = px.bar(top_p, x="n", y="partner", orientation="h", title="Most frequent other parents",
-                     color_discrete_sequence=[theme.GOLD])
-        fig.update_layout(height=360, yaxis=dict(title="", categoryorder="total ascending"), xaxis_title="hybrids")
+        side = dict(conn.execute("SELECT display_name, pool FROM inbreds WHERE pool IN ('SS', 'NSS')").fetchall())
+        names = {"SS": "Stiff Stalk", "NSS": "Non-Stiff Stalk"}
+        top_p["side"] = [names.get(side.get(p), "Not placed") for p in top_p["partner"]]
+        fig = px.bar(top_p, x="n", y="partner", orientation="h", title="Most frequent other parents", color="side",
+                     color_discrete_map={"Stiff Stalk": colours.SS, "Non-Stiff Stalk": colours.NSS,
+                                         "Not placed": colours.UNPLACED})
+        fig.update_layout(height=360, legend_title="", yaxis=dict(title="", categoryorder="total ascending"), xaxis_title="hybrids")
         theme.chart(fig)
     st.download_button("Export hybrids CSV", hy.to_csv(index=False), "{}_hybrids.csv".format(rec["slug"]))
 
@@ -313,7 +323,7 @@ elif panel == "G2F trials":
         plots = g2f_plots_for(conn, rec["id"])
         if not plots.empty and plots["yield_bu"].notna().any():
             fig = px.box(plots.dropna(subset=["yield_bu"]), x="year", y="yield_bu",
-                         title="G2F grain yield by year", color_discrete_sequence=[theme.GOLD])
+                         title="G2F grain yield by year", color_discrete_sequence=[colours.POOL_COLOUR.get(rec.get("pool"), colours.UNPLACED)])
             fig.update_layout(height=340)
             theme.chart(fig)
         theme.table(plots, height=360)

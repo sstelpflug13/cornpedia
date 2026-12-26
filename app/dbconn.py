@@ -108,10 +108,11 @@ def cached_families():
 @st.cache_resource(show_spinner=False)
 def cached_trait_layers():
     """The traits the map can be coloured by, for colouring a family tree the same way."""
+    from cornpedia.maturity import COLUMNS
     from cornpedia.viz.galaxy import trait_layers
 
     lines = {
-        r["id"]: {"maturity_rm": r["maturity_rm"]}
-        for r in get_conn().execute("SELECT id, maturity_rm FROM inbreds")
+        r["id"]: dict(r)
+        for r in get_conn().execute("SELECT id, {} FROM inbreds".format(", ".join(COLUMNS)))
     }
     return [t for t in trait_layers(lines, cached_measured()) if not t["key"].startswith("h_")]

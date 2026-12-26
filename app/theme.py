@@ -3,31 +3,32 @@
 from __future__ import annotations
 
 import html
-from collections import Counter
 from pathlib import Path
 
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
+from cornpedia.viz import colours
 from cornpedia.viz.brand import logo_img
 
 STATIC = Path(__file__).resolve().parent / "static"
 FAVICON_PATH = STATIC / "favicon.png"
 
-# The home page's colours: gold Stiff Stalk, red Iodent, blue Lancaster and other Non-Stiff Stalk.
-GOLD, RED, BLUE, GREY = "#e0a51c", "#ec6486", "#5b9ee6", "#968d82"
-SERIES = [GOLD, BLUE, RED, "#7fc08a"]
+# Group and company colours live in ``cornpedia/viz/colours.py``. Gold is the site's own accent, for charts
+# that show neither; pink and blue are kept for Stiff Stalk and Non-Stiff Stalk.
+GOLD = "#e0a51c"
+SERIES = [GOLD, "#7fc08a", "#b79cf2", "#f08a5d"]
 INK, SOFT, PANEL, LINE = "#f5efe3", "#b4aca0", "#0b0a0f", "#322e38"
 # Dark to bright in one hue, so "more" always reads as brighter on this background.
 SEQUENTIAL = [[0.0, "#1b1820"], [0.35, "#5c4413"], [0.7, "#b98517"], [1.0, "#ffd978"]]
 
-CSS = """
+CSS = colours.paint("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap');
 :root {
   --bg: #0b0a0f; --panel: #15131a; --raised: #211e28; --ink: #f5efe3; --soft: #b4aca0;
-  --line: #322e38; --edge: #57505f; --gold: #e0a51c; --red: #ec6486; --blue: #5b9ee6;
+  --line: #322e38; --edge: #57505f; --gold: #e0a51c; --ss: @SS@; --iodent: @IODENT@; --nss: @NSS@; --focus: #5b9ee6;
 }
 html, body, .stApp, [data-testid="stAppViewContainer"] {
   background: var(--bg) !important; color: var(--ink);
@@ -52,7 +53,7 @@ p, li, label, .stMarkdown { font-size: 16px; line-height: 1.5; }
 }
 a, .stMarkdown a { color: var(--ink); text-underline-offset: 3px; }
 a:hover { color: var(--gold); }
-:focus-visible { outline: 3px solid var(--blue) !important; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus) !important; outline-offset: 2px; }
 hr { border: 0; border-top: 1px solid var(--line); }
 
 /* The same bar as on the home page */
@@ -91,15 +92,16 @@ hr { border: 0; border-top: 1px solid var(--line); }
   content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   margin-right: 7px; background: var(--dot, #968d82);
 }
-.badge-SS { --dot: var(--gold); }
-.badge-NSS { --dot: var(--blue); }
-.badge-Iodent { --dot: var(--red); }
+.badge-SS { --dot: var(--ss); }
+.badge-NSS { --dot: var(--nss); }
+.badge-Iodent { --dot: var(--iodent); }
 .badge-on-patent, .badge-on-pvp { --dot: #f08a5d; }
 .badge-pending-pvp { --dot: #b79cf2; }
 .badge-off-patent, .badge-ex-pvp, .badge-never-protected { --dot: #7fc08a; }
 .badge-no-record { border-style: dashed; }
 .badge-g2f::before, .badge-low::before, .badge-medium::before, .badge-high::before { display: none; }
 .muted { color: var(--soft); font-size: 15px; }
+.co-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
 
 .ft-wrap { overflow: auto; margin: 2px 0 14px; max-height: 82vh; min-height: 520px;
   border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
@@ -114,9 +116,9 @@ a.ft-picked { border-color: var(--ink); }
 .ft-hy .ft-name { display: block; font-weight: 600; font-size: 16px; }
 .ft-hy .ft-name::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
   margin-right: 8px; background: #968d82; }
-.ft-hy.ft-ss .ft-name::before { background: var(--gold); }
-.ft-hy.ft-nss .ft-name::before { background: var(--blue); }
-.ft-hy.ft-iodent .ft-name::before { background: var(--red); }
+.ft-hy.ft-ss .ft-name::before { background: var(--ss); }
+.ft-hy.ft-nss .ft-name::before { background: var(--nss); }
+.ft-hy.ft-iodent .ft-name::before { background: var(--iodent); }
 .ft-meta { font-size: 14px; color: var(--soft); }
 .ft-partners { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px;
   margin: 6px 0 16px; }
@@ -155,7 +157,7 @@ table.cmp-small b { font-weight: 600; }
 .rel-card b { font-weight: 500; }
 .rel-card b::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
   margin-right: 7px; background: var(--g); }
-.rel-card.ft-ss { --g: var(--gold); } .rel-card.ft-nss { --g: var(--blue); } .rel-card.ft-iodent { --g: var(--red); }
+.rel-card.ft-ss { --g: var(--ss); } .rel-card.ft-nss { --g: var(--nss); } .rel-card.ft-iodent { --g: var(--iodent); }
 .rel-key { border: 2px solid var(--g); padding: 11px 18px; text-align: center; }
 .rel-key b { font: 400 21px "Young Serif", Georgia, serif; font-variant-numeric: lining-nums; }
 .rel-key span { display: block; color: var(--soft); font-size: 14px; }
@@ -222,7 +224,7 @@ span[data-tag], span[data-tag] *, span[data-baseweb="tag"], span[data-baseweb="t
   div[data-testid="stMetricValue"], div[data-testid="stMetricValue"] * { font-size: 27px !important; }
 }
 </style>
-"""
+""")
 
 
 def apply(page_title: str = "Cornpedia") -> None:
@@ -530,12 +532,6 @@ def badge(status: str) -> str:
     )
 
 
-_SHADES = {
-    "SS": ("#e0a800", "#9a6b00", "#f4cf57", "#c77f1a", "#7a5412", "#ffe08a"),
-    "Iodent": ("#d9436b", "#f2a0b3", "#9c2a4f", "#f7c3cf"),
-    "NSS": ("#3f86d0", "#9cc6ee", "#2a5f9e", "#6fa3b5", "#c3dcf3", "#5673c0"),
-    "": ("#6b8f4e", "#a4bf7f", "#4c6b39", "#c2d3a6"),
-}
 _IODENT = {"PHG29", "PHP02", "PH207", "207", "I205"}
 
 
@@ -558,6 +554,12 @@ def admixture_chip(pool, admixture, ss_frac=None, nss_frac=None) -> str:
     )
 
 
+def company_dot(origin) -> str:
+    """A dot in the parent company's colour, to go before the company's name."""
+    return '<i class="co-dot" style="background:{}" title="{}"></i>'.format(
+        colours.company_colour(origin), html.escape(colours.parent_company(origin), quote=True))
+
+
 def founder_bar(shares, residual_label: str = "Unknown") -> str:
     """Stacked founder-blood bar. shares: iterable of {founder, contribution, pool?}."""
     rows = []
@@ -577,11 +579,8 @@ def founder_bar(shares, residual_label: str = "Unknown") -> str:
     residual = max(0.0, 1.0 - total)
     segs = []
     legs = []
-    used = Counter()
-    for name, val, pool in rows:
-        family = "Iodent" if name in _IODENT else pool if pool in _SHADES else ""
-        color = _SHADES[family][used[family] % len(_SHADES[family])]
-        used[family] += 1
+    families = ["Iodent" if name in _IODENT else pool if pool in ("SS", "NSS") else "" for name, _, pool in rows]
+    for (name, val, _), color in zip(rows, colours.line_colours(families)):
         pct = 100.0 * val
         segs.append(
             '<div class="seg" style="width:{:.2f}%;background:{}" title="{} {:.1%}"></div>'.format(

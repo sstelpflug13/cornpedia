@@ -16,11 +16,12 @@ from app import theme
 from app.dbconn import cached_measured, get_conn, require_conn
 from cornpedia.analysis.measured import DISEASE
 from cornpedia.analysis.trends import MATURITY, MIN_LINES, OWNERS, TRAITS, UNPLACED, decade_means, trackable, trait_lines
+from cornpedia.viz import colours
 
 theme.apply("Trait trends · Cornpedia")
 require_conn()
 FIRST = 1990  # few lines filed earlier have measurements
-POOLS = (("SS", "Stiff Stalk", theme.GOLD, "triangle-up", -1.3), ("NSS", "Non-Stiff Stalk", theme.BLUE, "triangle-down", 1.3))
+POOLS = (("SS", "Stiff Stalk", colours.SS, "triangle-up", -1.3), ("NSS", "Non-Stiff Stalk", colours.NSS, "triangle-down", 1.3))
 
 
 @st.cache_data(ttl=3600, show_spinner=False)

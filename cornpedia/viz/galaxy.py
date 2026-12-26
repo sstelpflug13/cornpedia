@@ -19,12 +19,14 @@ from typing import Dict, List, Tuple
 
 from cornpedia.analysis.measured import DISEASE, GROUPS as TRAIT_GROUPS, HYBRID, Measured
 from cornpedia.analysis.stories import stories
+from cornpedia.maturity import COLUMNS, approximate, best, short
 from cornpedia.names import company_fold
 from cornpedia.viz.brand import logo_img
+from cornpedia.viz.colours import COMPANY_COLOUR, paint, parent_company
 from cornpedia.viz.scale import RATING_STEPS, colour_steps, quantile
 
 TEMPLATE = Path(__file__).with_name("galaxy.html")
-GROUPS = {"BSSS": 0, "Iodent": 1, "Lancaster": 2, "LANC": 2}  # 3 is any other
+GROUPS = {"BSSS": 0, "Iodent": 1, "Lancaster": 2, "LANC": 2}  # 3 is other Non-Stiff Stalk, 4 not placed
 STATUSES = (
     "on-patent", "on-pvp", "pending-pvp", "off-patent", "ex-pvp", "never-protected", "no-record",
 )
@@ -38,8 +40,8 @@ FIRST_YEAR = 1960  # older lines sit in the middle
 
 def trait_layers(lines: Dict[int, dict], measured: Measured) -> List[dict]:
     """Everything the map can be coloured or filtered by, with each line's value."""
-    found = [("Whole line", "rm", "Relative maturity", "days",
-              {i: round(r["maturity_rm"]) for i, r in lines.items() if r["maturity_rm"]})]
+    found = [("Whole line", "rm", "Relative maturity, printed or estimated", "days",
+              {i: round(best(r)[0]) for i, r in lines.items() if best(r)[0]})]
     for place, tables in (("line", TRAIT_GROUPS), ("hybrid", (("Averages of its test hybrids", HYBRID),))):
         for title, table in tables:
             for code, trait in table.items():
@@ -204,11 +206,19 @@ def _hybrids(conn, lines, parents) -> List[tuple]:
     return found
 
 
+def _maturity(line: dict) -> str:
+    """The profile's text, such as "≈111 days, estimated from 36 hybrids"."""
+    value, basis = best(line)
+    if value is None:
+        return ""
+    return "{} days{}".format(short(line), ", {}{}".format(basis[0].lower(), basis[1:]) if approximate(line) else "")
+
+
 def galaxy_data(conn: sqlite3.Connection) -> dict:
     keys = (
         "id", "display_name", "slug", "pool", "heterotic_primary", "germplasm_origin",
-        "pedigree_raw", "maturity_rm", "protection_status", "is_stub", "n_patented_progeny",
-        "n_patented_descendants", "n_commercial_hybrids", "n_patented_hybrids", "g2f_context",
+        "pedigree_raw", "protection_status", "is_stub", "n_patented_progeny",
+        "n_patented_descendants", "n_commercial_hybrids", "n_patented_hybrids", "g2f_context", *COLUMNS,
     )
     lines = {r[0]: dict(zip(keys, r)) for r in conn.execute(
         "SELECT {} FROM inbreds WHERE crop_type='field_corn' ORDER BY id".format(", ".join(keys))
@@ -243,7 +253,7 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
         return {"SS": 0, "NSS": 1}.get(lines[i]["pool"], 2)
 
     def group(i):
-        return (0, GROUPS.get(lines[i]["heterotic_primary"], 3) or 3, 3)[side(i)]
+        return (0, GROUPS.get(lines[i]["heterotic_primary"], 3) or 3, 4)[side(i)]
 
     def weight(i):
         return lines[i]["n_patented_descendants"] or 0
@@ -281,6 +291,7 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
     for layer in layers:
         layer["values"] = {index[i]: v for i, v in layer["values"].items()}
     companies: Dict[str, int] = {}
+    houses = list(COMPANY_COLOUR)
     rows = []
     for i in order:
         r = lines[i]
@@ -289,7 +300,7 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
         rows.append([
             r["display_name"], side(i), group(i), company, filed.get(i, 0), status,
             r["n_patented_progeny"] or 0, weight(i), r["n_commercial_hybrids"] or 0,
-            r["n_patented_hybrids"] or 0, round(r["maturity_rm"] or 0),
+            r["n_patented_hybrids"] or 0, _maturity(r),
             (r["pedigree_raw"] or "")[:160], *at.get(i, (None, None)), r["slug"],
         ])
     across, sides = Counter(), Counter()
@@ -311,9 +322,13 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
         "rings": rings,
         "x": [[a, b, n] for (a, b), n in across.items()],
         "f": [[lines[f]["display_name"],
-               GROUPS.get(lines[f]["heterotic_primary"], 0 if lines[f]["pool"] == "SS" else 3)] for f in founders],
+               {"SS": 0, "NSS": GROUPS.get(lines[f]["heterotic_primary"], 3) or 3}.get(lines[f]["pool"], 4)] for f in founders],
         "s": {index[i]: [[founders[f], x] for f, x in v] for i, v in shares.items()},
         "c": list(companies),
+        # each line's parent company, drawn like a trait layer but with names in place of steps
+        "co": {"key": "company", "name": "Parent company", "unit": "", "names": houses,
+               "colors": list(COMPANY_COLOUR.values()),
+               "values": [houses.index(parent_company(lines[i]["germplasm_origin"])) for i in order]},
         "p": {index[i]: v for i, v in records.items() if i in index},
         "tr": scale,
         "layers": layers,
@@ -328,5 +343,5 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
 def galaxy_html(data: dict) -> str:
     """The page with its data inside, so that it needs no second request."""
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-    page = TEMPLATE.read_text(encoding="utf-8").replace("<!--logo-->", logo_img(), 1)
+    page = paint(TEMPLATE.read_text(encoding="utf-8")).replace("<!--logo-->", logo_img(), 1)
     return page.replace("<script>", "<script>window.GALAXY=" + payload + "</script>\n<script>", 1)

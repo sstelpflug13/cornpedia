@@ -39,7 +39,13 @@ CREATE TABLE IF NOT EXISTS inbreds (
     female_parent_id INTEGER REFERENCES inbreds(id),
     male_parent_id INTEGER REFERENCES inbreds(id),
     maturity_raw TEXT,
-    maturity_rm REAL,
+    maturity_rm REAL,              -- printed values only
+    maturity_basis TEXT,           -- number, range (its middle) or word (a stand-in)
+    maturity_est REAL,             -- worked out from hybrids or parents, never printed
+    maturity_est_from TEXT,        -- hybrids or parents
+    maturity_est_n INTEGER,
+    maturity_est_low REAL,
+    maturity_est_high REAL,
     usage TEXT,
     protection_status TEXT NOT NULL DEFAULT 'no-record',
     patent_status TEXT,

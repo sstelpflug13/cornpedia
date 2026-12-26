@@ -19,12 +19,12 @@ svg{display:block}text{fill:var(--soft);font:14px Figtree,sans-serif}
 #pick span{color:var(--soft)}#pick b{font-weight:600;color:var(--ink)}#pick a{margin-left:auto;color:#17141c;background:#f0c23c;border-radius:99px;padding:8px 18px;text-decoration:none;font-weight:600}
 </style>
 <div class="top"><button id="near" aria-pressed="true">Month by month</button><button id="all" aria-pressed="false">All years</button>
-<div class="key"><span><i style="background:#e0a51c"></i>Stiff Stalk, above the line</span><span><i style="background:#ec6486"></i>Iodent</span><span><i style="background:#5b9ee6"></i>Other Non-Stiff Stalk</span><span><i style="background:#968d82"></i>Not placed</span><span>Bigger dot, more patented progeny</span></div></div>
+<div class="key"><span><i style="background:@SS@"></i>Stiff Stalk, above the line</span><span><i style="background:@IODENT@"></i>Iodent</span><span><i style="background:@NSS@"></i>Other Non-Stiff Stalk</span><span><i style="background:@UNPLACED@"></i>Not placed</span><span>Bigger dot, more patented progeny</span></div></div>
 <div id="pick" aria-live="polite"></div>
 <div id="scroll"><svg id="s" role="group" aria-label="Lines by the month their last protection ends"></svg></div>
 <script>window.FREE=/*DATA*/null;</script>
 <script>
-const D=window.FREE,C=["#e0a51c","#ec6486","#5b9ee6","#968d82"],NS="http://www.w3.org/2000/svg";
+const D=window.FREE,C=["@SS@","@IODENT@","@NSS@","@UNPLACED@"],NS="http://www.w3.org/2000/svg";
 const s=document.getElementById("s"),box=document.getElementById("scroll"),pick=document.getElementById("pick");
 const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const [ty,tm,td]=D.today.split("-").map(Number);let near=true,chosen=null;

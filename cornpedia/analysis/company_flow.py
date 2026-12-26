@@ -11,17 +11,14 @@ import re
 from collections import defaultdict
 from typing import Dict, List
 
+from cornpedia.analysis.trends import owner
 from cornpedia.hybrid_origins import HybridOrigins, hybrid_code, pedigree_sources
 
 OWN = "Its own older lines"
 UNKNOWN = "Not recorded"
 PUBLIC = "Public"
 OTHER = "Other companies"
-MAIN = (
-    "Pioneer", "DeKalb", "Monsanto", "Syngenta", "Holden", "Mycogen", "Limagrain",
-    "Garst", "Golden Harvest", "Asgrow",
-)
-_SAME = {"Monsanto / Bayer": "Monsanto", "Mycogen / Agrigenetics": "Mycogen"}
+MAIN = ("Pioneer", "Bayer", "Syngenta", "Mycogen", "Limagrain", "KWS")
 _PUBLIC = re.compile(
     r"univ|\bstate\b|ndsu|usda|\baes\b|ag ?alumni|canada-|france-|rural development|public|purdue"
     r"|^(ohio|iowa|minnesota|mississippi|tennessee|virginia)$", re.I
@@ -31,9 +28,9 @@ _PUBLIC_LINE = re.compile(r"^(A|B|C|CI|CM|H|Mo|MS|N|NC|ND|Oh|Os|Pa|R|T|Va|W|WF)\
 # Code prefixes that belong to one company, for parents the catalog holds without an owner.
 _PREFIX = (
     (re.compile(r"^PH[A-Z0-9]{2,5}$"), "Pioneer"),
-    (re.compile(r"^LHE?\d{2,3}[A-Z]{0,2}$"), "Holden"),
+    (re.compile(r"^LHE?\d{2,3}[A-Z]{0,2}$"), "Bayer"),
     (re.compile(r"^NP\d{3,4}$"), "Syngenta"),
-    (re.compile(r"^DK\d{3}$"), "DeKalb"),
+    (re.compile(r"^DK\d{3}$"), "Bayer"),
 )
 
 
@@ -44,11 +41,12 @@ def owner_of_name(name: str) -> str:
 
 
 def company(firm) -> str:
+    """The parent company, so that a line moving from DeKalb to Monsanto has not left Bayer."""
     if not firm:
         return UNKNOWN
-    firm = _SAME.get(firm, firm)
-    if firm in MAIN:
-        return firm
+    parent = owner(firm)
+    if parent in MAIN:
+        return parent
     return PUBLIC if _PUBLIC.search(firm) else OTHER
 
 
