@@ -200,10 +200,12 @@ function restore(){let q;try{q=new URLSearchParams(parent.location.search)}catch
  by=layer(q.get('color'))||null;$('by').value=by?.key||'';free=q.get('free')=='1';
  for(const v of q.getAll('trait')){const[k,lo,hi]=v.split(':'),t=layer(k),num=s=>s&&isFinite(s)?s:'';if(!t)continue;const r=rows.find(r=>r.t==t);if(r){r.lo=num(lo);r.hi=num(hi)}else rows.push({t,lo:num(lo),hi:num(hi)})}
  if(active())form();const[s,p]=(q.get('story')||'').split('.').map(Number);if(D.st[s-1])tell(s-1,D.st[s-1][1][p-1]?p-1:0);const i=N.findIndex(n=>n[14]&&n[14]==q.get('line'));if(i>=0)pick(i);ready=true}
-let hi=0,Q=[];const show=()=>{$('hits').hidden=!Q.length;$('hits').innerHTML=Q.map((i,k)=>`<li data-h="${k}" aria-selected="${k==hi}">${typeof i=='number'?esc(N[i][0])+`<span>${esc([N[i][2]<3?GN[N[i][2]]:'',N[i][4]||''].filter(Boolean).join(', '))}</span>`:esc(i[0])+`<span>${esc(i[1]?'hybrid, sold as '+i[1]:'hybrid'+(i[3]?' '+i[3]:''))}</span>`}</li>`).join('')};
+// The other name that matches what was typed, where the line's own name does not.
+const also=i=>{const q=$('q').value.trim().toUpperCase(),a=(D.a[i]||[]).find(s=>s.toUpperCase().includes(q));return a&&!N[i][0].toUpperCase().includes(q)?'also called '+a:''};
+let hi=0,Q=[];const show=()=>{$('hits').hidden=!Q.length;$('hits').innerHTML=Q.map((i,k)=>`<li data-h="${k}" aria-selected="${k==hi}">${typeof i=='number'?esc(N[i][0])+`<span>${esc([N[i][2]<3?GN[N[i][2]]:'',N[i][4]||'',also(i)].filter(Boolean).join(', '))}</span>`:esc(i[0])+`<span>${esc(i[1]?'hybrid, sold as '+i[1]:'hybrid'+(i[3]?' '+i[3]:''))}</span>`}</li>`).join('')};
 // A line opens here on the map. A hybrid, found by its own or its product name, opens on its page.
 $('q').oninput=()=>{if(!D)return;const q=$('q').value.trim().toUpperCase();hi=0;const fit=names=>Math.max(...names.map(s=>{s=s.toUpperCase();return s==q?3:s.startsWith(q)?2:s.includes(q)?1:0}));
- Q=q?[...N.map((n,i)=>[fit([n[0]]),1,n[7],i]),...D.q.map(h=>[fit([h[0],...h[1].split(', ')]),0,0,h])].filter(a=>a[0]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]||b[2]-a[2]).slice(0,8).map(a=>a[3]):[];show()};
+ Q=q?[...N.map((n,i)=>[fit([n[0],...D.a[i]||[]]),1,n[7],i]),...D.q.map(h=>[fit([h[0],...h[1].split(', ')]),0,0,h])].filter(a=>a[0]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]||b[2]-a[2]).slice(0,8).map(a=>a[3]):[];show()};
 const take=i=>{Q=[];show();$('q').value='';$('q').blur();typeof i=='number'?pick(i):go('/Hybrid?hybrid='+encodeURIComponent(i[2]))};
 $('q').onkeydown=e=>{if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();hi=(hi+(e.key=='ArrowDown'?1:-1)+Q.length)%(Q.length||1);show()}else if(e.key=='Enter'&&Q.length)take(Q[hi]);else if(e.key=='Escape'){Q=[];show()}};
 $('hits').onpointerdown=e=>{const l=e.target.closest('li');if(l){e.preventDefault();take(Q[+l.dataset.h])}};$('q').onblur=()=>{Q=[];show()};

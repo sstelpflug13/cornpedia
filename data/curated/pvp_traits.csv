@@ -10593,48 +10593,6 @@ certificate,line,trait,value,basis,page
 200900273,CV951318,slb,6,score,8
 200900273,CV951318,tassel_branches,5.7,count,7
 200900273,CV951318,tassel_length,44.9,cm,7
-200900317,A7595,cob_diameter,27,mm,35
-200900317,A7595,days_to_pollen,76,from emergence,34
-200900317,A7595,days_to_silk,76,from emergence,34
-200900317,A7595,ear_diameter,40.9,mm,35
-200900317,A7595,ear_height,95.2,cm,34
-200900317,A7595,ear_length,17.6,cm,35
-200900317,A7595,ear_weight,193.4,gm,35
-200900317,A7595,gdu_pollen,1560,from emergence,34
-200900317,A7595,gdu_silk,1590,from emergence,34
-200900317,A7595,gls,7,score,36
-200900317,A7595,internode_length,22.5,cm,34
-200900317,A7595,kernel_rows,14,count,35
-200900317,A7595,kernel_thickness,4,mm,35
-200900317,A7595,kernel_weight_100,32.3,gm,35
-200900317,A7595,leaf_width,11,cm,34
-200900317,A7595,nlb,7,score,36
-200900317,A7595,plant_height,235,cm,34
-200900317,A7595,slb,7,score,36
-200900317,A7595,southern_rust,8,score,36
-200900317,A7595,tassel_branches,5,count,34
-200900317,A7595,tassel_length,44,cm,34
-200900317,a3PL-7-1,cob_diameter,27,mm,35
-200900317,a3PL-7-1,days_to_pollen,76,from emergence,34
-200900317,a3PL-7-1,days_to_silk,76,from emergence,34
-200900317,a3PL-7-1,ear_diameter,40.9,mm,35
-200900317,a3PL-7-1,ear_height,95.2,cm,34
-200900317,a3PL-7-1,ear_length,17.6,cm,35
-200900317,a3PL-7-1,ear_weight,193.4,gm,35
-200900317,a3PL-7-1,gdu_pollen,1560,from emergence,34
-200900317,a3PL-7-1,gdu_silk,1590,from emergence,34
-200900317,a3PL-7-1,gls,7,score,36
-200900317,a3PL-7-1,internode_length,22.5,cm,34
-200900317,a3PL-7-1,kernel_rows,14,count,35
-200900317,a3PL-7-1,kernel_thickness,4,mm,35
-200900317,a3PL-7-1,kernel_weight_100,32.3,gm,35
-200900317,a3PL-7-1,leaf_width,11,cm,34
-200900317,a3PL-7-1,nlb,7,score,36
-200900317,a3PL-7-1,plant_height,235,cm,34
-200900317,a3PL-7-1,slb,7,score,36
-200900317,a3PL-7-1,southern_rust,8,score,36
-200900317,a3PL-7-1,tassel_branches,5,count,34
-200900317,a3PL-7-1,tassel_length,44,cm,34
 200900355,PHF4P,common_rust,7,score,10
 200900355,PHF4P,days_to_pollen,57,from emergence,8
 200900355,PHF4P,diplodia,6,score,10
@@ -31406,26 +31364,26 @@ certificate,line,trait,value,basis,page
 202300226,1PRNC82,tassel_length,31.1,cm,13
 202300226,1PRNC82,tassel_peduncle_length,20.1,cm,13
 202300226,1PRNC82,tassel_spike_length,16.4,cm,13
-202300227,1PHSHT39,cob_diameter,28.6,mm,15
-202300227,1PHSHT39,days_to_pollen,67,from emergence,12
-202300227,1PHSHT39,days_to_silk,68,from emergence,12
-202300227,1PHSHT39,ear_diameter,43.3,mm,14
-202300227,1PHSHT39,ear_length,15.6,cm,14
-202300227,1PHSHT39,ear_weight,141.5,gm,14
-202300227,1PHSHT39,gdu_pollen,1409,from emergence,12
-202300227,1PHSHT39,gdu_silk,1431,from emergence,12
-202300227,1PHSHT39,internode_length,17.3,cm,12
-202300227,1PHSHT39,kernel_length,11.6,mm,15
-202300227,1PHSHT39,kernel_rows,15.3,count,14
-202300227,1PHSHT39,kernel_weight_100,27.1,gm,15
-202300227,1PHSHT39,kernels_per_row,26.6,count,14
-202300227,1PHSHT39,leaf_length,82.6,cm,13
-202300227,1PHSHT39,leaf_width,9.4,cm,13
-202300227,1PHSHT39,plant_height,224.7,cm,12
-202300227,1PHSHT39,tassel_branches,13.3,count,13
-202300227,1PHSHT39,tassel_length,42.3,cm,13
-202300227,1PHSHT39,tassel_peduncle_length,25.8,cm,13
-202300227,1PHSHT39,tassel_spike_length,24.8,cm,13
+202300227,1PSHT39,cob_diameter,28.6,mm,15
+202300227,1PSHT39,days_to_pollen,67,from emergence,12
+202300227,1PSHT39,days_to_silk,68,from emergence,12
+202300227,1PSHT39,ear_diameter,43.3,mm,14
+202300227,1PSHT39,ear_length,15.6,cm,14
+202300227,1PSHT39,ear_weight,141.5,gm,14
+202300227,1PSHT39,gdu_pollen,1409,from emergence,12
+202300227,1PSHT39,gdu_silk,1431,from emergence,12
+202300227,1PSHT39,internode_length,17.3,cm,12
+202300227,1PSHT39,kernel_length,11.6,mm,15
+202300227,1PSHT39,kernel_rows,15.3,count,14
+202300227,1PSHT39,kernel_weight_100,27.1,gm,15
+202300227,1PSHT39,kernels_per_row,26.6,count,14
+202300227,1PSHT39,leaf_length,82.6,cm,13
+202300227,1PSHT39,leaf_width,9.4,cm,13
+202300227,1PSHT39,plant_height,224.7,cm,12
+202300227,1PSHT39,tassel_branches,13.3,count,13
+202300227,1PSHT39,tassel_length,42.3,cm,13
+202300227,1PSHT39,tassel_peduncle_length,25.8,cm,13
+202300227,1PSHT39,tassel_spike_length,24.8,cm,13
 202300228,1PTBJ78,cob_diameter,21.3,mm,15
 202300228,1PTBJ78,days_to_pollen,63,from emergence,12
 202300228,1PTBJ78,days_to_silk,61,from emergence,12
@@ -36138,19 +36096,6 @@ certificate,line,trait,value,basis,page
 9400269,LH250,shank_length,8,cm,8
 9400269,LH250,tassel_branches,6,count,8
 9400269,LH250,tassel_peduncle_length,5,cm,8
-9400279,948,ear_diameter,39,mm,7
-9400279,948,ear_height,63,cm,6
-9400279,948,ear_weight,89,gm,7
-9400279,948,kernel_length,10,mm,7
-9400279,948,kernel_rows,14,count,7
-9400279,948,kernel_thickness,4,mm,7
-9400279,948,kernel_width,7,mm,7
-9400279,948,leaf_length,63,cm,6
-9400279,948,leaf_width,8,cm,6
-9400279,948,plant_height,188,cm,6
-9400279,948,shank_length,9,cm,7
-9400279,948,tassel_branches,6,count,7
-9400279,948,tassel_peduncle_length,9,cm,7
 9400279,NP948,ear_diameter,39,mm,7
 9400279,NP948,ear_height,63,cm,6
 9400279,NP948,ear_weight,89,gm,7
@@ -37225,26 +37170,6 @@ certificate,line,trait,value,basis,page
 9600034,RQAA8,slb,8,score,7
 9600034,RQAA8,tassel_branches,6,count,6
 9600034,RQAA8,tassel_length,37.3,cm,6
-9600035,982,cob_diameter,22,mm,7
-9600035,982,ear_diameter,37.7,mm,6
-9600035,982,ear_height,72.7,cm,5
-9600035,982,ear_length,15.6,cm,6
-9600035,982,ear_weight,109.7,gm,6
-9600035,982,gdu_pollen,1508,from emergence,5
-9600035,982,gls,6,score,7
-9600035,982,internode_length,16.4,cm,5
-9600035,982,kernel_length,10.2,mm,7
-9600035,982,kernel_rows,14,count,6
-9600035,982,kernel_thickness,4,mm,7
-9600035,982,kernel_weight_100,24.3,gm,7
-9600035,982,kernel_width,8.3,mm,7
-9600035,982,leaf_length,80.5,cm,6
-9600035,982,leaf_width,8.3,cm,6
-9600035,982,plant_height,225,cm,5
-9600035,982,shank_length,6.7,cm,6
-9600035,982,slb,6,score,7
-9600035,982,tassel_branches,3.5,count,6
-9600035,982,tassel_length,41.1,cm,6
 9600035,NP982,cob_diameter,22,mm,7
 9600035,NP982,ear_diameter,37.7,mm,6
 9600035,NP982,ear_height,72.7,cm,5
@@ -37413,16 +37338,6 @@ certificate,line,trait,value,basis,page
 9600116,942,plant_height,224.7,cm,5
 9600116,942,slb,5,score,7
 9600116,942,tassel_length,44.4,cm,6
-9600118,993,cob_diameter,27,mm,7
-9600118,993,days_to_pollen,70,start unclear,5
-9600118,993,ear_diameter,38.2,mm,6
-9600118,993,ear_height,43.8,cm,5
-9600118,993,gdu_pollen,1344,start unclear,5
-9600118,993,gls,6,score,7
-9600118,993,internode_length,11.2,cm,5
-9600118,993,kernel_length,10.2,mm,7
-9600118,993,kernel_weight_100,18.2,gm,7
-9600118,993,leaf_length,67.3,cm,6
 9600118,NP993,cob_diameter,27,mm,7
 9600118,NP993,days_to_pollen,70,start unclear,5
 9600118,NP993,ear_diameter,38.2,mm,6

@@ -102,3 +102,15 @@ PH2TRF,PH2TRFE,misread,US 12457974 names PH2TRF
 PH46V0,PH46VO,misread,Letter and digit confused; both records hold US 10820557
 PHJ0B,PHJOB,misread,Letter and digit confused; Pioneer codes do not use the letter O
 PHPAR,PHPHAR,misread,US 9426963 names PHPAR
+LH123,LH123HT,alias,Certificate 8400030 is issued for the line it names LH123Ht
+3IIH6,DK3IIH6,alias,Trial name; DeKalb code 3IIH6 of certificate 9300087
+787,NK787,alias,Trial name; Northrup King holds certificate 8800029 for 787
+3323,ZM3323,alias,Seed list name of Asgrow line 3323 (US 6437224)
+78010,DK78010,alias,Trial name; DeKalb code 78010 of certificate 8500126
+NP2771,CR24,alias,"Certificates 200100269 and 201000021 give both the same history: Mo17 and W117, then Oh43 or LH38"
+NP948,948,alias,Certificate 9400279 for 948 is the one 200200072 gives for NP948
+NP982,982,alias,Both hold certificate 9600035; its cross LH123 x J8503 is the one of US 5792905
+NP991,991,alias,Both hold certificate application 9600117; 201100089 names NP2436's parents NP996 and NP991
+NP993,993,alias,Certificate 200400066 gives certificate 9600118 and US 5817914 for NP993
+807,NP807,alias,US 5731503 gives certificate 8700151 for NP 807
+1PSHT39,1PHSHT39,misread,Certificate 202300227 is titled 1PHSHT39 but its application names 1PSHT39 throughout
