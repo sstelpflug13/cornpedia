@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import theme
-from app.dbconn import cached_families, cached_measured, cached_trait_layers, require_conn
+from app.dbconn import cached_families, cached_measured, cached_pool_mix, cached_trait_layers, require_conn
 from cornpedia.grin import accession
 from cornpedia.queries import (
     children_of,
@@ -119,15 +119,17 @@ c.metric(
         help="{} of these hybrids carry a utility patent. G2F testers excluded.".format(rec.get("n_patented_hybrids") or 0),
     )
 d.metric("Relative maturity", "{:g}".format(rec["maturity_rm"]) if rec.get("maturity_rm") else "—")
-if rec.get("admixture") is not None:
-    opp = "NSS" if rec.get("pool") == "SS" else "SS" if rec.get("pool") == "NSS" else "opp"
+mix = cached_pool_mix().makeup(rec["id"])
+if mix and mix.unknown < 0.995:
     e.metric(
-        "From the other side",
-        "{:.0%} {}".format(float(rec["admixture"]), opp),
-        help="Expected share of its ancestry from the other heterotic side, by pedigree.",
+        "From the other pool",
+        "{:.0%} {}".format(mix.opposing, "NSS" if rec["pool"] == "SS" else "SS"),
+        help="Expected share of its pedigree from the opposing heterotic pool. Undisclosed parents are not counted as zero.",
     )
+    if mix.unknown >= 0.005:
+        e.caption("{:.0%} not recorded".format(mix.unknown))
 else:
-    e.metric("From the other side", "—", help="Needs a reconstructed founder path")
+    e.metric("From the other pool", "—", help="No ancestor with a known pool is on file.")
 
 # Opening a new line always lands on Pedigree so the tree + metadata are visible.
 if st.session_state.get("_dossier_slug") != rec["slug"]:
