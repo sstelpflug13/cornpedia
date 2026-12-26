@@ -21,7 +21,7 @@ OTHER = "Other companies"
 MAIN = ("Pioneer", "Bayer", "Syngenta", "Mycogen", "Limagrain", "KWS")
 _PUBLIC = re.compile(
     r"univ|\bstate\b|ndsu|usda|\baes\b|ag ?alumni|canada-|france-|rural development|public|purdue"
-    r"|^(ohio|iowa|minnesota|mississippi|tennessee|virginia)$", re.I
+    r"|^(ofsi|ohio|iowa|minnesota|mississippi|tennessee|virginia)$", re.I
 )
 # Public lines that later pedigrees cite by name but the catalog holds without an owner.
 _PUBLIC_LINE = re.compile(r"^(A|B|C|CI|CM|H|Mo|MS|N|NC|ND|Oh|Os|Pa|R|T|Va|W|WF)\d{1,3}[A-Z]?$")
