@@ -16,15 +16,16 @@ if str(ROOT) not in sys.path:
 from app import theme
 from app.dbconn import cached_hybrid_origins, require_conn
 from cornpedia.analysis.company_flow import MAIN, OTHER, OWN, PUBLIC, UNKNOWN, CompanyFlow
+from cornpedia.viz import colours
 
 theme.apply("Company flow · Cornpedia")
 require_conn()
 
+HOUSE = colours.COMPANY_COLOUR
 COLORS = {
-    "Pioneer": "#e0a51c", "DeKalb": "#ec6486", "Holden": "#5b9ee6", PUBLIC: "#7fc08a",
-    "Monsanto": "#b79cf2", "Syngenta": "#f08a5d", OTHER: "#968d82", UNKNOWN: "#3a3541", OWN: "#5d5766",
+    **{name: HOUSE[name] for name in MAIN}, PUBLIC: HOUSE[PUBLIC], OTHER: HOUSE[OTHER],
+    UNKNOWN: "#3a3541", OWN: "#5d5766",
 }
-SMALL = set(MAIN) - set(COLORS)  # too few lines for a colour of their own
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -61,8 +62,6 @@ def _sankey(moved: pd.DataFrame) -> go.Figure:
 
 
 table = _table()
-table["source"] = table["source"].where(~table["source"].isin(SMALL), OTHER)
-table["taker"] = table["company"].where(~table["company"].isin(SMALL), OTHER)
 
 st.title("Company flow")
 st.markdown(
@@ -77,7 +76,6 @@ picked = st.segmented_control(
 part = table if picked in ("All", None) else table[table["decade"] == picked]
 moved = (
     part[~part["source"].isin([OWN, UNKNOWN])]
-    .rename(columns={"company": "filed_by", "taker": "company"})
     .groupby(["source", "company"], as_index=False)["lines"].sum()
 )
 moved = moved[(moved["lines"] >= 0.5) & (moved["source"] != moved["company"])]
@@ -120,9 +118,9 @@ theme.table(
     .sort_values(["decade", "lines"], ascending=[True, False]).round({"lines": 1})
 )
 theme.disclaimer(
-    "Counted from published pedigrees and the company on file for each line. Companies stay separate as "
-    "they were when the line was filed, except that Bayer's lines count under Monsanto. DeKalb was bought "
-    "by Monsanto in 1998, and Holden in 1997, so later flow between them is inside one group. "
+    "Counted from published pedigrees and the company on file for each line. Companies count "
+    "under the parent company that holds them today, for every decade: Bayer includes DeKalb, Monsanto, Holden and "
+    "Asgrow, and Syngenta includes Ciba, Funk, Northrup King, Novartis, Golden Harvest and Garst. "
     "\"Not recorded\" is a parent with no known owner. The 2020s are left out, because few pedigrees "
     "from that decade are on file."
 )

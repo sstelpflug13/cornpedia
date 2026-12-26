@@ -10,6 +10,7 @@ from cornpedia.analysis.measured import DISEASE, Measured
 from cornpedia.config import AS_OF
 from cornpedia.maturity import approximate, best, short
 from cornpedia.queries import commercial_crosses, founder_share, protection_for, unique_parents
+from cornpedia.viz.colours import paint
 from cornpedia.viz.family_tree import group_class
 
 GROUP = {"ft-ss": "Stiff Stalk", "ft-iodent": "Iodent", "ft-nss": "Non-Stiff Stalk", "": "Group unknown"}
@@ -79,7 +80,7 @@ def card_html(conn: sqlite3.Connection, line: dict, measured: Measured) -> str:
     totals = "".join("<div><b>{:,}</b>{}</div>".format(line.get(k) or 0, label) for k, label in (
         ("n_patented_progeny", "patented progeny"), ("n_patented_descendants", "patented descendants"),
         ("n_commercial_hybrids", "hybrids"), ("n_patented_hybrids", "patented hybrids")))
-    return _PAGE.format(
+    return paint(_PAGE).format(
         name=_text(line["display_name"]), klass=group or "ft-none",
         facts=" · ".join(filter(None, (GROUP[group], _text(line.get("germplasm_origin")),
                                        STATUS.get(line.get("protection_status"), "")))),
@@ -103,7 +104,7 @@ _PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{na
 *{{box-sizing:border-box}}
 body{{margin:0;font:15px/1.45 Figtree,system-ui,sans-serif;color:var(--ink);background:#0b0a0f}}
 main{{max-width:820px;margin:0 auto;padding:30px 34px;background:var(--card);border-radius:14px}}
-.ft-ss{{--g:#e0a51c}}.ft-iodent{{--g:#ec6486}}.ft-nss{{--g:#5b9ee6}}
+.ft-ss{{--g:@SS@}}.ft-iodent{{--g:@IODENT@}}.ft-nss{{--g:@NSS@}}
 h1,h2,.tot b{{font-family:"Young Serif",Georgia,serif;font-weight:400;font-variant-numeric:lining-nums;margin:0}}
 h1{{font-size:42px;line-height:1.1;border-left:8px solid var(--g);padding-left:14px}}h2{{font-size:19px;margin-bottom:6px}}
 p{{margin:8px 0 0}}.note,.foot{{color:var(--soft);font-size:14px}}

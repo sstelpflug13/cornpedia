@@ -63,10 +63,10 @@ def test_flow_credits_the_company_a_pedigree_leaves_to():
         line(3, "B73", "Iowa State University"), line(4, "PHA01", "Pioneer", "P3737 / PHX99"),
         line(5, "AA5", "DeKalb", "XYZ / AA6"), line(6, "AA6", "DeKalb"),
     ]))
-    assert flow.sources(1) == {PUBLIC: 0.25, "Holden": 0.25, "Pioneer": 0.5}
+    assert flow.sources(1) == {PUBLIC: 0.25, OWN: 0.25, "Pioneer": 0.5}
     assert flow.sources(4) == {OWN: 1.0}
     assert flow.sources(5) == {UNKNOWN: 0.5, OWN: 0.5}
-    assert company("Monsanto / Bayer") == "Monsanto" and company("University of Missouri") == PUBLIC
+    assert {company(f) for f in ("Monsanto / Bayer", "DeKalb", "Holden")} == {"Bayer"} and company("University of Missouri") == PUBLIC
 
 
 def test_flow_shares_add_up(conn):

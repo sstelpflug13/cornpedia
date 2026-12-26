@@ -12,16 +12,11 @@ import pandas as pd
 
 from cornpedia.analysis.families import firm
 from cornpedia.analysis.measured import DISEASE, EAR, PLANT, Measured
+from cornpedia.names import OWNERS
 
 MATURITY = (("Early, 75 to 92 RM", 75, 92), ("Mid, 93 to 105 RM", 93, 105), ("Late, 106 to 120 RM", 106, 120))
 TRAITS = {**EAR, **PLANT, **DISEASE}
 UNPLACED = "No maturity on file"
-# Seed companies under the owner they ended up with. Northrup King, Novartis and Sandoz lines are
-# already filed under Syngenta here, and Funk was Ciba's seed company.
-OWNERS = {
-    "Bayer": ("DeKalb", "Monsanto", "Bayer", "Holden", "Holden's Foundation Seeds", "Asgrow"),
-    "Syngenta": ("Syngenta", "Golden Harvest", "Garst", "Ciba", "Funk", "Northrup King", "Novartis", "Sandoz"),
-}
 _OWNER = {name: owner for owner, names in OWNERS.items() for name in names}
 MIN_LINES = 5  # fewer lines than this and no average is given
 

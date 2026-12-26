@@ -10,6 +10,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from cornpedia import maturity
 from cornpedia.queries import is_curated_edge, unique_children, unique_parents
+from cornpedia.viz.colours import GROUP_COLOUR, UNPLACED
 from cornpedia.viz.scale import NOT_RECORDED, colour_of, step_colours, step_labels
 
 VIEWER = Path(__file__).with_name("family_tree.html")
@@ -27,7 +28,6 @@ GEN_LABEL = {
     1: "Parents", 2: "Grandparents", 3: "Great-grandparents",
 }
 GEN_LABEL_DOWN = {1: "Children", 2: "Grandchildren", 3: "Great-grandchildren"}
-GROUP_COLOUR = {"ft-ss": "#e0a51c", "ft-iodent": "#ec6486", "ft-nss": "#5b9ee6", "": "#968d82"}
 
 ROLE_SHORT = {
     "female": "♀",
@@ -274,7 +274,7 @@ def _branch(node: FTNode, up: FTNode, y0: float, w0: float, k: int, fades: Dict[
         return (
             '<path data-b="{}" d="M{:.1f} {:.1f}C{m:.1f} {:.1f} {m:.1f} {:.1f} {:.1f} {:.1f}" fill="none" '
             'stroke="{}" stroke-width="{:.1f}" opacity="{:.2f}" stroke-dasharray="{}"/>'.format(
-                k, x0, y0, y0, y1, x1, y1, "#968d82" if node.role == "more" else _colour(node),
+                k, x0, y0, y0, y1, x1, y1, UNPLACED if node.role == "more" else _colour(node),
                 max(1.5, w1), _strength(w1), "2 5" if node.role == "more" else "9 5", m=mid)
         )
     ends = "".join('<stop{} stop-color="{}" stop-opacity="{:.2f}"/>'.format(

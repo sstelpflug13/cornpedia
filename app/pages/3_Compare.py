@@ -17,6 +17,8 @@ from app.dbconn import require_conn
 from app.dbconn import cached_catalog, cached_measured
 from cornpedia import maturity
 from cornpedia.queries import founder_share, get_inbred, inbred_catalog
+from cornpedia.viz.colours import line_colours, shade_family
+from cornpedia.viz.family_tree import group_class
 
 theme.apply("Compare · Cornpedia")
 conn = require_conn()
@@ -36,7 +38,6 @@ if len(picks) < 2:
     st.info("Pick at least two lines.")
     st.stop()
 
-LINE_COLORS = theme.SERIES
 recs = []
 for name in picks:
     slug = cat.loc[cat["display_name"] == name, "slug"].iloc[0]
@@ -44,6 +45,9 @@ for name in picks:
     basis = maturity.best(rec)[1]
     rec["rm_shown"] = maturity.short(rec) + (" ({}{})".format(basis[0].lower(), basis[1:]) if maturity.approximate(rec) else "")
     recs.append(rec)
+# Pink for Stiff Stalk and blue for Non-Stiff Stalk, with a shade of it for each line.
+LINE_COLORS = dict(zip((r["display_name"] for r in recs), line_colours(
+    [shade_family(r["pool"], group_class(r["pool"], r["heterotic_primary"])) for r in recs])))
 
 keys = [
     ("pool", "pool"),
@@ -102,7 +106,7 @@ if frames:
     long = pd.concat(frames, ignore_index=True)
     fig = px.bar(
         long, y="founder", x="contribution", color="inbred", barmode="group", orientation="h",
-        color_discrete_sequence=LINE_COLORS, title="Expected share of each founder",
+        color_discrete_map=LINE_COLORS, title="Expected share of each founder",
     )
     fig.update_layout(
         height=150 + (14 + 14 * len(recs)) * long["founder"].nunique(), legend_title="",

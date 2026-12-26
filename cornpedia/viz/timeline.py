@@ -25,7 +25,7 @@ def protection_timeline(df: pd.DataFrame) -> go.Figure:
             start = end
         if end is None:
             end = AS_OF
-        color = "#e0a51c" if rec.get("kind") == "patent" else "#5b9ee6"
+        color = "#e0a51c" if rec.get("kind") == "patent" else "#d8cfc0"
         label = "{} {}".format(rec.get("kind") or "", rec.get("number") or "").strip()
         fig.add_trace(go.Scatter(
             x=[start.isoformat(), end.isoformat()], y=[y, y], mode="lines+markers",

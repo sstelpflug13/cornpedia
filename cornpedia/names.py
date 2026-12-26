@@ -102,29 +102,26 @@ _ORG_RULES = (
 )
 
 
+# Seed companies under the parent company they ended up with; every page groups by this. Northrup King,
+# Novartis and Sandoz lines are already filed under Syngenta here, and Funk was Ciba's seed company.
+OWNERS = {
+    "Bayer": ("DeKalb", "Monsanto", "Bayer", "Holden", "Holden's Foundation Seeds", "Asgrow"),
+    "Syngenta": ("Syngenta", "Golden Harvest", "Garst", "Ciba", "Funk", "Northrup King", "Novartis", "Sandoz"),
+}
 _COMPANY_FOLD = {
     "Pioneer": "Pioneer",
     "Pioneer / Corteva": "Pioneer",
-    "DeKalb": "Bayer",
-    "Monsanto": "Bayer",
     "Monsanto / Bayer": "Bayer",
-    "Asgrow": "Bayer",
-    "Holden": "Holden",
-    "Holden's Foundation Seeds": "Holden",
-    "Syngenta": "Syngenta",
-    "Garst": "Syngenta",
-    "Golden Harvest": "Syngenta",
-    "GOLDEN HARVEST": "Syngenta",
-    "GARST": "Syngenta",
     "Mycogen": "Mycogen",
     "Mycogen / Agrigenetics": "Mycogen",
     "Limagrain": "Limagrain",
     "KWS": "KWS",
+    **{name: parent for parent, names in OWNERS.items() for name in names},
 }
 
 
 def company_fold(value: object) -> Optional[str]:
-    """Map germplasm_origin / assignee onto a company house."""
+    """Map germplasm_origin / assignee onto today's parent company."""
     raw = canonicalize_org(value) or clean_text(value)
     if not raw:
         return None

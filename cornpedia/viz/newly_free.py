@@ -9,6 +9,7 @@ import pandas as pd
 
 from cornpedia.config import AS_OF
 from cornpedia.maturity import short
+from cornpedia.viz.colours import paint
 from cornpedia.viz.family_tree import group_class
 
 _TEMPLATE = Path(__file__).with_name("newly_free.html")
@@ -27,4 +28,4 @@ def newly_free_html(lines: pd.DataFrame, today=AS_OF) -> str:
         for r in lines.to_dict("records")
     ]}
     payload = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
-    return _TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", payload)
+    return paint(_TEMPLATE.read_text(encoding="utf-8")).replace("/*DATA*/null", payload)
