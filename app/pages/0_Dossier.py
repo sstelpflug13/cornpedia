@@ -291,6 +291,8 @@ elif panel == "Measured traits":
             "the median. In ratings, 9 is the most resistant. Lines were grown in different trials, "
             "so read small differences lightly. Where the line's patent and certificate disagree, the second "
             "value is printed underneath and never averaged in."
+            + (" GDU are counted from emergence. Where a document counts from planting, 147 comes off and the printed "
+               "number is given underneath." if "Flowering" in profile else "")
         )
     families = cached_families()
     beside = families.beside_parents(rec["id"])

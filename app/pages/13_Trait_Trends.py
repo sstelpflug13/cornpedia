@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import cached_measured, get_conn, require_conn
-from cornpedia.analysis.measured import DISEASE, PLANTED
+from cornpedia.analysis.measured import DISEASE, FLOWERING, PLANTED, TO_EMERGE
 from cornpedia.analysis.trends import MATURITY, MIN_LINES, OWNERS, TRAITS, UNPLACED, decade_means, trackable, trait_lines
 from cornpedia.viz import colours
 
@@ -104,11 +104,13 @@ for trait in [code for picked in traits for code in flowering.get(picked, [picke
             "The mix of companies changes: Pioneer bred {} of the {} lines from the {}s and {} of the {} from the {}s. "
             "Pick one company to see whether a change holds inside it.".format(
                 (old == "Pioneer").sum(), len(old), of["decade"].min(), (new == "Pioneer").sum(), len(new), of["decade"].max()))
-if flowering:
+if any(code in FLOWERING or code in flowering for code in traits):
     st.caption(
-        "Some companies count days and heat units (GDU) from planting and others from emergence, about 146 GDU apart, so "
-        "the two are charted apart. Bayer, DeKalb, Monsanto and Holden lines filed before about 2018 count from planting. "
-        "Counts printed as from emergence but running at the planting rate are shown with those from planting.")
+        "GDU are all counted from emergence here. {} comes off counts from planting, the usual gap in 21 Pioneer lines "
+        "that print both. Bayer, DeKalb, Monsanto and Holden lines filed before about 2018 were converted this way. None "
+        "of them prints both counts, so a step between their 2010s and 2020s may come from the count and not the corn. "
+        "Days are not converted, so those from planting have their own chart. Counts whose start is unclear are left out."
+        .format(TO_EMERGE))
 if not traits:
     st.caption("Pick a trait to see it.")
 st.caption(
