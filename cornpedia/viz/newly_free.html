@@ -36,7 +36,7 @@ function show(l){
   const add=(a,b)=>{const e=document.createElement("span"),v=document.createElement("b");v.textContent=a;e.append(v," "+b);pick.append(e)};
   const [y,m,d]=l.e.split("-").map(Number);
   add((l.e<D.today?"Free since ":"Free after ")+M[m-1]+" "+d+", "+y,"");
-  add(l.p,"patented progeny");add(l.h,"hybrids");if(l.c)add(l.c,"");if(l.r)add("RM "+l.r,"");
+  add(l.p,"patented progeny");add(l.h,"patented hybrids");if(l.c)add(l.c,"");if(l.r)add("RM "+l.r,"");
   const a=document.createElement("a");a.href="/Dossier?slug="+encodeURIComponent(l.s);a.target="_top";a.textContent="Open record";pick.append(a);
 }
 function draw(){

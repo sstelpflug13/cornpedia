@@ -147,7 +147,7 @@ rename = {
     "hybrid_rm_max": "hyb RM max",
     "n_patented_progeny": "pat. progeny",
     "n_patented_hybrids": "pat. hybrids",
-    "n_commercial_hybrids": "hybrids",
+    "n_commercial_hybrids": "all hybrids",
     "n_hybrid_partners": "partners",
     "hybrid_year_min": "1st hybrid yr",
     "hybrid_year_max": "last hybrid yr",

@@ -48,7 +48,7 @@ def free_dates(conn: sqlite3.Connection) -> pd.DataFrame:
         records[rec["inbred_id"]].append(rec)
     lines = pd.read_sql_query(
         """SELECT id, display_name, slug, pool, heterotic_primary, germplasm_origin, {},
-                  pedigree_raw, protection_status, n_patented_progeny, n_commercial_hybrids
+                  pedigree_raw, protection_status, n_patented_progeny, n_patented_hybrids
            FROM inbreds WHERE is_stub=0 AND IFNULL(g2f_context, 0)=0""".format(", ".join(COLUMNS)),
         conn,
     )

@@ -47,13 +47,13 @@ window = st.segmented_control(
 )
 shown = {"Past 12 months": past, "All dates": lines}.get(window, soon)
 if window != "All dates":
-    shown = shown.sort_values(["n_patented_progeny", "n_commercial_hybrids"], ascending=False)
+    shown = shown.sort_values(["n_patented_progeny", "n_patented_hybrids"], ascending=False)
 view = pd.DataFrame({
     "Line": shown["display_name"], "Free after": shown["ends"],
     "Last to end": shown["kind"].map({"patent": "Patent ", "pvp": "PVP "}) + shown["number"].fillna(""),
     "Side": shown["pool"], "Group": shown["heterotic_primary"], "Company": shown["company"],
     "RM": shown["rm"], "RM from": shown["rm_basis"], "Patented progeny": shown["n_patented_progeny"],
-    "Hybrids": shown["n_commercial_hybrids"], "Pedigree": shown["pedigree_raw"],
+    "Patented hybrids": shown["n_patented_hybrids"], "Pedigree": shown["pedigree_raw"],
     "Record": "/Dossier?slug=" + shown["slug"],
 })
 st.dataframe(

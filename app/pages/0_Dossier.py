@@ -108,20 +108,25 @@ head.markdown(
 )
 if (rec.get("notes") or "").startswith("Source not verified"):
     head.caption(rec["notes"] + ". No public record on file confirms this yet.")
+if rec.get("other_id") and rec["other_id"] != rec["display_name"]:
+    head.caption("Also known as " + rec["other_id"])
 if photo:
     photo.markdown(theme.ear_photo(seed), unsafe_allow_html=True)
 
 a, b, c, d, e = st.columns(5)
 a.metric(
     "Patented progeny", rec["n_patented_progeny"],
-    help=theme.coverage_help(conn) + " Direct inbred children that themselves have a utility patent.",
+    help="Lines bred directly from this one that have their own utility patent. " + theme.coverage_help(conn),
 )
 b.metric("Patented descendants", rec["n_patented_descendants"], help="All deeper patented descendants")
+named = rec["n_commercial_hybrids"] - rec["n_patented_hybrids"]
 c.metric(
-        "Commercial hybrids",
-        rec["n_commercial_hybrids"],
-        help="{} of these hybrids carry a utility patent. G2F testers excluded.".format(rec.get("n_patented_hybrids") or 0),
-    )
+    "Patented hybrids", rec["n_patented_hybrids"],
+    help="Hybrids with their own utility patent that name this line as a parent. Some older Pioneer patents "
+         "name the parents only by an internal code, so those hybrids cannot be counted. G2F test crosses are left out.",
+)
+if named:
+    c.caption("and {:,} more named without a patent".format(named))
 d.metric("Relative maturity", maturity.short(rec), help=maturity.explain(rec))
 if maturity.approximate(rec):
     d.caption(maturity.best(rec)[1])
@@ -253,7 +258,9 @@ elif panel == "Hybrids and GCA":
             st.caption("Printed in its patent. Other patents used other trials, so these do not compare across lines.")
     st.subheader("Hybrids on file")
     hy = hybrid_partners(conn, rec["id"])
-    st.caption("{} hybrids on file".format(len(hy)))
+    patented = int(hy["patent_no"].fillna("").ne("").sum())
+    st.caption("{:,} patented hybrids{}".format(
+        patented, ", then {:,} more named without a patent on file".format(len(hy) - patented) if len(hy) > patented else ""))
     theme.table(hy)
     if not hy.empty and hy["partner"].notna().any():
         top_p = hy["partner"].value_counts().head(12).reset_index()

@@ -10,6 +10,8 @@ import pandas as pd
 from cornpedia.maturity import COLUMNS, best as best_maturity
 from cornpedia.product_names import decode, hybrids_matching, sold_as
 
+PATENTS_THROUGH = "December 22, 2026"
+
 
 _MATURITY = ", ".join("i." + column for column in COLUMNS)
 
@@ -202,32 +204,20 @@ def search_lookup(conn: sqlite3.Connection, q: str, limit: int = 12) -> pd.DataF
 
 
 def coverage_stats(conn: sqlite3.Connection) -> dict:
-    """How complete recent-patent pedigrees are — shown next to progeny metrics."""
-    out = {
-        "recent_inbreds": 0,
-        "recent_with_ped": 0,
-        "note": "Progeny counts follow the seed graph (~2019) plus attached recent edges.",
-    }
-    row = conn.execute("SELECT id FROM sources WHERE code='uspto_recent'").fetchone()
-    if not row:
-        return out
-    sid = int(row["id"])
-    out["recent_inbreds"] = int(conn.execute(
-        "SELECT COUNT(DISTINCT inbred_id) FROM protection WHERE source_id=?", (sid,)
-    ).fetchone()[0])
-    out["recent_with_ped"] = int(conn.execute(
+    """How many patented lines have parents on file, shown next to progeny totals."""
+    patented, with_parents = conn.execute(
         """
-        SELECT COUNT(DISTINCT i.id) FROM inbreds i
-        JOIN protection p ON p.inbred_id=i.id AND p.source_id=?
-        WHERE i.pedigree_raw LIKE '% / %'
-        """,
-        (sid,),
-    ).fetchone()[0])
-    out["note"] = (
-        "Patented-progeny counts are complete to mid-2019. Of {:,} inbreds patented since, "
-        "{:,} have published parents on file, so recent parents are undercounted."
-    ).format(out["recent_inbreds"], out["recent_with_ped"])
-    return out
+        SELECT COUNT(*), IFNULL(SUM(id IN (SELECT child_id FROM pedigree_edges)), 0) FROM inbreds
+        WHERE id IN (SELECT inbred_id FROM protection WHERE kind='patent' AND IFNULL(number,'') != '')
+        """
+    ).fetchone()
+    return {
+        "patented": patented,
+        "with_parents": with_parents,
+        "note": "Patents are in through {}. {:,} of {:,} patented lines have no published "
+                "parents on file, so progeny counts are minimums.".format(
+                    PATENTS_THROUGH, patented - with_parents, patented),
+    }
 
 
 def protection_for(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
@@ -268,20 +258,22 @@ def patented_progeny(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
         SELECT DISTINCT i.id, i.slug, i.display_name, i.protection_status,
                i.heterotic_primary, i.germplasm_origin, i.pedigree_raw,
                i.n_commercial_hybrids
-        FROM pedigree_edges e
-        JOIN inbreds i ON i.id = e.child_id
-        JOIN protection p ON p.inbred_id = i.id AND p.kind='patent'
-        WHERE e.parent_id=?
+        FROM inbreds i
+        JOIN protection p ON p.inbred_id = i.id AND p.kind='patent' AND IFNULL(p.number,'') != ''
+        WHERE i.id IN (SELECT child_id FROM pedigree_edges WHERE parent_id=:line)
+           OR i.female_parent_id=:line OR i.male_parent_id=:line
         ORDER BY i.display_name
         """,
-        conn, params=(inbred_id,),
+        conn, params={"line": inbred_id},
     )
 
 
 def hybrid_partners(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
-    return pd.read_sql_query(
+    """One row per hybrid, patented ones first. A second name for the same hybrid, such as
+    the name it was sold under, goes in ``also_known_as``."""
+    df = pd.read_sql_query(
         """
-        SELECT h.hybrid_name, h.other_parent_name, i.display_name AS partner,
+        SELECT h.hybrid_id, h.hybrid_name, IFNULL(i.display_name, h.other_parent_name) AS partner,
                i.slug AS partner_slug, i.heterotic_primary AS partner_het,
                i.protection_status AS partner_status,
                hy.patent_no, hy.assignee, hy.maturity_raw
@@ -290,10 +282,14 @@ def hybrid_partners(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
         LEFT JOIN hybrids hy ON hy.id = h.hybrid_id
         LEFT JOIN sources s ON s.id = h.source_id
         WHERE h.inbred_id=? AND IFNULL(s.code, '') != 'g2f'
-        ORDER BY h.hybrid_name
+        ORDER BY IFNULL(hy.patent_no, '') = '', IFNULL(h.hybrid_name != hy.name, 0), h.hybrid_name
         """,
         conn, params=(inbred_id,),
     )
+    hybrid = df["hybrid_id"].astype(object).where(df["hybrid_id"].notna(), df["hybrid_name"])
+    others = df[hybrid.duplicated()].groupby(hybrid)["hybrid_name"].agg(", ".join)
+    df.insert(2, "also_known_as", hybrid.map(others))
+    return df[~hybrid.duplicated()].drop(columns="hybrid_id").reset_index(drop=True)
 
 
 def commercial_crosses(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame:
@@ -307,7 +303,7 @@ def commercial_crosses(conn: sqlite3.Connection, inbred_id: int) -> pd.DataFrame
         """
         SELECT i.id, i.display_name, i.slug, i.pool, i.usage,
                i.protection_status, i.heterotic_primary, i.maturity_rm,
-               i.pedigree_raw, COUNT(*) AS n_hybrids
+               i.pedigree_raw, COUNT(DISTINCT IFNULL(l.hybrid_id, l.hybrid_name)) AS n_hybrids
         FROM hybrid_links l
         JOIN inbreds i ON i.id = l.other_parent_id
         LEFT JOIN sources s ON s.id = l.source_id
@@ -575,7 +571,7 @@ def g2f_summary(conn: sqlite3.Connection, inbred_id: int) -> dict:
 
 
 def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
-    """Add pedigree-adjacent inventor, hybrid footprint, and trait columns."""
+    """Add inventor, hybrid maturity and year ranges, and trait columns. Counts are already on the line."""
     from cornpedia.names import company_fold, first_inventor, parse_hybrid_rm
 
     if df is None or df.empty:
@@ -597,17 +593,12 @@ def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
 
     hy = pd.read_sql_query(
         """
-        SELECT parent_id AS id, h.maturity_raw, h.issue_date, h.application_date,
-               IFNULL(h.patent_no,'') AS patent_no
-        FROM (
-            SELECT female_id AS parent_id, id FROM hybrids WHERE female_id IN ({q})
-            UNION ALL
-            SELECT male_id AS parent_id, id FROM hybrids WHERE male_id IN ({q})
-        ) p
-        JOIN hybrids h ON h.id = p.id
+        SELECT DISTINCT l.inbred_id AS id, h.id AS hybrid, h.maturity_raw, h.issue_date, h.application_date
+        FROM hybrid_links l JOIN hybrids h ON h.id = l.hybrid_id
+        WHERE l.inbred_id IN ({q})
         """.format(q=q),
         conn,
-        params=ids + ids,
+        params=ids,
     )
     if not hy.empty:
         hy["rm"] = hy["maturity_raw"].map(parse_hybrid_rm)
@@ -617,13 +608,11 @@ def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
             hybrid_rm_max=("rm", "max"),
             hybrid_year_min=("year", "min"),
             hybrid_year_max=("year", "max"),
-            n_patented_hybrids=("patent_no", lambda s: int((s.astype(str) != "").sum())),
         )
         out = out.merge(agg, left_on="id", right_index=True, how="left")
     else:
         out["hybrid_rm_min"] = out["hybrid_rm_max"] = None
         out["hybrid_year_min"] = out["hybrid_year_max"] = None
-        out["n_patented_hybrids"] = 0
 
     if "germplasm_origin" not in out.columns:
         origin = dict(conn.execute(

@@ -58,7 +58,8 @@ keys = [
     ("usage", "usage"),
     ("n_patented_progeny", "patented progeny"),
     ("n_patented_descendants", "patented descendants"),
-    ("n_commercial_hybrids", "commercial hybrids"),
+    ("n_patented_hybrids", "patented hybrids"),
+    ("n_commercial_hybrids", "all hybrids"),
     ("n_hybrid_partners", "hybrid partners"),
 ]
 

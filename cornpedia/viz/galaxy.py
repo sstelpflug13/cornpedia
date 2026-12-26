@@ -190,14 +190,15 @@ def _hybrids(conn, lines, parents) -> List[tuple]:
     )]
     have = {(h[0], i) for h in found for i in h[1:3] if i}
     listed: Dict[tuple, tuple] = {}
-    for iid, name, other, other_name in conn.execute(
-        """SELECT l.inbred_id, l.hybrid_name, l.other_parent_id, l.other_parent_name
-           FROM hybrid_links l LEFT JOIN sources s ON s.id=l.source_id
-           WHERE IFNULL(s.code, '')<>'g2f' ORDER BY l.id"""
+    for iid, name, other, other_name, year, patent in conn.execute(
+        """SELECT l.inbred_id, l.hybrid_name, l.other_parent_id, l.other_parent_name,
+                  COALESCE(h.issue_date, h.application_date), h.patent_no
+           FROM hybrid_links l LEFT JOIN sources s ON s.id=l.source_id LEFT JOIN hybrids h ON h.id=l.hybrid_id
+           WHERE IFNULL(s.code, '')<>'g2f' AND IFNULL(h.name, l.hybrid_name)=l.hybrid_name ORDER BY l.id"""
     ):
         if (name, iid) not in have:
             listed.setdefault(
-                (name, frozenset((iid, other))), (name, iid, other, "", other_name, None, None)
+                (name, frozenset((iid, other))), (name, iid, other, "", other_name, year, patent)
             )
     found += listed.values()
     for i, r in lines.items():  # hybrids that pedigrees name as a parent, such as P3737
@@ -303,14 +304,15 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
             r["n_patented_hybrids"] or 0, _maturity(r),
             (r["pedigree_raw"] or "")[:160], *at.get(i, (None, None)), r["slug"],
         ])
-    across, sides = Counter(), Counter()
+    across, sides, counted = Counter(), Counter(), set()
     for h in hybrids:
         a, b = h[1:3]
         if a in index and b in index:
             pair = tuple(sorted((side(a), side(b))))
             if pair == (0, 1):
                 across[index[a], index[b]] += 1
-            if h[6]:
+            if h[6] and h[0] not in counted:  # a three-way hybrid is listed once per parent line
+                counted.add(h[0])
                 sides[pair] += 1
     return {
         "n": rows,

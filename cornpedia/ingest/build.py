@@ -565,18 +565,30 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
     # Hybrid counts cover commercial and patented hybrids only. G2F tester crosses are not commercial.
     g2f_src = conn.execute("SELECT id FROM sources WHERE code='g2f'").fetchone()
     g2f_id = int(g2f_src["id"]) if g2f_src else -1
+    # A hybrid listed under two names, or by two sources, is one hybrid.
     hy_counts = defaultdict(set)
+    patented_hybrids = defaultdict(set)
     partner_counts = defaultdict(set)
     for r in conn.execute(
-        "SELECT inbred_id, hybrid_name, other_parent_id, other_parent_name, source_id "
-        "FROM hybrid_links WHERE IFNULL(source_id, -1) != ?",
+        "SELECT l.inbred_id, l.hybrid_id, l.hybrid_name, l.other_parent_id, l.other_parent_name, "
+        "IFNULL(h.patent_no, '') AS patent_no FROM hybrid_links l LEFT JOIN hybrids h ON h.id = l.hybrid_id "
+        "WHERE IFNULL(l.source_id, -1) != ?",
         (g2f_id,),
     ):
-        hy_counts[r["inbred_id"]].add((r["hybrid_name"] or "").upper())
+        hy_counts[r["inbred_id"]].add(r["hybrid_id"] or name_key(r["hybrid_name"]))
+        if r["patent_no"]:
+            patented_hybrids[r["inbred_id"]].add(r["hybrid_id"])
         if r["other_parent_id"]:
             partner_counts[r["inbred_id"]].add(r["other_parent_id"])
         elif r["other_parent_name"]:
             partner_counts[r["inbred_id"]].add(name_key(r["other_parent_name"]))
+
+    # A link names one partner, but a line crossed onto (A x B) has two.
+    for r in conn.execute("SELECT female_id, female2_id, male_id, male2_id FROM hybrids"):
+        female, male = {r["female_id"], r["female2_id"]} - {None}, {r["male_id"], r["male2_id"]} - {None}
+        for mine, others in ((female, male), (male, female)):
+            for iid in mine:
+                partner_counts[iid] |= others
 
     founder_keys = {name_key(n) for n in CORE_FOUNDERS}
     for row in conn.execute(
@@ -602,13 +614,7 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
         n_desc = sum(1 for c in desc if c in patented)
         n_hy = len(hy_counts.get(iid, ()))
         n_pt = len(partner_counts.get(iid, ()))
-        n_phy = conn.execute(
-            """
-            SELECT COUNT(*) FROM hybrids
-            WHERE (female_id=? OR male_id=?) AND IFNULL(patent_no,'') != ''
-            """,
-            (iid, iid),
-        ).fetchone()[0]
+        n_phy = len(patented_hybrids.get(iid, ()))
         conn.execute(
             """
             UPDATE inbreds SET
@@ -617,7 +623,7 @@ def compute_status_and_metrics(conn: sqlite3.Connection) -> None:
                 n_commercial_hybrids=?, n_hybrid_partners=?, n_patented_hybrids=?
             WHERE id=?
             """,
-            (status, pstat, vstat, n_prog, n_desc, n_hy, n_pt, int(n_phy), iid),
+            (status, pstat, vstat, n_prog, n_desc, n_hy, n_pt, n_phy, iid),
         )
 
     # Experimental G2F genotypes: keep in G, never treat as commercial lines.
@@ -749,7 +755,7 @@ def compute_historical_complement(conn: sqlite3.Connection) -> None:
     g2f_id = int(g2f_src["id"]) if g2f_src else -1
     pairs = defaultdict(int)
     for r in conn.execute(
-        "SELECT inbred_id, other_parent_id FROM hybrid_links "
+        "SELECT DISTINCT inbred_id, other_parent_id, IFNULL(hybrid_id, hybrid_name) FROM hybrid_links "
         "WHERE other_parent_id IS NOT NULL AND IFNULL(source_id, -1) != ?",
         (g2f_id,),
     ):
