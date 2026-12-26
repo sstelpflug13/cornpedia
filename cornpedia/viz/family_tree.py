@@ -311,7 +311,7 @@ def _label(node: FTNode) -> str:
         node.px + (0 if node.role == "focus" else 1), y, html.escape(name), html.escape(short), hybrid)
 
 
-def tree_svg(root: FTNode, query_key: str = "slug", descend: bool = False) -> str:
+def tree_svg(root: FTNode, query_key: str = "slug", descend: bool = False, page: str = "") -> str:
     """The family tree as branches running right from the focus.
 
     A branch is as wide as the share of the focus expected through it, or, with
@@ -349,8 +349,8 @@ def tree_svg(root: FTNode, query_key: str = "slug", descend: bool = False) -> st
         data = 'data-n="{}" data-id="{}" data-s="{:.5f}" data-name="{}"'.format(
             k, n.id, n.share, html.escape(n.name, quote=True))
         if n.slug and n is not root:
-            labels.append('<a class="ft-card" {} href="?{}={}">{}</a>'.format(
-                data, query_key, html.escape(n.slug, quote=True), inner))
+            labels.append('<a class="ft-card" {} href="{}?{}={}">{}</a>'.format(
+                data, page, query_key, html.escape(n.slug, quote=True), inner))
         else:
             labels.append('<g class="{}" {}>{}</g>'.format("ft-focus" if n is root else "ft-end", data, inner))
     links = [[order[id(p)], order[id(n)]] for n in nodes for p in n.parents]
@@ -390,15 +390,17 @@ def render_zoomable_tree(
     descend: bool = False,
     trail_key: Optional[str] = None,
     key: str = GROUP_KEY,
+    page: str = "",
 ) -> None:
     """Family tree with wheel zoom, drag pan and names that open their own tree.
 
     With ``trail_key``, clicking a name also records the line it left in that
-    query parameter, so the page can offer a way back.
+    query parameter, so the page can offer a way back. With ``page``, such as
+    ``/Dossier``, a name opens on that page instead of the one showing the tree.
     """
     import streamlit as st
 
-    svg = tree_svg(root, query_key=query_key, descend=descend)
+    svg = tree_svg(root, query_key=query_key, descend=descend, page=page)
     canvas_w, canvas_h, _nodes, _depth = _layout(root)
     # A shallow tree does not need the full stage.
     stage_h = min(int(height) if height else 780, canvas_h + 84)
@@ -445,7 +447,7 @@ def partner_strip_html(
                 q.append("cross={}".format(html.escape(slug, quote=True)))
             href = "?" + "&".join(q) if q else "#"
         bits.append(
-            '<a class="ft-hy{sel} {klass}" href="{href}">'
+            '<a class="ft-hy{sel} {klass}" href="{href}" target="_self">'
             '<span class="ft-name">{name}</span>'
             '<span class="ft-meta">{het} · {n}<br>{st}</span>'
             "</a>".format(

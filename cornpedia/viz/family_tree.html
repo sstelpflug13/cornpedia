@@ -64,11 +64,11 @@ function light(n){const on=n&&n!=root&&n.dataset.id!='-1',lit=new Set();let shar
 svg.addEventListener('pointerover',e=>light(e.target.closest('[data-n]')));svg.addEventListener('pointerleave',()=>light(null));
 svg.addEventListener('focusin',e=>light(e.target.closest('[data-n]')));svg.addEventListener('focusout',()=>light(null));
 svg.addEventListener('click',e=>{const a=e.target.closest('a.ft-card');if(!a)return;e.preventDefault();if(moved>5)return;const href=a.getAttribute('href');
- try{const to=new URL(parent.location.href),q=to.searchParams;
+ try{const own=href[0]=='?',to=new URL(own?parent.location.href:href,parent.location.href),q=to.searchParams;
   if(D.trail&&q.get('slug')){const t=(q.get(D.trail)||'').split(',').filter(Boolean);t.push(q.get('slug'));q.set(D.trail,t.slice(-20).join(','));q.delete('cross')}
-  new URLSearchParams(href.slice(1)).forEach((v,n)=>q.set(n,v));
+  if(own)new URLSearchParams(href.slice(1)).forEach((v,n)=>q.set(n,v));
   // The frame may not navigate the page around it, so a link that belongs to that page does.
-  const l=parent.document.createElement('a');l.href=to.toString();parent.document.body.append(l);l.click();l.remove()}catch{top.location.search=href}});
+  const l=parent.document.createElement('a');l.href=to.toString();parent.document.body.append(l);l.click();l.remove()}catch{top.location.href=href}});
 // Open with everything in view, or at a readable size starting from the line itself.
 fit(READABLE);if(D.w*k>vp.clientWidth)x=0;put();document.fonts?.ready.then(()=>{fit(READABLE);if(D.w*k>vp.clientWidth)x=0;put()});
 }
