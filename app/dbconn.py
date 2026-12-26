@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 
 from cornpedia.config import DB_PATH
 from cornpedia.db import connect, ensure_columns
+from cornpedia.status import bring_up_to_date
 
 
 _local = threading.local()
@@ -30,6 +31,7 @@ def get_conn():
     if getattr(_local, "conn", None) is None:
         _local.conn = connect(DB_PATH)
         ensure_columns(_local.conn)
+        bring_up_to_date(_local.conn)
         _local.conn.execute("PRAGMA query_only = ON")  # no page has a reason to write
     return _local.conn
 
@@ -74,7 +76,7 @@ def cached_enriched_catalog():
     return enrich_catalog(conn, df)
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(ttl=3600, show_spinner=False)  # holds protection status, which moves with the date
 def cached_hybrid_origins():
     """Index of which lines trace to a commercial hybrid (~0.1 s to build)."""
     from cornpedia.hybrid_origins import HybridOrigins
@@ -98,7 +100,7 @@ def cached_measured():
     return Measured.from_conn(get_conn())
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_resource(ttl=3600, show_spinner=False)  # holds protection status, which moves with the date
 def cached_families():
     """Lines beside their parents, what parents pass on, and look-alikes."""
     from cornpedia.analysis.families import Families

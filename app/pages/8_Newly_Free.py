@@ -17,6 +17,7 @@ from app import theme
 from app.dbconn import get_conn, require_conn
 from cornpedia.analysis.free_dates import free_dates
 from cornpedia.config import AS_OF
+from cornpedia.status import today as now
 from cornpedia.viz.newly_free import newly_free_html
 
 theme.apply("Newly free · Cornpedia")
@@ -29,9 +30,10 @@ def _lines() -> pd.DataFrame:
 
 
 lines = _lines()
-today, year = AS_OF.isoformat(), timedelta(days=365)
-soon = lines[lines["ends"].between(today, (AS_OF + year).isoformat())]
-past = lines[(lines["ends"] < today) & (lines["ends"] >= (AS_OF - year).isoformat())]
+day = now()
+today, year = day.isoformat(), timedelta(days=365)
+soon = lines[lines["ends"].between(today, (day + year).isoformat())]
+past = lines[(lines["ends"] < today) & (lines["ends"] >= (day - year).isoformat())]
 
 st.title("Newly free lines")
 st.markdown(
@@ -40,7 +42,7 @@ st.markdown(
         len(past), len(soon)
     )
 )
-theme.html_frame(newly_free_html(lines), height=660)
+theme.html_frame(newly_free_html(lines, day), height=660)
 
 window = st.segmented_control(
     "Show as a table", ["Next 12 months", "Past 12 months", "All dates"], default="Next 12 months"
@@ -65,7 +67,7 @@ st.dataframe(
 )
 st.download_button("Download this table (CSV)", view.to_csv(index=False), "newly_free.csv", "text/csv")
 theme.disclaimer(
-    "Dates count from {:%B %d, %Y} and cover only records held here. Lines with any record that has "
+    "Dates count from {:%B %d, %Y} and cover only records held here, which run to {:%B %d, %Y}. Lines with any record that has "
     "no end date are left out. A few patents carry a terminal disclaimer and can end earlier. A trait or a hybrid made with a line can have a patent of its own. "
-    "This is not legal advice.".format(AS_OF)
+    "This is not legal advice.".format(day, AS_OF)
 )

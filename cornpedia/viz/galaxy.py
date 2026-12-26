@@ -21,6 +21,7 @@ from cornpedia.analysis.measured import DISEASE, GROUPS as TRAIT_GROUPS, HYBRID,
 from cornpedia.analysis.stories import stories
 from cornpedia.maturity import COLUMNS, approximate, best, short
 from cornpedia.names import company_fold
+from cornpedia.product_names import sold_as
 from cornpedia.viz.brand import logo_img
 from cornpedia.viz.colours import COMPANY_COLOUR, paint, parent_company
 from cornpedia.viz.scale import RATING_STEPS, colour_steps, quantile
@@ -314,6 +315,7 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
             if h[6] and h[0] not in counted:  # a three-way hybrid is listed once per parent line
                 counted.add(h[0])
                 sides[pair] += 1
+    sold = sold_as()
     return {
         "n": rows,
         "e": [[index[p], index[c]] for c in order for p in parents[c] if p in index],
@@ -321,6 +323,9 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
             [h[0], index.get(h[1], h[3] or ""), index.get(h[2], h[4] or ""), int((h[5] or "0")[:4]), h[6] or ""]
             for h in hybrids if h[1] in index or h[2] in index
         ],
+        # every hybrid for the search box: name, product names, address, parents
+        "q": [[name, sold.get(name, ""), slug, (pedigree or "")[:60]] for name, slug, pedigree in conn.execute(
+            "SELECT name, slug, pedigree_raw FROM hybrids WHERE crop_type='field_corn' ORDER BY name")],
         "rings": rings,
         "x": [[a, b, n] for (a, b), n in across.items()],
         "f": [[lines[f]["display_name"],
