@@ -36,7 +36,7 @@ def test_each_parent_company_has_its_own_colour_that_is_neither_group():
 
 @pytest.mark.parametrize("origin, company", [
     ("Pioneer / Corteva", "Pioneer"), ("DeKalb", "Bayer"), ("Holden", "Bayer"), ("Monsanto / Bayer", "Bayer"),
-    ("Garst", "Syngenta"), ("KWS", "KWS"), ("Iowa State University", "Public"), ("Hoegemeyer", "Other companies"),
+    ("Garst", "Syngenta"), ("KWS", "KWS"), ("Iowa State University", "Public"), ("Hoegemeyer", "Other companies"), ("OFSI", "Public"),
     (None, "Not recorded"), ("", "Not recorded"),
 ])
 def test_a_line_takes_the_colour_of_the_company_that_owns_it_today(origin, company):
@@ -70,3 +70,14 @@ def test_the_map_gives_each_line_its_group_and_company():
     seen = {n[0]: (n[2], company["names"][c]) for n, c in zip(data["n"], company["values"])}
     assert seen["B73"] == (0, "Public") and seen["PHG47"] == (2, "Pioneer") and seen["PHG29"] == (1, "Pioneer")
     assert all((n[2] == 0) == (n[1] == 0) and (n[2] == 4) == (n[1] == 2) for n in data["n"])
+
+
+def test_every_founder_has_a_group_and_a_company():
+    from cornpedia.analysis.recommend import bottleneck
+
+    founders = bottleneck(sqlite3.connect("file:{}?mode=ro".format(DB_PATH), uri=True)).set_index("founder")
+    group = {f: colours.founder_group(r["pool"], r["heterotic_primary"]) for f, r in founders.iterrows()}
+    house = {f: parent_company(r["germplasm_origin"]) for f, r in founders.iterrows()}
+    assert set(group.values()) <= set(colours.FOUNDER_GROUP_COLOUR) and "Not placed" not in group.values()
+    assert (group["B73"], group["PHG29"], group["Oh43"]) == ("Stiff Stalk", "Iodent", "Lancaster")
+    assert (house["B73"], house["Oh43"], house["LH82"], house["PHG47"]) == ("Public", "Public", "Bayer", "Pioneer")

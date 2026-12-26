@@ -23,6 +23,9 @@ POOL_COLOUR = {"SS": SS, "NSS": NSS}
 # The map's five groups, in the order ``galaxy.GROUPS`` numbers them.
 MAP_COLOURS = (SS, IODENT, LANCASTER, OTHER_NSS, UNPLACED)
 
+FOUNDER_GROUP_COLOUR = dict(zip(
+    ("Stiff Stalk", "Iodent", "Lancaster", "Other Non-Stiff Stalk", "Not placed"), MAP_COLOURS))
+
 # Shades of one group, for several founders or lines of that group side by side.
 SHADES = {
     "SS": (SS, "#f9b9c8", "#a83256", "#f58fa8", "#7d2440", "#ffdbe3"),
@@ -43,7 +46,7 @@ COMPANY_COLOUR = {
 
 def parent_company(origin: Optional[str]) -> str:
     """The company a line belongs to today, one of the names in ``COMPANY_COLOUR``."""
-    if is_public_origin(origin):
+    if is_public_origin(origin) or origin == "OFSI":  # OFSI released Ohio's public lines, such as Oh43
         return PUBLIC
     name = owner(origin)
     return name if name in COMPANY_COLOUR else OTHER
@@ -51,6 +54,15 @@ def parent_company(origin: Optional[str]) -> str:
 
 def company_colour(origin: Optional[str]) -> str:
     return COMPANY_COLOUR[parent_company(origin)]
+
+
+def founder_group(pool: Optional[str], heterotic: Optional[str]) -> str:
+    """One of the names in ``FOUNDER_GROUP_COLOUR``."""
+    if pool == "SS":
+        return "Stiff Stalk"
+    if pool != "NSS":
+        return "Not placed"
+    return {"Iodent": "Iodent", "Lancaster": "Lancaster", "LANC": "Lancaster"}.get(heterotic, "Other Non-Stiff Stalk")
 
 
 def shade_family(pool: Optional[str], group_class: str) -> str:
