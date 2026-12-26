@@ -66,7 +66,7 @@ def cached_catalog(hide_stubs: bool = True, hide_g2f_context: bool = True):
 
 @st.cache_data(ttl=300, show_spinner=False)
 def cached_enriched_catalog():
-    """Full catalog + inventor / hybrid span / traits — Catalog page default path."""
+    """Full catalog + patent details / hybrid span / traits — Catalog page default path."""
     from cornpedia.queries import enrich_catalog, inbred_catalog
 
     conn = get_conn()
