@@ -8,6 +8,9 @@ when the second is a scanning error, such as the letter O for a zero.
 contradicts. ``was`` must match what is on file, so a correction is applied only once.
 
 ``data/curated/hybrid_parents.csv`` adds or corrects the parents of patented hybrids.
+
+``data/curated/hybrid_certificates.csv`` lists certificates issued for a hybrid whose
+name was filed as a line. ``line`` is the parent that record really describes.
 """
 
 from __future__ import annotations
@@ -20,12 +23,13 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from cornpedia.config import DATA
-from cornpedia.names import name_key
+from cornpedia.names import name_key, slugify
 from cornpedia.pedigree import parse_pedigree
 
 SAME_LINE = DATA / "curated" / "same_line.csv"
 CORRECTIONS = DATA / "curated" / "pedigree_corrections.csv"
 HYBRID_PARENTS = DATA / "curated" / "hybrid_parents.csv"
+HYBRID_CERTIFICATES = DATA / "curated" / "hybrid_certificates.csv"
 
 _PARENT_COLUMNS = (
     ("inbreds", "female_parent_id"), ("inbreds", "male_parent_id"),
@@ -123,6 +127,42 @@ def _respell(conn: sqlite3.Connection, keep: int, wrong: str, right: str) -> Non
         ).fetchall():
             if text and token.search(text):
                 conn.execute("UPDATE {} SET {}=? WHERE id=?".format(table, column), (token.sub(right, text), rid))
+
+
+def refile_hybrid_certificates(conn: sqlite3.Connection) -> int:
+    """Move a hybrid's certificate off its parents, and give the parent filed under its name its own."""
+    changed = 0
+    for row in _read(HYBRID_CERTIFICATES):
+        hybrid = conn.execute("SELECT id FROM hybrids WHERE name=?", (row["hybrid"],)).fetchone()
+        filed, line = _id(conn, row["filed_as"]), _id(conn, row["line"])
+        if hybrid is None:
+            raise ValueError("hybrid not on file: {}".format(row))
+        if filed is not None:
+            if line is not None:
+                _merge(conn, filed, line)
+            conn.execute(
+                "UPDATE inbreds SET canonical_name=?, display_name=?, slug=?, other_id=NULL WHERE id=?",
+                (name_key(row["line"]), row["line"], slugify(row["line"]), filed),
+            )
+            conn.execute(
+                "DELETE FROM aliases WHERE inbred_id=? AND alias_key IN (?,?)",
+                (filed, name_key(row["filed_as"]), name_key(row["hybrid"])),
+            )
+            conn.execute(
+                "UPDATE hybrid_links SET other_parent_name=? WHERE other_parent_id=?", (row["line"], filed)
+            )
+            changed += 1
+        held = [r[0] for r in conn.execute(
+            "SELECT id FROM protection WHERE kind='pvp' AND number=? AND inbred_id IS NOT NULL ORDER BY id",
+            (row["certificate"],),
+        )]
+        if held:
+            conn.execute("UPDATE protection SET inbred_id=NULL, hybrid_id=? WHERE id=?", (hybrid[0], held[0]))
+            conn.executemany("DELETE FROM protection WHERE id=?", [(i,) for i in held[1:]])
+        conn.execute(
+            "DELETE FROM traits WHERE inbred_id IS NOT NULL AND source_ref=?", ("PVP" + row["certificate"],)
+        )
+    return changed
 
 
 def merge_same_lines(conn: sqlite3.Connection, rows: Optional[List[Dict[str, str]]] = None) -> int:

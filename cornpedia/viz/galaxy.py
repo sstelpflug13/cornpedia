@@ -316,6 +316,13 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
                 counted.add(h[0])
                 sides[pair] += 1
     sold = sold_as()
+    other_names: dict = {}
+    for i, alias in conn.execute(
+        "SELECT a.inbred_id, a.alias FROM aliases a JOIN inbreds i ON i.id=a.inbred_id "
+        "WHERE a.alias_key != i.canonical_name AND a.alias_key NOT IN (SELECT canonical_name FROM inbreds) ORDER BY a.alias"
+    ):
+        if i in index:
+            other_names.setdefault(index[i], []).append(alias)
     return {
         "n": rows,
         "e": [[index[p], index[c]] for c in order for p in parents[c] if p in index],
@@ -323,6 +330,8 @@ def galaxy_data(conn: sqlite3.Connection) -> dict:
             [h[0], index.get(h[1], h[3] or ""), index.get(h[2], h[4] or ""), int((h[5] or "0")[:4]), h[6] or ""]
             for h in hybrids if h[1] in index or h[2] in index
         ],
+        # each line's other names, for the search box
+        "a": other_names,
         # every hybrid for the search box: name, product names, address, parents
         "q": [[name, sold.get(name, ""), slug, (pedigree or "")[:60]] for name, slug, pedigree in conn.execute(
             "SELECT name, slug, pedigree_raw FROM hybrids WHERE crop_type='field_corn' ORDER BY name")],

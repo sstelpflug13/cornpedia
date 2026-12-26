@@ -26,6 +26,7 @@ from cornpedia.ingest.line_counts import (
     correct_pedigrees,
     merge_same_lines,
     rebuild_hybrid_links,
+    refile_hybrid_certificates,
     remove_unused_stubs,
     set_hybrid_parents,
 )
@@ -37,7 +38,7 @@ from scripts.ingest_recent_patents import attach_pedigree, load_catalog, source_
 def main() -> None:
     conn = connect(Path(sys.argv[1]) if len(sys.argv) > 1 else DB_PATH)
     src = source_id(conn)
-    done = {"lines_joined": merge_same_lines(conn)}
+    done = {"certificates_refiled": refile_hybrid_certificates(conn), "lines_joined": merge_same_lines(conn)}
     catalog = load_catalog(conn)
     done["pedigrees_corrected"] = correct_pedigrees(conn, catalog, attach_pedigree, src)
     done["pedigrees_added"] = add_pedigrees(conn, catalog, attach_pedigree, src)

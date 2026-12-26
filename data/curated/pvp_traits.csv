@@ -10593,48 +10593,6 @@ certificate,line,trait,value,basis,page
 200900273,CV951318,slb,6,score,8
 200900273,CV951318,tassel_branches,5.7,count,7
 200900273,CV951318,tassel_length,44.9,cm,7
-200900317,A7595,cob_diameter,27,mm,35
-200900317,A7595,days_to_pollen,76,from emergence,34
-200900317,A7595,days_to_silk,76,from emergence,34
-200900317,A7595,ear_diameter,40.9,mm,35
-200900317,A7595,ear_height,95.2,cm,34
-200900317,A7595,ear_length,17.6,cm,35
-200900317,A7595,ear_weight,193.4,gm,35
-200900317,A7595,gdu_pollen,1560,from emergence,34
-200900317,A7595,gdu_silk,1590,from emergence,34
-200900317,A7595,gls,7,score,36
-200900317,A7595,internode_length,22.5,cm,34
-200900317,A7595,kernel_rows,14,count,35
-200900317,A7595,kernel_thickness,4,mm,35
-200900317,A7595,kernel_weight_100,32.3,gm,35
-200900317,A7595,leaf_width,11,cm,34
-200900317,A7595,nlb,7,score,36
-200900317,A7595,plant_height,235,cm,34
-200900317,A7595,slb,7,score,36
-200900317,A7595,southern_rust,8,score,36
-200900317,A7595,tassel_branches,5,count,34
-200900317,A7595,tassel_length,44,cm,34
-200900317,a3PL-7-1,cob_diameter,27,mm,35
-200900317,a3PL-7-1,days_to_pollen,76,from emergence,34
-200900317,a3PL-7-1,days_to_silk,76,from emergence,34
-200900317,a3PL-7-1,ear_diameter,40.9,mm,35
-200900317,a3PL-7-1,ear_height,95.2,cm,34
-200900317,a3PL-7-1,ear_length,17.6,cm,35
-200900317,a3PL-7-1,ear_weight,193.4,gm,35
-200900317,a3PL-7-1,gdu_pollen,1560,from emergence,34
-200900317,a3PL-7-1,gdu_silk,1590,from emergence,34
-200900317,a3PL-7-1,gls,7,score,36
-200900317,a3PL-7-1,internode_length,22.5,cm,34
-200900317,a3PL-7-1,kernel_rows,14,count,35
-200900317,a3PL-7-1,kernel_thickness,4,mm,35
-200900317,a3PL-7-1,kernel_weight_100,32.3,gm,35
-200900317,a3PL-7-1,leaf_width,11,cm,34
-200900317,a3PL-7-1,nlb,7,score,36
-200900317,a3PL-7-1,plant_height,235,cm,34
-200900317,a3PL-7-1,slb,7,score,36
-200900317,a3PL-7-1,southern_rust,8,score,36
-200900317,a3PL-7-1,tassel_branches,5,count,34
-200900317,a3PL-7-1,tassel_length,44,cm,34
 200900355,PHF4P,common_rust,7,score,10
 200900355,PHF4P,days_to_pollen,57,from emergence,8
 200900355,PHF4P,diplodia,6,score,10
