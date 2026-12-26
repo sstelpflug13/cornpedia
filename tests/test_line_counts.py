@@ -128,7 +128,8 @@ def test_the_catalog_keeps_the_patented_hybrid_column(disk):
 @pytest.mark.parametrize(
     "typed, opens",
     [("LH123HT", "LH123"), ("DK3IIH6", "3IIH6"), ("NK787", "787"), ("ZM3323", "3323"), ("DK78010", "78010"),
-     ("CR24", "NP2771")],
+     ("CR24", "NP2771"), ("948", "NP948"), ("982", "NP982"), ("991", "NP991"), ("993", "NP993"), ("NP807", "807"),
+     ("1PHSHT39", "1PSHT39")],
 )
 def test_a_second_name_opens_the_line_it_belongs_to(disk, typed, opens):
     assert _line(disk, typed) is None
@@ -145,3 +146,13 @@ def test_a_hybrid_certificate_is_not_filed_under_its_parents(disk):
     assert not disk.execute("SELECT 1 FROM traits WHERE source_ref='PVP200900317'").fetchone()
     first = q.search_lookup(disk, "A7595").iloc[0]
     assert (first["kind"], first["name"]) == ("hybrid", "PP79702")
+
+
+@pytest.mark.parametrize("name, progeny", [("NP948", 1), ("NP982", 3), ("NP993", 2), ("1PSHT39", 0)])
+def test_a_joined_line_holds_each_record_once(disk, name, progeny):
+    line = _line(disk, name)
+    assert line["n_patented_progeny"] == progeny
+    for table, columns in (("protection", "kind, number"), ("traits", "trait_code, source_ref, environment, value_num")):
+        assert not disk.execute(
+            "SELECT 1 FROM {} WHERE inbred_id=? GROUP BY {} HAVING COUNT(*) > 1".format(table, columns), (line["id"],)
+        ).fetchall()
