@@ -9,6 +9,7 @@ from typing import List, Optional
 from cornpedia.analysis.measured import DISEASE, Measured
 from cornpedia.config import AS_OF
 from cornpedia.maturity import approximate, best, short
+from cornpedia.patent_facts import facts_of
 from cornpedia.queries import commercial_crosses, founder_share, protection_for, unique_parents
 from cornpedia.viz.colours import paint
 from cornpedia.viz.family_tree import group_class
@@ -71,6 +72,13 @@ def card_html(conn: sqlite3.Connection, line: dict, measured: Measured) -> str:
         for r in protection_for(conn, iid).head(6).to_dict("records")
     ]
 
+    printed = "".join(
+        '<p class="note">US {}. {}</p>'.format(_text(p["number"]), ". ".join(filter(None, (
+            "Accession no. " + _text(p["accession"]) if p["accession"] else "",
+            "Issued " + _text(p["issued"]) if p["issued"] else "",
+            "Inventors: " + _text(", ".join(p["inventors"])) if p["inventors"] else ""))) or "Nothing more on file")
+        for p in facts_of(conn, [iid]).get(iid, []))
+
     def block(title: str, body: str, empty: str) -> str:
         return "<section><h2>{}</h2>{}</section>".format(title, body or '<p class="note">{}</p>'.format(empty))
 
@@ -91,7 +99,7 @@ def card_html(conn: sqlite3.Connection, line: dict, measured: Measured) -> str:
         traits=block("Measured", table(trait_rows), "Nothing measured is on file."),
         founders=block("Founders", bars, "No path to a founder has been published."),
         partners=block("Crossed with most", table(partners), "No hybrids are on file."),
-        records=block("Protection", table(records), "No patent or certificate is on file. That does not mean it is free to use."),
+        records=block("Protection", table(records) + printed, "No patent or certificate is on file. That does not mean it is free to use."),
         date="{:%B} {}, {}".format(AS_OF, AS_OF.day, AS_OF.year),
     )
 

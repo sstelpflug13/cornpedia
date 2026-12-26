@@ -15,6 +15,7 @@ from app import theme
 from app.dbconn import cached_families, cached_measured, cached_pool_mix, cached_trait_layers, require_conn
 from cornpedia import maturity
 from cornpedia.grin import accession
+from cornpedia.patent_facts import SPLIT, facts_html, facts_of, inventor_names
 from cornpedia.queries import (
     children_of,
     commercial_crosses,
@@ -148,6 +149,10 @@ if mix and mix.unknown < 0.995:
 else:
     e.metric("From the other pool", "—", help="No ancestor with a known pool is on file.")
 
+patents = facts_of(conn, [rec["id"]]).get(rec["id"], [])
+if patents:
+    st.markdown(facts_html(patents), unsafe_allow_html=True)
+
 # Opening a new line always lands on Pedigree so the tree + metadata are visible.
 if st.session_state.get("_dossier_slug") != rec["slug"]:
     st.session_state.dossier_panel = "Pedigree"
@@ -206,6 +211,7 @@ elif panel == "Protection":
                 "The owner disclaimed part of the term of US {}, so it can end before the date shown.".format(
                     ", US ".join(prot.loc[prot["terminal_disclaimer"] == 1, "number"].astype(str)))
             )
+        prot["inventors"] = prot["inventors"].map(lambda raw: SPLIT.join(inventor_names(raw)) or None)
         theme.table(prot.drop(columns=["source_id", "source_row", "is_active", "abandoned", "terminal_disclaimer"], errors="ignore"))
 
 elif panel == "Progeny":

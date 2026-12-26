@@ -16,6 +16,7 @@ from app import theme
 from app.dbconn import require_conn
 from app.dbconn import cached_catalog, cached_measured
 from cornpedia import maturity
+from cornpedia.patent_facts import facts_of, summary
 from cornpedia.queries import founder_share, get_inbred, inbred_catalog
 from cornpedia.viz.colours import line_colours, shade_family
 from cornpedia.viz.family_tree import group_class
@@ -44,6 +45,7 @@ for name in picks:
     rec = get_inbred(conn, slug)
     basis = maturity.best(rec)[1]
     rec["rm_shown"] = maturity.short(rec) + (" ({}{})".format(basis[0].lower(), basis[1:]) if maturity.approximate(rec) else "")
+    rec.update(summary(facts_of(conn, [rec["id"]]).get(rec["id"], [])))
     recs.append(rec)
 # Pink for Stiff Stalk and blue for Non-Stiff Stalk, with a shade of it for each line.
 LINE_COLORS = dict(zip((r["display_name"] for r in recs), line_colours(
@@ -56,6 +58,10 @@ keys = [
     ("pedigree_raw", "pedigree"),
     ("rm_shown", "RM"),
     ("usage", "usage"),
+    ("accession", "accession no."),
+    ("patent_issued", "patent issued"),
+    ("patent_expires", "patent expires"),
+    ("inventors", "inventors"),
     ("n_patented_progeny", "patented progeny"),
     ("n_patented_descendants", "patented descendants"),
     ("n_patented_hybrids", "patented hybrids"),

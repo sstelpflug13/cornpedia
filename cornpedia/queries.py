@@ -48,8 +48,9 @@ def inbred_catalog(
             display_name LIKE ? OR canonical_name LIKE ? OR IFNULL(other_id,'') LIKE ?
             OR IFNULL(pedigree_raw,'') LIKE ? OR slug LIKE ?
             OR id IN (SELECT inbred_id FROM aliases WHERE alias LIKE ?)
+            OR id IN (SELECT inbred_id FROM protection WHERE accession_no LIKE ? OR inventors LIKE ?)
         )"""
-        params.extend([like] * 6)
+        params.extend([like] * 8)
     if statuses:
         sql += " AND protection_status IN ({})".format(",".join("?" * len(statuses)))
         params.extend(list(statuses))
@@ -583,8 +584,9 @@ def g2f_summary(conn: sqlite3.Connection, inbred_id: int) -> dict:
 
 
 def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
-    """Add inventor, hybrid maturity and year ranges, and trait columns. Counts are already on the line."""
-    from cornpedia.names import company_fold, first_inventor, parse_hybrid_rm
+    """Add patent details, hybrid maturity and year ranges, and trait columns. Counts are already on the line."""
+    from cornpedia.names import company_fold, parse_hybrid_rm
+    from cornpedia.patent_facts import facts_of, summary
 
     if df is None or df.empty:
         return df
@@ -592,16 +594,9 @@ def enrich_catalog(conn: sqlite3.Connection, df: pd.DataFrame) -> pd.DataFrame:
     ids = [int(x) for x in out["id"].tolist()]
     q = ",".join("?" * len(ids))
 
-    inv = {}
-    for r in conn.execute(
-        "SELECT inbred_id, inventors FROM protection "
-        "WHERE inbred_id IN ({}) AND IFNULL(inventors,'') != ''".format(q),
-        ids,
-    ):
-        name = first_inventor(r["inventors"])
-        if name and int(r["inbred_id"]) not in inv:
-            inv[int(r["inbred_id"])] = name
-    out["inventor"] = out["id"].map(inv)
+    patents = {iid: summary(found) for iid, found in facts_of(conn, ids).items()}
+    for column in ("accession", "patent_issued", "patent_expires", "inventors"):
+        out[column] = out["id"].map({iid: row[column] for iid, row in patents.items()})
 
     hy = pd.read_sql_query(
         """
