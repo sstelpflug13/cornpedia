@@ -30,6 +30,7 @@ def get_conn():
     if getattr(_local, "conn", None) is None:
         _local.conn = connect(DB_PATH)
         ensure_columns(_local.conn)
+        _local.conn.execute("PRAGMA query_only = ON")  # no page has a reason to write
     return _local.conn
 
 

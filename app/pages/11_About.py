@@ -81,13 +81,11 @@ for col, label, name, table in (
     (d[2], "Parent links (CSV)", "cornpedia_pedigree_edges.csv", edges),
 ):
     col.download_button(label, table.to_csv(index=False), name, "text/csv", width="stretch")
-if d[3].button("Prepare the full database", width="stretch"):
-    st.session_state["_sqlite_bytes"] = DB_PATH.read_bytes()
-if st.session_state.get("_sqlite_bytes"):
-    d[3].download_button(
-        "Download the database", st.session_state["_sqlite_bytes"], "cornpedia.sqlite",
-        "application/vnd.sqlite3", width="stretch",
-    )
+# Read on the click. Kept in a visitor's session, the 50 MB would stay in memory for every visitor.
+d[3].download_button(
+    "The full database", DB_PATH.read_bytes, "cornpedia.sqlite", "application/vnd.sqlite3",
+    width="stretch", on_click="ignore",
+)
 
 srcs = conn.execute("SELECT code, name, url, retrieved_at, notes FROM sources").fetchall()
 st.subheader("Source registry")

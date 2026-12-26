@@ -141,6 +141,8 @@ qp_cross = _qp("cross")
 trail = [t for t in (_qp(TRAIL) or "").split(",") if t]
 
 rec = get_inbred(conn, qp_slug) if qp_slug else None
+if qp_slug and rec is None:
+    st.warning("No line called {} is on file. Another line is shown below.".format(theme.plain(qp_slug)))
 if rec is None:
     for prefer in ("I294213", "90DJD28", "B73", names[0]):
         if prefer in slug_of:
@@ -189,7 +191,7 @@ focus_slug = rec["slug"]
 badges = theme.badge(rec.get("protection_status") or "no-record")
 if rec.get("pool"):
     badges += " " + theme.badge(rec["pool"])
-st.markdown("<h2>{}  {}</h2>".format(rec["display_name"], badges), unsafe_allow_html=True)
+st.markdown("<h2>{}  {}</h2>".format(html.escape(rec["display_name"]), badges), unsafe_allow_html=True)
 if rec.get("pedigree_raw"):
     st.code(rec["pedigree_raw"], language=None)
 
@@ -263,7 +265,7 @@ if qp_cross:
         if partner.get("pool"):
             pb += " " + theme.badge(partner["pool"])
         st.markdown(
-            "<h3>Cross partner  {}  {}</h3>".format(partner["display_name"], pb),
+            "<h3>Cross partner  {}  {}</h3>".format(html.escape(partner["display_name"]), pb),
             unsafe_allow_html=True,
         )
         if partner.get("pedigree_raw"):

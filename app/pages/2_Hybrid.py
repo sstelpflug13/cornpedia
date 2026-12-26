@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import sys
 from pathlib import Path
 
@@ -24,12 +25,18 @@ conn = require_conn()
 qp = theme.query_hybrid()
 rec = get_hybrid(conn, qp) if qp else None
 if rec is None:
+    # Never stand another hybrid in for one that was asked for.
+    if qp:
+        st.warning("No hybrid called {} is on file. Pick one below, or search by product name on the Hybrids page.".format(
+            theme.plain(qp)))
     hy = hybrid_catalog(conn)
     names = hy["name"].tolist() if not hy.empty else []
     if not names:
         st.info("No hybrids in the database.")
         st.stop()
-    pick = st.selectbox("Hybrid", names)
+    pick = st.selectbox("Hybrid", names, index=None, placeholder="Choose a hybrid")
+    if pick is None:
+        st.stop()
     rec = get_hybrid(conn, hy.loc[hy["name"] == pick, "slug"].iloc[0])
 if rec is None:
     st.error("Hybrid not found.")
@@ -39,8 +46,8 @@ bits = []
 if rec.get("patent_no"):
     bits.append(theme.badge("Patented"))
 if rec.get("assignee"):
-    bits.append(rec["assignee"])
-st.markdown("<h1>{}</h1><p>{}</p>".format(rec["name"], " ".join(bits)), unsafe_allow_html=True)
+    bits.append(html.escape(rec["assignee"]))
+st.markdown("<h1>{}</h1><p>{}</p>".format(html.escape(rec["name"]), " ".join(bits)), unsafe_allow_html=True)
 st.caption(" · ".join(filter(None, [
     rec.get("pedigree_raw"),
     rec.get("maturity_raw"),
@@ -121,6 +128,6 @@ for col, slug, title in (
         parent = get_inbred(conn, slug) if slug else None
         if parent:
             tree = build_ancestor_tree(conn, parent, max_depth=depth)
-            render_zoomable_tree(tree, query_key="slug", height=520)
+            render_zoomable_tree(tree, query_key="slug", height=520, page="/Dossier")
         else:
             st.info("No linked inbred for this parent.")

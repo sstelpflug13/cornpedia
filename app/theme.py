@@ -319,28 +319,20 @@ def query_slug():
 
 
 def open_inbred(slug: str) -> None:
-    """Navigate to a line's dossier without fighting widget state."""
-    if not slug:
-        return
-    st.query_params["slug"] = slug
-    try:
-        st.query_params.pop("hybrid", None)
-    except Exception:
-        pass
-    try:
-        st.switch_page("pages/0_Dossier.py")
-    except Exception:
-        st.rerun()
+    """Go to a line's record. Changing page clears the address, so the line goes with the call."""
+    if slug:
+        st.switch_page("pages/0_Dossier.py", query_params={"slug": slug})
 
 
 def open_hybrid(slug: str) -> None:
-    if not slug:
-        return
-    st.query_params["hybrid"] = slug
-    try:
-        st.switch_page("pages/2_Hybrid.py")
-    except Exception:
-        st.rerun()
+    if slug:
+        st.switch_page("pages/2_Hybrid.py", query_params={"hybrid": slug})
+
+
+def plain(text: str, limit: int = 40) -> str:
+    """Text from the address bar, cut short and in a code span so none of it is read as Markdown."""
+    kept = "".join(c for c in text if c.isprintable() and c != "`").strip()
+    return "`{}`".format((kept[:limit] + "…" if len(kept) > limit else kept) or "?")
 
 
 def query_hybrid():
