@@ -8,6 +8,7 @@ from typing import List, Optional
 
 from cornpedia.analysis.measured import DISEASE, Measured
 from cornpedia.config import AS_OF
+from cornpedia.maturity import approximate, best, short
 from cornpedia.queries import commercial_crosses, founder_share, protection_for, unique_parents
 from cornpedia.viz.family_tree import group_class
 
@@ -43,11 +44,12 @@ def _rows(rows: List[tuple]) -> str:
 def card_html(conn: sqlite3.Connection, line: dict, measured: Measured) -> str:
     iid, group = line["id"], group_class(line.get("pool"), line.get("heterotic_primary"))
     traits = [t for found in measured.profile(iid).values() for t in found]
-    if line.get("maturity_rm"):
-        traits.insert(0, {"name": "Relative maturity", "value": round(line["maturity_rm"]), "unit": "days", "code": "rm"})
     trait_rows = [
+        ("Relative maturity", "{} days{}".format(_text(short(line)), ", " + best(line)[1].lower() if approximate(line) else ""))
+    ] if best(line)[0] else []
+    trait_rows += [
         (_text(t["name"]), "{:g} {}".format(round(t["value"], 1), "of 9" if t["code"] in DISEASE else t["unit"]))
-        for t in traits[:FEW]
+        for t in traits[:FEW - len(trait_rows)]
     ]
     shares = founder_share(conn, iid).head(6).to_dict("records")
     known = sum(s["contribution"] for s in shares)

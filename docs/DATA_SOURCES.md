@@ -82,3 +82,15 @@ Drop newer AMS monthly XLSX into `data/public/` and re-run the field-corn filter
 - Days and heat units are ranked only when counted from emergence. `scripts/check_day_counts.py` works out which certificates counted from planting.
 - A patent and a certificate are never averaged. One value is ranked, and the line's page shows the other where they differ by more than 1%, marked "Far apart" past half the usual range (4 points for ratings).
 - Patents on several lines: `scripts/read_many_line_patents.py FOLDER --write` gives each line only the table headed with its name. A table reprinted in several patents counts once.
+
+## Relative maturity (ERM)
+
+`maturity_rm` holds printed values only, and `maturity_basis` says what kind: a number, the middle of a printed range (up to 15 days wide), or a word such as MEDIUM LATE, for which a usual value stands in. `data/curated/line_maturity.csv` lists 171 figures read from patents and certificates that the first reading missed. Where a Syngenta patent prints both the line's own days and a hybrid RM, the hybrid RM is used.
+
+A line not given a number has an estimate in `maturity_est`, kept apart and labelled on every page: the average of its hybrids, which is shown ahead of a printed range or word. A line with neither a range nor hybrids takes the average of its two parents. Checked against lines with a printed number, one hybrid lands within 3 days for 78% (551 lines), six or more for 84% (216), and both parents for 69% (751). The hybrid figures may flatter, because some printed numbers may themselves come from hybrids. Trends, family comparisons and pair scores use printed values only. Load: `python scripts/ingest_maturity.py`, after anything that adds hybrids or parents.
+
+## Patent end dates
+
+`cornpedia/ingest/patent_terms.py` holds the rule and `data/curated/patent_terms.csv` the USPTO's added days and disclaimer dates; `python scripts/ingest_uspto_dates.py` applies both. Against Google Patents on 2026-12-26, 45 later patents on a line and 15 others were read; two, US 8,884,126 and US 6,222,104, print an earlier date than the rule gives, and the printed date is used.
+
+Limits: a line with one patent on file may still continue an application that is not on file, so its true end could be earlier. Patents of 2026 are not in the USPTO table yet, so any added days are missing.

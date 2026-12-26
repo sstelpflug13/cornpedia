@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
+from cornpedia import maturity
 from cornpedia.queries import is_curated_edge, unique_children, unique_parents
 from cornpedia.viz.scale import NOT_RECORDED, colour_of, step_colours, step_labels
 
@@ -61,7 +62,7 @@ class FTNode:
     pool: Optional[str] = None
     status: Optional[str] = None
     het: Optional[str] = None
-    rm: Optional[float] = None
+    rm: str = ""  # as shown, with ≈ before an estimate
     pedigree_raw: Optional[str] = None
     role: str = "unknown"
     contrib: Optional[float] = None
@@ -78,6 +79,10 @@ class FTNode:
     reading: str = ""   # that trait's value in words
 
 
+def _shown_maturity(line: dict) -> str:
+    return maturity.short(line) if maturity.best(line)[0] is not None else ""
+
+
 def _line_to_node(rec: dict, role: str = "focus", contrib=None) -> FTNode:
     pid = rec.get("parent_id") if rec.get("parent_id") is not None else rec.get("id")
     name = rec.get("display_name") or rec.get("parent_name") or "?"
@@ -89,7 +94,7 @@ def _line_to_node(rec: dict, role: str = "focus", contrib=None) -> FTNode:
         pool=rec.get("pool"),
         status=rec.get("protection_status"),
         het=rec.get("heterotic_primary"),
-        rm=rec.get("maturity_rm"),
+        rm=_shown_maturity(rec),
         pedigree_raw=rec.get("pedigree_raw"),
         role=role,
         contrib=contrib if contrib is not None else rec.get("contribution"),
@@ -106,7 +111,7 @@ def build_ancestor_tree(conn, focus: dict, max_depth: int = 7) -> FTNode:
         pool=focus.get("pool"),
         status=focus.get("protection_status"),
         het=focus.get("heterotic_primary"),
-        rm=focus.get("maturity_rm"),
+        rm=_shown_maturity(focus),
         pedigree_raw=focus.get("pedigree_raw"),
         role="focus",
     )
@@ -291,7 +296,7 @@ def _label(node: FTNode) -> str:
             node.px + 4, node.py + 5, html.escape(node.name))
     name = node.name if len(node.name) <= 17 else node.name[:16] + "…"
     # The key already explains the colour of a line with nothing recorded.
-    facts = ["" if node.tint == NOT_RECORDED else node.reading or ("RM {:.0f}".format(node.rm) if node.rm is not None else "")]
+    facts = ["" if node.tint == NOT_RECORDED else node.reading or ("RM " + node.rm if node.rm else "")]
     if node.role in ROLE_SHORT:
         facts.append(ROLE_SHORT[node.role])
     if node.contrib is not None and abs(float(node.contrib) - 0.5) > 0.02 and node.role != "focus":

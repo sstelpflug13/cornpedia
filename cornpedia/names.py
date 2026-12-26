@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Optional
+from typing import Optional, Tuple
 
 from cornpedia.config import MISSING_TOKENS
 
@@ -257,11 +257,38 @@ _RM_WORD = {
 }
 
 
-def parse_maturity_rm(value: object) -> Optional[float]:
+_RM_RANGE = re.compile(r"^\s*(\d{2,3})\s*-\s*(\d{2,3})\s*$")
+WIDEST_RM_RANGE = 15  # days; the middle of a wider range says little
+RM_LIMITS = (65, 130)
+
+
+def maturity_range(value: object) -> Optional[Tuple[int, int]]:
+    """Both ends of a printed range such as 93-97, lowest first."""
+    m = _RM_RANGE.match(clean_text(value) or "")
+    return tuple(sorted((int(m.group(1)), int(m.group(2))))) if m else None
+
+
+def read_maturity(value: object) -> Tuple[Optional[float], Optional[str]]:
+    """The relative maturity a printed value stands for, and its kind.
+
+    The kind is ``number``, ``range`` (its middle) or ``word`` (a fixed stand-in, which can be
+    several days out). A range too wide to stand for one number gives nothing.
+    """
     text = clean_text(value)
     if not text:
-        return None
+        return None, None
     m = _RM_NUM.match(text)
     if m:
-        return float(m.group(1))
-    return _RM_WORD.get(text.upper())
+        return float(m.group(1)), "number"
+    ends = maturity_range(text)
+    if ends:
+        low, high = ends
+        if high - low > WIDEST_RM_RANGE or low < RM_LIMITS[0] or high > RM_LIMITS[1]:
+            return None, None
+        return (low + high) / 2, "range"
+    word = _RM_WORD.get(re.sub(r"^MED\.?(?= |$)", "MEDIUM", text.upper()))
+    return word, "word" if word else None
+
+
+def parse_maturity_rm(value: object) -> Optional[float]:
+    return read_maturity(value)[0]

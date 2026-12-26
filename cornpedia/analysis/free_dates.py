@@ -9,6 +9,7 @@ from typing import Dict, List, Optional, Tuple
 
 import pandas as pd
 
+from cornpedia.maturity import COLUMNS, best
 from cornpedia.names import company_fold
 from cornpedia.status import add_years, parse_date
 
@@ -46,13 +47,16 @@ def free_dates(conn: sqlite3.Connection) -> pd.DataFrame:
         rec = dict(zip(names, row))
         records[rec["inbred_id"]].append(rec)
     lines = pd.read_sql_query(
-        """SELECT id, display_name, slug, pool, heterotic_primary, germplasm_origin, maturity_rm,
+        """SELECT id, display_name, slug, pool, heterotic_primary, germplasm_origin, {},
                   pedigree_raw, protection_status, n_patented_progeny, n_commercial_hybrids
-           FROM inbreds WHERE is_stub=0 AND IFNULL(g2f_context, 0)=0""",
+           FROM inbreds WHERE is_stub=0 AND IFNULL(g2f_context, 0)=0""".format(", ".join(COLUMNS)),
         conn,
     )
     for column in ("pool", "heterotic_primary", "pedigree_raw"):
         lines[column] = lines[column].astype(object).where(lines[column].notna(), None)
+    maturities = [best(line) for line in lines[list(COLUMNS)].to_dict("records")]
+    lines["rm"] = pd.Series([value for value, _ in maturities], lines.index, dtype=float)
+    lines["rm_basis"] = [basis for _, basis in maturities]
     ends, kinds, numbers = [], [], []
     for iid in lines["id"]:
         when, rec = last_end(records.get(iid, []))

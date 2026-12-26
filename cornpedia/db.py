@@ -42,6 +42,12 @@ def ensure_columns(conn: sqlite3.Connection) -> None:
         ("g2f_typed", "INTEGER NOT NULL DEFAULT 0"),
         ("g2f_context", "INTEGER NOT NULL DEFAULT 0"),
         ("n_patented_hybrids", "INTEGER NOT NULL DEFAULT 0"),
+        ("maturity_basis", "TEXT"),
+        ("maturity_est", "REAL"),
+        ("maturity_est_from", "TEXT"),
+        ("maturity_est_n", "INTEGER"),
+        ("maturity_est_low", "REAL"),
+        ("maturity_est_high", "REAL"),
     ):
         if col not in existing:
             conn.execute("ALTER TABLE inbreds ADD COLUMN {} {}".format(col, decl))
