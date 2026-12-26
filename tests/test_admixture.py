@@ -94,6 +94,17 @@ def test_phv23_follows_its_certificates(shipped):
     assert line["C103"] not in dict(shipped.pedigrees.parents[line["PH555"]])
 
 
+def test_pool_calls_agree_with_the_pedigree(shipped):
+    line = {r["display_name"]: i for i, r in shipped.lines.items()}
+    for name, sister, pool in (("CV931885", "CV565473", "SS"), ("1PABC82", "1PJQU24", "NSS")):
+        assert shipped.pedigrees.parents[line[name]] == shipped.pedigrees.parents[line[sister]]
+        assert shipped.lines[line[name]]["pool"] == shipped.lines[line[sister]]["pool"] == pool
+        found = shipped.makeup(line[name])
+        assert found.own > found.opposing
+        assert shipped.lines[line[name]]["notes"].startswith("Pool set by Cornpedia")
+    assert shipped.lines[line["PH91C"]]["pool"] == "SS"
+
+
 def test_an_old_cross_is_not_a_new_one(shipped):
     line = {r["display_name"]: i for i, r in shipped.lines.items()}
     assert shipped.new_cross(line["PH1CN"]) is True

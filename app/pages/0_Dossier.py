@@ -112,6 +112,8 @@ head.markdown(
 )
 if (rec.get("notes") or "").startswith("Source not verified"):
     head.caption(rec["notes"] + ". No public record on file confirms this yet.")
+elif (rec.get("notes") or "").startswith("Pool "):
+    head.caption(rec["notes"])
 if rec.get("other_id") and rec["other_id"] != rec["display_name"]:
     head.caption("Also known as " + rec["other_id"])
 if photo:
