@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
 
 from app import theme
 from app.dbconn import cached_measured, get_conn, require_conn
-from cornpedia.analysis.measured import DISEASE
+from cornpedia.analysis.measured import DISEASE, FLOWERING, PLANTED, TO_EMERGE
 from cornpedia.analysis.trends import MATURITY, MIN_LINES, OWNERS, TRAITS, UNPLACED, decade_means, trackable, trait_lines
 from cornpedia.viz import colours
 
@@ -22,6 +22,9 @@ theme.apply("Trait trends · Cornpedia")
 require_conn()
 FIRST = 1990  # few lines filed earlier have measurements
 POOLS = (("SS", "Stiff Stalk", colours.SS, "triangle-up", -1.3), ("NSS", "Non-Stiff Stalk", colours.NSS, "triangle-down", 1.3))
+
+
+LABEL = {"Bayer": "Bayer, DeKalb, Monsanto"}
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -59,12 +62,14 @@ lines = _lines()
 st.title("Trait trends")
 st.markdown("Inbred lines by the decade they were first filed for protection.")
 left, right, side = st.columns([2, 1, 1], vertical_alignment="bottom")
-traits = left.multiselect("Traits", trackable(lines), default=["ear_length", "kernel_rows"], max_selections=6,
-                          format_func=lambda code: TRAITS[code].name + (", rated 1 to 9" if code in DISEASE else ""))
+offered = [code for code in trackable(lines) if not code.endswith(PLANTED)]
+traits = left.multiselect("Traits", offered, default=["ear_length", "kernel_rows", "gdu_silk"], max_selections=6,
+                          format_func=lambda code: TRAITS[code].name.replace(", from emergence", "")
+                          + (", rated 1 to 9" if code in DISEASE else ""))
 sizes = lines.groupby("company")["line"].nunique().sort_values(ascending=False)
 firms = [name for name, n in sizes.items() if n >= 20 and name != "Not recorded"]
 company = right.selectbox("Company", ["All companies"] + firms, format_func=lambda name: name if name == "All companies"
-                          else "{} ({:,} lines)".format(name, sizes[name]))
+                          else "{} ({:,} lines)".format(LABEL.get(name, name), sizes[name]))
 st.markdown("".join('<span class="badge badge-{}">{}</span> '.format(pool, label) for pool, label, *_ in POOLS),
             unsafe_allow_html=True)
 decades = sorted(int(d) for d in lines["decade"].unique())
@@ -75,39 +80,43 @@ if company in OWNERS:
         "Syngenta": "Ciba, Funk, Northrup King, Novartis, Golden Harvest and Garst"}[company]))
 part = lines if company == "All companies" else lines[lines["company"] == company]
 if by_maturity:
-    groups = [name for name, _, _ in MATURITY]
+    groups = [name for name, _, _ in MATURITY] + [UNPLACED]
 else:
     part, groups = part.assign(maturity="All maturities"), ["All maturities"]
-for trait in traits:
+flowering = {code: [code, code + PLANTED] for code in traits if code + PLANTED in TRAITS}
+for trait in [code for picked in traits for code in flowering.get(picked, [picked])]:
     of = part[part["trait"] == trait]
     if of.empty:
-        st.caption("{} has no {} on file.".format(company, TRAITS[trait].name.lower()))
+        st.caption("{}: nothing on file for {}.".format(TRAITS[trait].name, LABEL.get(company, company)))
         continue
     unit = "9 is the most resistant" if trait in DISEASE else TRAITS[trait].unit
-    st.subheader(TRAITS[trait].name + (", " + unit if unit else ""))
+    st.subheader(TRAITS[trait].name + (", " + unit if unit and unit not in TRAITS[trait].name else ""))
     means = decade_means(of)
     pad = 0.04 * (of["value"].max() - of["value"].min()) or 1
     span = [0.5, 9.5] if trait in DISEASE else [of["value"].min() - pad, of["value"].max() + pad]
-    for column, name in zip(st.columns(len(groups)), groups):
+    shown = [name for name in groups if name != UNPLACED or (of["maturity"] == UNPLACED).any()]
+    for column, name in zip(st.columns(len(shown)), shown):
         with column:
             theme.chart(_figure(of, means, name, decades, span), key="trend_{}_{}".format(trait, name[:5]))
-    if trait == "days_to_pollen":
-        st.caption("Only counts that start at emergence are shown, which leaves out most lines from the 1990s.")
-    unplaced = int((of["maturity"] == UNPLACED).sum())
-    if unplaced:
-        st.caption("{:,} more measured lines have no maturity from 75 to 120 on file.".format(unplaced))
     if company == "All companies" and of["decade"].nunique() > 1:
         old, new = (of[of["decade"] == d]["company"] for d in (of["decade"].min(), of["decade"].max()))
         st.caption(
             "The mix of companies changes: Pioneer bred {} of the {} lines from the {}s and {} of the {} from the {}s. "
             "Pick one company to see whether a change holds inside it.".format(
                 (old == "Pioneer").sum(), len(old), of["decade"].min(), (new == "Pioneer").sum(), len(new), of["decade"].max()))
+if any(code in FLOWERING or code in flowering for code in traits):
+    st.caption(
+        "GDU are all counted from emergence here. {} comes off counts from planting, the usual gap in 21 Pioneer lines "
+        "that print both. Bayer, DeKalb, Monsanto and Holden lines filed before about 2018 were converted this way. None "
+        "of them prints both counts, so a step between their 2010s and 2020s may come from the count and not the corn. "
+        "Days are not converted, so those from planting have their own chart. Counts whose start is unclear are left out."
+        .format(TO_EMERGE))
 if not traits:
     st.caption("Pick a trait to see it.")
 st.caption(
     "Large marks are averages with 95% intervals, given for {} lines or more. Small dots are single lines, and the counts "
     "below each decade are lines measured. Each value comes from the line's own patent or certificate, so trials differ. "
-    "A line with no maturity of its own is placed by its hybrids' maturity. Lines with neither show only when the split "
-    "is off.".format(MIN_LINES)
+    "A line with no printed maturity is placed by the estimate from its hybrids or parents. Lines with neither have a "
+    "chart of their own.".format(MIN_LINES)
 )
 theme.disclaimer()

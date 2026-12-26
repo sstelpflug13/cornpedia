@@ -598,7 +598,8 @@ def founder_bar(shares, residual_label: str = "Unknown") -> str:
         )
     return (
         '<div class="founder-blood">'
-        '<div class="track">{}</div><div class="legend">{}</div></div>'
+        '<div class="track">{}</div><div class="legend">{}</div>'
+        '<p class="muted">Pink founders are Stiff Stalk and blue are Non-Stiff Stalk, with pale blue for Iodent.</p></div>'
     ).format("".join(segs), "".join(legs))
 
 

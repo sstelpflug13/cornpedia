@@ -19,6 +19,14 @@ def _value(record: dict, places: int = 1) -> str:
     return "{:g}{}".format(round(record["value"], places), " " + record["unit"] if record["unit"] else "")
 
 
+def _printed(record: dict) -> str:
+    """The number as its document prints it, where the value shown was converted from it."""
+    was = record.get("printed")
+    if not was:
+        return ""
+    return "{:g} from planting{}".format(was["value"], ", start worked out" if was["worked_out"] else "")
+
+
 def _strip(record: dict) -> str:
     low, high = record["p5"], record["p95"]
     span = (high - low) or 1
@@ -51,7 +59,8 @@ def _other(record: dict) -> str:
     if not other:
         return ""
     flag = '<b class="ms-far">Far apart</b>' if other["far_apart"] else ""
-    return '<span class="ms-other">{} gives {}{}</span>'.format(_link(other), _value(other), flag)
+    was = " ({})".format(_printed(other)) if other.get("printed") else ""
+    return '<span class="ms-other">{} gives {}{}{}</span>'.format(_link(other), _value(other), was, flag)
 
 
 def measured_html(profile: Dict[str, List[dict]]) -> str:
@@ -60,9 +69,10 @@ def measured_html(profile: Dict[str, List[dict]]) -> str:
         ratings = title.startswith("Disease")
         rows = "".join(
             '<div class="ms-row"><span class="ms-name">{}</span><span class="ms-value">{}</span>{}'
-            '<span class="ms-note">{}</span><span class="ms-src">{}</span>{}</div>'.format(
+            '<span class="ms-note">{}</span><span class="ms-src">{}</span>{}{}</div>'.format(
                 html.escape(r["name"]), "{:g} of 9".format(r["value"]) if ratings else _value(r),
-                _rating(r) if ratings else _strip(r), _rank(r), _link(r), _other(r),
+                _rating(r) if ratings else _strip(r), _rank(r), _link(r),
+                '<span class="ms-other">Printed as {}</span>'.format(_printed(r)) if r.get("printed") else "", _other(r),
             )
             for r in records
         )

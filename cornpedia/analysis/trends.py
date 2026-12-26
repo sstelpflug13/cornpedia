@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-import re
 import sqlite3
-from collections import defaultdict
-from statistics import mean, median, stdev
-from typing import Dict, List, Optional
+from statistics import mean, stdev
+from typing import List, Optional
 
 import pandas as pd
 
 from cornpedia.analysis.families import firm
-from cornpedia.analysis.measured import DISEASE, EAR, PLANT, Measured
+from cornpedia.analysis.measured import DISEASE, EAR, FLOWERING, PLANT, SHAPE, Measured
+from cornpedia.maturity import best
 from cornpedia.names import OWNERS
 
 MATURITY = (("Early, 75 to 92 RM", 75, 92), ("Mid, 93 to 105 RM", 93, 105), ("Late, 106 to 120 RM", 106, 120))
-TRAITS = {**EAR, **PLANT, **DISEASE}
+TRAITS = {**EAR, **PLANT, **FLOWERING, **SHAPE, **DISEASE}
 UNPLACED = "No maturity on file"
 _OWNER = {name: owner for owner, names in OWNERS.items() for name in names}
 MIN_LINES = 5  # fewer lines than this and no average is given
@@ -32,40 +31,28 @@ def owner(origin: Optional[str]) -> str:
     return _OWNER.get(name, name) or "Not recorded"
 
 
-def hybrid_maturity(conn: sqlite3.Connection) -> Dict[int, float]:
-    """The middle maturity of each line's hybrids.
-
-    Where a line has its own maturity too, the two put it in the same group nine times in ten.
-    """
-    found = defaultdict(list)
-    for female, male, text in conn.execute("SELECT female_id, male_id, maturity_raw FROM hybrids"):
-        number = re.search(r"\d{2,3}(?:\.\d)?", str(text or ""))
-        if number and 65 <= float(number.group()) <= 135:
-            for parent in {female, male} - {None}:
-                found[parent].append(float(number.group()))
-    return {i: median(values) for i, values in found.items()}
-
-
 def trait_lines(conn: sqlite3.Connection, measured: Measured) -> pd.DataFrame:
     """One row per line and trait, for lines with a pool and a filing date.
 
-    ``maturity`` is the line's own group, else its hybrids', else UNPLACED.
+    ``maturity`` is the group of the line's printed or estimated maturity, else UNPLACED.
     """
-    rows = conn.execute(
-        """SELECT i.id, i.display_name, i.slug, i.pool, i.germplasm_origin, i.maturity_rm,
-                  MIN(COALESCE(NULLIF(p.application_date,''), NULLIF(p.issue_date,''), NULLIF(p.certification_date,'')))
+    cursor = conn.execute(
+        """SELECT i.*, MIN(COALESCE(NULLIF(p.application_date,''), NULLIF(p.issue_date,''),
+                                   NULLIF(p.certification_date,''))) AS filed
            FROM inbreds i JOIN protection p ON p.inbred_id=i.id
-           WHERE i.pool IN ('SS','NSS') AND i.is_stub=0 AND IFNULL(i.g2f_context, 0)=0 GROUP BY i.id""").fetchall()
-    from_hybrids = hybrid_maturity(conn)
+           WHERE i.pool IN ('SS','NSS') AND i.is_stub=0 AND IFNULL(i.g2f_context, 0)=0 GROUP BY i.id""")
+    names = [c[0] for c in cursor.description]
     out = []
-    for iid, name, slug, pool, origin, rm, filed in rows:
-        if not filed:
+    for line in (dict(zip(names, row)) for row in cursor.fetchall()):
+        if not line["filed"]:
             continue
-        group = maturity_group(rm or from_hybrids.get(iid)) or UNPLACED
+        group = maturity_group(best(line)[0]) or UNPLACED
+        own = (line["display_name"], line["slug"], line["pool"], owner(line["germplasm_origin"]), group,
+               int(line["filed"][:4]) // 10 * 10)
         for code in TRAITS:
-            value = measured.values.get(("line", code), {}).get(iid)
+            value = measured.values.get(("line", code), {}).get(line["id"])
             if value is not None:
-                out.append((code, name, slug, pool, owner(origin), group, int(filed[:4]) // 10 * 10, value))
+                out.append((code, *own, value))
     return pd.DataFrame(out, columns=["trait", "line", "slug", "pool", "company", "maturity", "decade", "value"])
 
 

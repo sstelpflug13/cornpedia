@@ -606,7 +606,7 @@ def bottleneck(conn: sqlite3.Connection) -> pd.DataFrame:
     """Share of non-stub inbreds with ≥5% pedigree contribution from each founder."""
     return pd.read_sql_query(
         """
-        SELECT f.display_name AS founder, f.slug,
+        SELECT f.display_name AS founder, f.slug, f.pool, f.heterotic_primary, f.germplasm_origin,
                COUNT(*) AS n_descendants,
                ROUND(AVG(c.contribution), 3) AS mean_contribution,
                ROUND(SUM(CASE WHEN i.protection_status IN ('on-patent','on-pvp') THEN 1 ELSE 0 END) * 1.0
