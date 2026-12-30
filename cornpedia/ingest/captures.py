@@ -18,7 +18,7 @@ published pedigree is just ``P3751`` is a self of it.
 
 LH123 = LH123HT, a self of Pioneer 3535 (≈50% Mo17 + 50% Oh43). Treat
 LH123 as the Lancaster founder; do not also list LH51 / LH59 / LH185 /
-LH38 / H99 as founders — those walk upstream (LH51 ≈ Mo17; LH38 ≈ Oh43;
+LH38 / H99 as founders — those walk upstream (LH51 ≈ Mo17; LH38 ≈ Oh43E, so it walks to Oh43;
 H99 ≈ Oh43; LH59 ≈ ¾ Mo17 + ¼ H99; LH185 = LH59/LH123).
 
 Monsanto tropical sources (PA2121, M37AZ-25, BA208, M3ZN-1, PZ7012) are
@@ -65,6 +65,11 @@ _PIONEER_SEL = re.compile(
 )
 
 # (child, parent, role, contribution, note)
+LH38_NOTE = (
+    "LH38 is close to Oh43E, a relative of Oh43, by public markers (ZeaGBS v2.7: 99.7% alike, "
+    "against 91% for Oh43). Its pedigree is walked to Oh43."
+)
+
 CAPTURE_EDGES = (
     # P3737 = PHG29 × PHG47 and P3751 = PHP02 × PHG47. PHP02 itself is
     # PHG44 / PHG29, so the two hybrids are easy to confuse.
@@ -99,7 +104,7 @@ CAPTURE_EDGES = (
     ("LH123HT", "LH123", "derived", 1.0, "LH123HT = LH123 (same Holden Lancaster founder)."),
     # Holden recoveries that should not stop the founder walk.
     ("LH51", "Mo17", "derived", 1.0, "LH51 is essentially Mo17 (Holden recovery)."),
-    ("LH38", "Oh43", "derived", 1.0, "LH38 is essentially Oh43."),
+    ("LH38", "Oh43", "derived", 1.0, LH38_NOTE),
     ("H99", "Oh43", "derived", 1.0, "H99 is essentially Oh43."),
     ("LH59", "Mo17", "recurrent", 0.75, "LH59 ≈ 75% Mo17 + 25% H99."),
     ("LH59", "H99", "donor", 0.25, "LH59 ≈ 75% Mo17 + 25% H99 (H99 ≈ Oh43)."),
@@ -130,6 +135,10 @@ POOL_CALLS = (
     ("PH91C", "SS", "BSSS-Unrelated", "BSSS", "EITHER MALE OR FEMALE",
      "Pool kept by Cornpedia, not stated by the breeder: most of its recorded ancestry is Non-Stiff "
      "Stalk (PHG47), but its one patented hybrid, 37D03, pairs it with a Non-Stiff Stalk line, PH7BW."),
+    ("PHK76", "SS", "BSSS-Lancaster", "BSSS", "EITHER MALE OR FEMALE",
+     "Admixed line, used on both sides of hybrids (confirmed by the maintainer, 2026-12-29), so neither "
+     "pool alone fits. It stays filed as Stiff Stalk, but counts for neither pool as an ancestor. By markers "
+     "(ZeaGBS v2.7), 71% of its genome matches Non-Stiff Stalk founders and 7% Stiff Stalk founders."),
 )
 
 # Monsanto-era tropical prefixes. heterotic_primary is always Tropical.

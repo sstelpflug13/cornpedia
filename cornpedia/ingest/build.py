@@ -469,8 +469,9 @@ def ingest_founders(cat: Catalog, src: int) -> None:
             source_id=src,
             pool=rec.get("pool"),
         )
-        if iid and rec.get("grin"):
-            cat.add_alias(iid, rec["grin"], src)
+        for accession in filter(None, (rec.get("grin"), rec.get("also"))):
+            if iid:
+                cat.add_alias(iid, accession, src)
 
 
 def parse_all_pedigrees(cat: Catalog, src: int) -> None:
@@ -927,7 +928,7 @@ def build(db_path: Optional[Path] = None, seed_path: Optional[Path] = None) -> P
             "P3737 / P3737 Selection = self of the hybrid (½ PHG29 + ½ PHG47). "
             "P3751 = PHP02 × PHG47. "
             "P3535 = Mo17 × Oh43; LH123 = LH123HT = self of P3535. "
-            "LH51 ≈ Mo17; LH38 ≈ Oh43; H99 ≈ Oh43; LH59 ≈ ¾ Mo17 + ¼ H99. "
+            "LH51 ≈ Mo17; LH38 ≈ Oh43E; H99 ≈ Oh43; LH59 ≈ ¾ Mo17 + ¼ H99. "
             "Tropical: PA2121, M37AZ-25, BA208, M3ZN-1, PZ7012 (=P2Z0012). G39 = PHG39."
         ),
     )
