@@ -40,7 +40,7 @@ CORE_NSS_FOUNDERS = ("Mo17", "C103", "Oh43", "Oh7", "Oh07")
 INDUSTRY_SS_FOUNDERS = (
     "PHG39", "PHJ40", "LH132", "PHW52", "LH119", "LH195", "LH244", "PB80",
 )
-# Only LH123 is an LH *founder*. LH123HT = LH123. LH51 ≈ Mo17; LH38 ≈ Oh43;
+# Only LH123 is an LH *founder*. LH123HT = LH123. LH51 ≈ Mo17; LH38 ≈ Oh43E;
 # H99 ≈ Oh43; LH59 ≈ ¾ Mo17 + ¼ H99; LH185 = LH59/LH123.
 # Monsanto tropical prefixes (PA / M37 / BA / M3ZN / PZ) stop here as Tropical.
 TROPICAL_FOUNDERS = (
