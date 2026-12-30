@@ -135,10 +135,10 @@ POOL_CALLS = (
     ("PH91C", "SS", "BSSS-Unrelated", "BSSS", "EITHER MALE OR FEMALE",
      "Pool kept by Cornpedia, not stated by the breeder: most of its recorded ancestry is Non-Stiff "
      "Stalk (PHG47), but its one patented hybrid, 37D03, pairs it with a Non-Stiff Stalk line, PH7BW."),
-    ("PHK76", "SS", "BSSS-Lancaster", "BSSS", "FEMALE",
-     "Pool kept by Cornpedia, not stated by the breeder: Pioneer paired it with PHP55, a Non-Stiff Stalk "
-     "line, but its markers match mostly Non-Stiff Stalk founders, Lancaster types above all (ZeaGBS "
-     "v2.7: 71% against 7% Stiff Stalk). It therefore counts for neither pool as an ancestor."),
+    ("PHK76", "SS", "BSSS-Lancaster", "BSSS", "EITHER MALE OR FEMALE",
+     "Admixed line, used on both sides of hybrids (confirmed by the maintainer, 2026-12-29), so neither "
+     "pool alone fits. It stays filed as Stiff Stalk, but counts for neither pool as an ancestor. By markers "
+     "(ZeaGBS v2.7), 71% of its genome matches Non-Stiff Stalk founders and 7% Stiff Stalk founders."),
 )
 
 # Monsanto-era tropical prefixes. heterotic_primary is always Tropical.

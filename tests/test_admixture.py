@@ -108,6 +108,7 @@ def test_pool_calls_agree_with_the_pedigree(shipped):
 def test_phk76_counts_for_neither_pool_as_an_ancestor(shipped):
     line = {r["display_name"]: i for i, r in shipped.lines.items()}
     assert shipped.lines[line["PHK76"]]["pool"] == "SS"
+    assert shipped.lines[line["PHK76"]]["notes"].startswith("Admixed line, used on both sides")
     found = shipped.makeup(line["PHPR5"])  # PHK76 / PHW52
     assert found.unknown == pytest.approx(0.5) and found.own == pytest.approx(0.5)
 
